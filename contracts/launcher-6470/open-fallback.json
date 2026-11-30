@@ -1,30 +1,66 @@
 {
-  "_producer": "Producer: GoatLauncher app/src/main/java/.../data/PhoneRoutes.kt (documented in PhoneApps.kt), tested by PhoneRoutesTest. Consumers: android/.../data/LauncherApps.kt and ios/RemoteCore/.../LauncherApps.swift. Changing this means changing both repos. The launcher answers 409 when its accessibility service is off.",
-  "_about": "POST /open/<pkg>: anything but 200 falls back to market://launch?id=<pkg> through the remote protocol.",
+  "_producer": "Producer: GoatLauncher app/src/main/java/.../data/PhoneRoutes.kt (documented in PhoneApps.kt), tested by PhoneRoutesTest. Consumers: android/.../data/LauncherApps.kt and ios/RemoteCore/.../LauncherApps.swift. Changing this means changing both repos. The launcher answers 409 when Android won't let it start an app from the background: no accessibility service, not visible, and not the default home with its screen alive in the process.",
+  "_about": "POST /open/<pkg>: a TV that reports itself off (remote_start started=false) gets KEYCODE_WAKEUP first, since a sleeping SHIELD keeps apps off the network (Doze). 'retry' statuses are tried again (1 s apart, for up to 8 s from the tap): no answer (the TV waking up, a stale connection, the launcher starting) or 409. A 'home' status presses Home once before the next try, which brings the launcher to the front and makes it the home process. After that, anything but 200 falls back to market://launch?id=<pkg> through the remote protocol, unless the TV is known to refuse app links (see appLinks).",
+  "retryMs": 1000,
+  "patienceMs": 8000,
   "rows": [
     {
       "status": 200,
+      "retry": false,
+      "home": false,
       "fallback": false
     },
     {
       "status": 0,
+      "retry": true,
+      "home": false,
       "fallback": true
     },
     {
       "status": 404,
+      "retry": false,
+      "home": false,
       "fallback": true
     },
     {
       "status": 409,
+      "retry": true,
+      "home": true,
       "fallback": true
     },
     {
       "status": 500,
+      "retry": false,
+      "home": false,
       "fallback": true
     },
     {
       "status": 503,
+      "retry": false,
+      "home": false,
       "fallback": true
     }
-  ]
+  ],
+  "appLinks": {
+    "_about": "The SHIELD answers market://launch with a remote error about message 90 and closes the connection. A TV that closes the connection within refusalWindowMs of a market:// link is stored as refusing them (per-TV key 'appLinks' = false) and gets no more market:// links.",
+    "refusalWindowMs": 3000,
+    "rows": [
+      {
+        "closedAfterMs": 0,
+        "refused": true
+      },
+      {
+        "closedAfterMs": 3000,
+        "refused": true
+      },
+      {
+        "closedAfterMs": 3001,
+        "refused": false
+      },
+      {
+        "closedAfterMs": -1,
+        "refused": false
+      }
+    ]
+  }
 }

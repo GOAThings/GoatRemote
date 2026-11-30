@@ -14,6 +14,7 @@ import cc.slokker.goatremote.apple.Crypto
 import cc.slokker.goatremote.data.GoatTvChannels
 import cc.slokker.goatremote.data.LanHttp
 import cc.slokker.goatremote.data.LauncherApi
+import cc.slokker.goatremote.data.AppLinks
 import cc.slokker.goatremote.data.LauncherApps
 import cc.slokker.goatremote.data.PrefKeys
 import cc.slokker.goatremote.data.Programme
@@ -34,6 +35,7 @@ import java.nio.file.Files
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -189,9 +191,21 @@ class ContractsTest {
             assertEquals(w.stringOrNull("color"), a.color)
         }
         for (bad in expected.getJSONArray("notAList").strings()) assertThrows(bad, Exception::class.java) { LauncherApps.parse(bad) }
-        for (row in Contracts.obj("launcher-6470/open-fallback.json").getJSONArray("rows").objects()) {
+        val open = Contracts.obj("launcher-6470/open-fallback.json")
+        for (row in open.getJSONArray("rows").objects()) {
             assertEquals(row.toString(), row.getBoolean("fallback"), LauncherApps.openFallsBack(row.getInt("status")))
+            assertEquals(row.toString(), row.getBoolean("retry"), LauncherApps.openRetries(row.getInt("status")))
+            assertEquals(row.toString(), row.getBoolean("home"), LauncherApps.pressesHome(row.getInt("status")))
         }
+        assertEquals(open.getLong("retryMs"), LauncherApps.OPEN_RETRY_MS)
+        assertEquals(open.getLong("patienceMs"), LauncherApps.OPEN_PATIENCE_MS)
+        val links = open.getJSONObject("appLinks")
+        assertEquals(links.getLong("refusalWindowMs"), AppLinks.REFUSAL_WINDOW_MS)
+        for (row in links.getJSONArray("rows").objects()) {
+            assertEquals(row.toString(), row.getBoolean("refused"), AppLinks.refused(row.getLong("closedAfterMs")))
+        }
+        assertTrue(AppLinks.isMarket("market://launch?id=x"))
+        assertFalse(AppLinks.isMarket("https://www.youtube.com"))
     }
 
     /** A regra que impede a SHIELD de reiniciar: tecla de volume só com a certeza de que não há launcher. */
@@ -250,7 +264,7 @@ class ContractsTest {
         assertEquals(options.getJSONObject("perTv").keyNames(), PrefKeys.PER_TV.toSet())
         assertEquals(PrefKeys.COMPANION_PREFS, android.getJSONObject("companionPrefs").getString("name"))
         assertEquals(PrefKeys.COMPANION_KEYSTORE_PREFS, android.getJSONObject("companionKeystorePrefs").getString("name"))
-        assertEquals(listOf("recents.x", "launcher.x", "volumeUnknown.x", "goattv.x"), PrefKeys.perTvKeys("x"))
+        assertEquals(listOf("recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x"), PrefKeys.perTvKeys("x"))
         assertEquals(android.getJSONArray("layoutValues").strings(), RemoteLayout.entries.map { it.name })
     }
 

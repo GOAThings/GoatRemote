@@ -37,6 +37,10 @@ final class TVSession {
     /// O pedido da lista em curso: trocar de TV cancela-o em vez de esperar por ele.
     @ObservationIgnored var channelsTask: (id: UUID, task: Task<Void, Never>)?
     @ObservationIgnored var playTask: Task<Void, Never>?
+    /// A app que se está a abrir pelo launcher (com novas tentativas): outro toque substitui-a.
+    @ObservationIgnored var launchTask: Task<Void, Never>?
+    /// Quando se mandou o último link market://: se a TV fechar logo a seguir, recusa-os (ver AppLinks).
+    @ObservationIgnored var marketLinkSentAt: Date?
     /// O canal para onde vai o último toque, enquanto o POST /play dele não acaba: o zapping avança a partir dele.
     @ObservationIgnored var zapTarget: String?
     /// Conta os pedidos de canal: só o último limpa o `zapTarget` (um anterior, cancelado, acaba depois dele).
@@ -55,6 +59,7 @@ final class TVSession {
         autoReconnect?.cancel()
         channelsTask?.task.cancel()
         playTask?.cancel()
+        launchTask?.cancel()
         keyHold.end()
         link?.close()
         link = nil

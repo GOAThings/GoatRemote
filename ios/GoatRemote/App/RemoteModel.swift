@@ -161,6 +161,14 @@ final class RemoteModel {
         link.onClose = { [weak self, weak link] in
             guard let self, let link, self.link === link else { return }
             self.link = nil
+            // Fechou logo a seguir a um link market://: esta TV recusa-os (a SHIELD), não se mandam mais.
+            if let sent = session.marketLinkSentAt {
+                session.marketLinkSentAt = nil
+                if AppLinks.refused(closedAfterMs: Int(Date().timeIntervalSince(sent) * 1000)) {
+                    AppLinkMemory.setRefused(tv.id)
+                    DebugLog.add("\(tv.name) closed the connection after an app link: no more app links to it")
+                }
+            }
             // Liga outra vez sem incomodar; se voltar a fechar logo a seguir, aí sim mostra-se o aviso.
             let since = Int(Date().timeIntervalSince(session.lastAutoReconnect) * 1000)
             if case .retry(let delay, let retry) = ConnectPolicy.next(.closed, notPairedRetries: session.notPairedRetries, retry: true,
@@ -301,14 +309,43 @@ final class RemoteModel {
               LanHttp.url(tv.host, LauncherApps.port, "open/\(app.package)") != nil else {
             return open(current?.kind == .apple ? app.package : app.link, haptic: haptic)
         }
-        // Pelo GoatLauncher: a SHIELD recusa o link do comando e fecha a ligação.
+        // Pelo GoatLauncher: a SHIELD recusa o link do comando e fecha a ligação. A dormir, a TV não deixa as apps usar
+        // a rede (o launcher não responde): acorda-se primeiro. Um 409 é o launcher sem poder abrir apps a partir do
+        // fundo: o Home põe-no à frente. Insiste-se um pouco antes de ir ao link.
         if haptic, haptics { lightHaptics.impactOccurred() }
         DebugLog.add("Open app via launcher: \(app.package)")
-        Task {
-            let status = await LauncherApi(host: tv.host).open(app.package) ?? 0
+        if state.isOn == false, let remote = link, status == .connected {
+            DebugLog.add("The TV is asleep: waking it first")
+            remote.key(.wakeup)
+        }
+        let session = session
+        session.launchTask?.cancel()
+        session.launchTask = Task {
+            let started = Date()
+            var status = 0
+            var pressedHome = false
+            while true {
+                status = await LauncherApi(host: tv.host).open(app.package) ?? 0
+                if Task.isCancelled || current?.id != tv.id { return }
+                let elapsed = Int(Date().timeIntervalSince(started) * 1000)
+                guard LauncherApps.openRetries(status: status), elapsed + LauncherApps.openRetryMs < LauncherApps.openPatienceMs else { break }
+                if LauncherApps.pressesHome(status: status), !pressedHome, let remote = link, self.status == .connected {
+                    pressedHome = true
+                    DebugLog.add("Launcher can't open apps from the background (HTTP \(status)): pressing Home first")
+                    remote.key(.home)
+                } else {
+                    DebugLog.add("Launcher didn't open it yet (HTTP \(status)), trying again")
+                }
+                try? await Task.sleep(nanoseconds: UInt64(LauncherApps.openRetryMs) * 1_000_000)
+                if Task.isCancelled { return }
+            }
             if !LauncherApps.openFallsBack(status: status) { return }
+            if AppLinkMemory.refuses(tv.id) {
+                DebugLog.add("Launcher didn't open it (HTTP \(status)); this TV refuses the remote's app links")
+                return
+            }
             DebugLog.add("Launcher didn't open it (HTTP \(status)), using the remote's link")
-            if current?.id == tv.id { open(app.link, haptic: false) }
+            open(app.link, haptic: false)
         }
     }
 
@@ -729,6 +766,11 @@ final class RemoteModel {
     func open(_ link: String, haptic: Bool = true) {
         if haptic, haptics { lightHaptics.impactOccurred() }
         guard let remote = self.link, status == .connected else { return reconnectIfNeeded() }
+        if AppLinks.isMarket(link), let tv = current {
+            // A TV fecharia a ligação: não se manda.
+            if AppLinkMemory.refuses(tv.id) { return DebugLog.add("Not opening \(link): this TV refuses app links") }
+            session.marketLinkSentAt = Date()
+        }
         DebugLog.add("Open app: \(link)")
         remote.openApp(link)
     }

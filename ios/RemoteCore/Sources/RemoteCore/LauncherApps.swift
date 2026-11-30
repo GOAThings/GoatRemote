@@ -56,4 +56,24 @@ public enum LauncherApps {
 
     /// POST /open/<pacote>: tudo menos 200 (o 409 é o launcher sem o serviço de acessibilidade) abre pelo link do comando.
     public static func openFallsBack(status: Int) -> Bool { status != 200 }
+
+    /// POST /open/<pacote>: sem resposta (a TV a acordar, uma ligação velha, o launcher a arrancar) ou 409 (o serviço de
+    /// acessibilidade ainda a ligar-se depois de o launcher arrancar) tenta outra vez antes do link.
+    public static func openRetries(status: Int) -> Bool { status == 0 || status == 409 }
+    /// 409: o launcher só abre apps a partir do fundo sendo o ecrã inicial com o ecrã vivo, ou à vista. O Home do
+    /// comando põe-no assim; carrega-se uma vez antes de tentar outra vez.
+    public static func pressesHome(status: Int) -> Bool { status == 409 }
+    /// A pausa entre tentativas, e até quando (desde o toque) se insiste no launcher.
+    public static let openRetryMs = 1000
+    public static let openPatienceMs = 8000
+}
+
+/// Os links market://launch do comando. A SHIELD responde com um erro sobre a mensagem 90 e fecha a ligação: uma TV
+/// que fecha até [refusalWindowMs] depois de um fica marcada (por TV, "appLinks") e não recebe mais.
+public enum AppLinks {
+    public static let refusalWindowMs = 3000
+
+    public static func isMarket(_ link: String) -> Bool { link.hasPrefix("market://") }
+
+    public static func refused(closedAfterMs: Int) -> Bool { closedAfterMs >= 0 && closedAfterMs <= refusalWindowMs }
 }

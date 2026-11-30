@@ -18,7 +18,10 @@ struct LauncherApi {
     /// POST /open/<pacote>: o estado HTTP (0 sem resposta, ou nil se o endereço não dá um URL).
     func open(_ package: String) async -> Int? {
         guard let url = url("open/\(package)") else { return nil }
-        return await LanHttp.post(url, timeout: 3).status
+        let r = await LanHttp.post(url, timeout: 3)
+        if r.refused { DebugLog.add("Open via launcher: connection refused") }
+        if let error = r.error { DebugLog.add("Open via launcher failed: \(error.localizedDescription)") }
+        return r.status
     }
 
     /// POST /volume/…: o estado HTTP e se a ligação foi recusada. Um endereço que não dá um URL conta como recusa (o
@@ -43,5 +46,17 @@ enum LauncherMemory {
 
     static func set(_ tvID: String, _ value: Bool) {
         UserDefaults.standard.set(value, forKey: StoreKeys.perTV(StoreKeys.launcher, tvID))
+    }
+}
+
+/// Se uma TV aceita links market:// ("appLinks.<id>"): false depois de fechar a ligação logo a seguir a um (ver
+/// AppLinks), sem nada enquanto não se sabe.
+enum AppLinkMemory {
+    static func refuses(_ tvID: String) -> Bool {
+        (UserDefaults.standard.object(forKey: StoreKeys.perTV(StoreKeys.appLinks, tvID)) as? Bool) == false
+    }
+
+    static func setRefused(_ tvID: String) {
+        UserDefaults.standard.set(false, forKey: StoreKeys.perTV(StoreKeys.appLinks, tvID))
     }
 }

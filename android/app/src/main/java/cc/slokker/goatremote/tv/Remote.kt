@@ -11,7 +11,7 @@ enum class Key(val code: Int) {
     PLAY_PAUSE(85), STOP(86), NEXT(87), PREVIOUS(88), REWIND(89), FAST_FORWARD(90),
     MUTE(164), INFO(165), CHANNEL_UP(166), CHANNEL_DOWN(167), GUIDE(172),
     CAPTIONS(175), SETTINGS(176), INPUT(178),
-    AUDIO_TRACK(222), LAST_CHANNEL(229);
+    AUDIO_TRACK(222), WAKEUP(224), LAST_CHANNEL(229);
 
     /** O nome partilhado com o iPhone (o caso do enum Key de lá): "VOLUME_UP" → "volumeUp". Usado nos ids dos testes. */
     val id: String

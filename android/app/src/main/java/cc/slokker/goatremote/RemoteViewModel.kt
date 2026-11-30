@@ -26,6 +26,7 @@ import cc.slokker.goatremote.data.LauncherApi
 import cc.slokker.goatremote.data.ChannelList
 import cc.slokker.goatremote.data.FoundTv
 import cc.slokker.goatremote.data.GoatTvChannels
+import cc.slokker.goatremote.data.AppLinks
 import cc.slokker.goatremote.data.LauncherApps
 import cc.slokker.goatremote.data.LauncherMemory
 import cc.slokker.goatremote.data.ChannelsOutcome
@@ -228,6 +229,13 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             session.scope.launch {
                 if (this@RemoteViewModel.link === link) {
                     this@RemoteViewModel.link = null
+                    // Fechou logo a seguir a um link market://: esta TV recusa-os (a SHIELD), não se mandam mais.
+                    val sent = session.marketLinkSentAt
+                    session.marketLinkSentAt = 0L
+                    if (sent != 0L && AppLinks.refused(System.currentTimeMillis() - sent)) {
+                        launcherMemory.setRefusesAppLinks(tv.id)
+                        DebugLog.add("${tv.name} closed the connection after an app link: no more app links to it")
+                    }
                     // Liga outra vez sem incomodar; se voltar a fechar logo a seguir, aí sim mostra-se o aviso.
                     val decision = ConnectPolicy.next(ConnectPolicy.Failure.CLOSED, session.notPairedRetries, true, tv.kind,
                         System.currentTimeMillis() - session.lastAutoReconnect)
@@ -363,15 +371,43 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         if (tv == null || tv.kind != TvKind.ANDROID || hasLauncher(tv.id) == false) {
             return open(if (tv?.kind == TvKind.APPLE) app.pkg else app.link, haptic)
         }
-        // Pelo GoatLauncher: a SHIELD recusa o link do comando e fecha a ligação.
+        // Pelo GoatLauncher: a SHIELD recusa o link do comando e fecha a ligação. A dormir, a TV não deixa as apps usar
+        // a rede (o launcher não responde): acorda-se primeiro. Um 409 é o launcher sem poder abrir apps a partir do
+        // fundo: o Home põe-no à frente. Insiste-se um pouco antes de ir ao link.
         if (haptic && haptics) vibrate(false)
         DebugLog.add("Open app via launcher: ${app.pkg}")
-        scope.launch {
-            val status = LauncherApi(tv.host).open(app.pkg)
-            if (LauncherApps.openFallsBack(status)) {
-                DebugLog.add("Launcher didn't open it (HTTP $status), using the remote's link")
-                if (current?.id == tv.id) open(app.link, haptic = false)
+        if (state.isOn == false && status == Status.Connected) {
+            DebugLog.add("The TV is asleep: waking it first")
+            link?.key(Key.WAKEUP)
+        }
+        val session = session
+        session.launchJob?.cancel()
+        session.launchJob = scope.launch {
+            val started = System.currentTimeMillis()
+            var answer: Int
+            var pressedHome = false
+            while (true) {
+                answer = LauncherApi(tv.host).open(app.pkg)
+                if (current?.id != tv.id) return@launch
+                val elapsed = System.currentTimeMillis() - started
+                if (!LauncherApps.openRetries(answer) || elapsed + LauncherApps.OPEN_RETRY_MS >= LauncherApps.OPEN_PATIENCE_MS) break
+                val remote = link
+                if (LauncherApps.pressesHome(answer) && !pressedHome && remote != null && status == Status.Connected) {
+                    pressedHome = true
+                    DebugLog.add("Launcher can't open apps from the background (HTTP $answer): pressing Home first")
+                    remote.key(Key.HOME)
+                } else {
+                    DebugLog.add("Launcher didn't open it yet (HTTP $answer), trying again")
+                }
+                delay(LauncherApps.OPEN_RETRY_MS)
             }
+            if (!LauncherApps.openFallsBack(answer)) return@launch
+            if (launcherMemory.refusesAppLinks(tv.id)) {
+                DebugLog.add("Launcher didn't open it (HTTP $answer); this TV refuses the remote's app links")
+                return@launch
+            }
+            DebugLog.add("Launcher didn't open it (HTTP $answer), using the remote's link")
+            open(app.link, haptic = false)
         }
     }
 
@@ -793,6 +829,12 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         if (haptic && haptics) vibrate(false)
         val link = link
         if (link == null || status != Status.Connected) return reconnectIfNeeded()
+        val tv = current
+        if (AppLinks.isMarket(target) && tv != null) {
+            // A TV fecharia a ligação: não se manda.
+            if (launcherMemory.refusesAppLinks(tv.id)) return DebugLog.add("Not opening $target: this TV refuses app links")
+            session.marketLinkSentAt = System.currentTimeMillis()
+        }
         DebugLog.add("Open app: $target")
         link.openApp(target)
     }

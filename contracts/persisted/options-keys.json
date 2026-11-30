@@ -21,7 +21,8 @@
         "recents": "JSON array (string) of up to 12 package names",
         "launcher": "bool, GoatLauncher seen on this TV (missing = unknown)",
         "volumeUnknown": "bool, HDMI-CEC: the TV doesn't report the volume",
-        "goattv": "bool, GoatTV answered /channels"
+        "goattv": "bool, GoatTV answered /channels",
+        "appLinks": "bool, false = the TV closed the connection right after a market:// link (missing = unknown)"
       }
     },
     "companionPrefs": {
@@ -55,7 +56,8 @@
       "recents": "[String] of up to 12 package names",
       "launcher": "bool",
       "volumeUnknown": "bool",
-      "goattv": "bool"
+      "goattv": "bool",
+      "appLinks": "bool, false = refuses market:// links"
     },
     "keychain": {
       "identity": "RSA-2048 key, tag cc.slokker.goatremote.identity; certificate label GoatRemote; AfterFirstUnlockThisDeviceOnly",

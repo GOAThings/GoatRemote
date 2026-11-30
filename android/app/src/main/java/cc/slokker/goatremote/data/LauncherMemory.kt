@@ -11,4 +11,9 @@ class LauncherMemory(private val prefs: SharedPreferences) {
         if (prefs.contains(PrefKeys.launcher(tvId))) prefs.getBoolean(PrefKeys.launcher(tvId), false) else null
 
     fun set(tvId: String, value: Boolean) = prefs.edit().putBoolean(PrefKeys.launcher(tvId), value).apply()
+
+    /** Se a TV recusa links market:// ("appLinks.<id>" = false, depois de fechar a ligação logo a seguir a um). */
+    fun refusesAppLinks(tvId: String): Boolean = !prefs.getBoolean(PrefKeys.appLinks(tvId), true)
+
+    fun setRefusesAppLinks(tvId: String) = prefs.edit().putBoolean(PrefKeys.appLinks(tvId), false).apply()
 }

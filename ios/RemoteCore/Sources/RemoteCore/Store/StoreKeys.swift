@@ -17,9 +17,11 @@ public enum StoreKeys {
     public static let launcher = "launcher"
     public static let volumeUnknown = "volumeUnknown"
     public static let goatTV = "goattv"
+    /// false: a TV fechou a ligação logo depois de um link market:// (ver AppLinks); não se mandam mais.
+    public static let appLinks = "appLinks"
 
     /// O que é de uma TV guarda-se como "<prefixo>.<id da TV>"; esquecê-la apaga todos.
-    public static let perTV = [recents, launcher, volumeUnknown, goatTV]
+    public static let perTV = [recents, launcher, volumeUnknown, goatTV, appLinks]
 
     public static func perTV(_ prefix: String, _ tvID: String) -> String { "\(prefix).\(tvID)" }
 

@@ -51,6 +51,10 @@ class TvSession(
     var autoReconnect: Job? = null
     var channelsJob: Job? = null
     var playJob: Job? = null
+    /** A app que se está a abrir pelo launcher (com novas tentativas): outro toque substitui-a. */
+    var launchJob: Job? = null
+    /** Quando se mandou o último link market:// (0: nenhum): se a TV fechar logo a seguir, recusa-os (ver AppLinks). */
+    var marketLinkSentAt = 0L
     /** O canal para onde vai o último toque, enquanto o POST /play dele não acaba: o zapping avança a partir dele. */
     var zapTarget: String? = null
     /** Conta os pedidos de canal: só o último limpa o [zapTarget] (um anterior, cancelado, acaba depois dele). */

@@ -156,9 +156,21 @@ extension CoreTests {
         for bad in expected["notAList"] as? [String] ?? [] {
             if (try? LauncherApps.parse(Data(bad.utf8))) != nil { throw Failed(description: "devia ter dado erro: \(bad)") }
         }
-        for row in Contracts.list(try Contracts.object("launcher-6470/open-fallback.json")["rows"]) {
+        let open = try Contracts.object("launcher-6470/open-fallback.json")
+        for row in Contracts.list(open["rows"]) {
             try expect(LauncherApps.openFallsBack(status: row["status"] as? Int ?? -1), row["fallback"] as? Bool ?? false)
+            try expect(LauncherApps.openRetries(status: row["status"] as? Int ?? -1), row["retry"] as? Bool ?? false)
+            try expect(LauncherApps.pressesHome(status: row["status"] as? Int ?? -1), row["home"] as? Bool ?? false)
         }
+        try expect(LauncherApps.openRetryMs, open["retryMs"] as? Int ?? -1)
+        try expect(LauncherApps.openPatienceMs, open["patienceMs"] as? Int ?? -1)
+        let links = open["appLinks"] as? [String: Any] ?? [:]
+        try expect(AppLinks.refusalWindowMs, links["refusalWindowMs"] as? Int ?? -1)
+        for row in Contracts.list(links["rows"]) {
+            try expect(AppLinks.refused(closedAfterMs: row["closedAfterMs"] as? Int ?? -99), row["refused"] as? Bool ?? false)
+        }
+        try expect(AppLinks.isMarket("market://launch?id=x"), true)
+        try expect(AppLinks.isMarket("https://www.youtube.com"), false)
     }
 
     /// A regra que impede a SHIELD de reiniciar: tecla de volume só com a certeza de que não há launcher.
@@ -207,7 +219,7 @@ extension CoreTests {
         try expect(Set(defaults.keys), [StoreKeys.tvs, StoreKeys.current, StoreKeys.haptics, StoreKeys.volumeButtons, StoreKeys.layout,
                                         StoreKeys.dpadTaps, StoreKeys.companionID])
         try expect(Set(perTV.keys), Set(StoreKeys.perTV))
-        try expect(StoreKeys.perTVKeys("x"), ["recents.x", "launcher.x", "volumeUnknown.x", "goattv.x"])
+        try expect(StoreKeys.perTVKeys("x"), ["recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x"])
         try expect(ios["layoutValues"] as? [String] ?? [], RemoteLayout.allCases.map(\.rawValue))
         guard let keychain = ios["keychain"] as? [String: String], keychain["appletv"]?.contains(StoreKeys.appleTVService) == true else {
             throw Failed(description: "o serviço do Keychain mudou")
