@@ -1,5 +1,7 @@
 # GoatRemote
 
+![GoatRemote](docs/screenshots/logo.png)
+
 A remote for Android TV, Google TV and Apple TV, on the iPhone and on Android phones, in the style of Apple's TV
 remote. All the TVs at home show up in one list, so switching between them is one tap.
 
