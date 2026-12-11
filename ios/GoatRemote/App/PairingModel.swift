@@ -135,6 +135,9 @@ final class PairingModel: Identifiable {
             return Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", status)
         case TVConnection.Failure.closed:
             return Strings.theTvClosedTheConnectionTry
+        // Sem isto via-se "GoatRemote.TVConnection.Failure error 0" (o pormenor fica no registo).
+        case TVConnection.Failure.unreachable:
+            return Strings.couldntFindTheTvOnThe
         default:
             return RemoteModel.describe(error)
         }

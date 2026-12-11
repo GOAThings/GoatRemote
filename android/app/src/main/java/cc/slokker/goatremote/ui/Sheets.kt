@@ -997,8 +997,9 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
                     modifier = Modifier.weight(1f).testTag("manual-ip"),
                 )
                 Spacer(Modifier.width(10.dp))
-                val ip = manualIp.trim()
-                TextButton(onClick = { vm.startPairing(ip, ip, ip) }, enabled = ip.isNotEmpty(), modifier = Modifier.testTag("pair-ip")) {
+                // Só um endereço vai para a TV: um texto colado (o diagnóstico, por exemplo) deixa o botão desligado.
+                val ip = cc.slokker.goatremote.data.ManualHost.parse(manualIp)
+                TextButton(onClick = { ip?.let { vm.startPairing(it, it, it) } }, enabled = ip != null, modifier = Modifier.testTag("pair-ip")) {
                     Text(Strings.pair)
                 }
             }

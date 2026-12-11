@@ -226,6 +226,14 @@ class ContractsTest {
         assertEquals("http://[fe80::1]:6470/icon/com.x", LauncherApi("fe80::1").iconUrl("com.x"))
     }
 
+    /** O endereço escrito à mão: um texto que não é endereço (o cabeçalho do diagnóstico colado) não vai para a TV. */
+    @Test
+    fun manualHosts() {
+        for (row in Contracts.obj("manual-host.json").getJSONArray("rows").objects()) {
+            assertEquals(row.getString("input"), row.stringOrNull("host"), cc.slokker.goatremote.data.ManualHost.parse(row.getString("input")))
+        }
+    }
+
     // ---- GoatLauncher (6470) ----
 
     @Test

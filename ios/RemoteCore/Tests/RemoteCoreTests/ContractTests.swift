@@ -13,6 +13,7 @@ extension CoreTests {
         ("goatTVGuideCases", goatTVGuideCases),
         ("goatTVKeysAndOutcomes", goatTVKeysAndOutcomes),
         ("lanURLs", lanURLs),
+        ("manualHosts", manualHosts),
         ("launcherApps", launcherApps),
         ("launcherVolumeTable", launcherVolumeTable),
         ("savedTVs", savedTVs),
@@ -187,6 +188,14 @@ extension CoreTests {
             try expect(URL(string: url) != nil, true)
         }
         try expect(GoatTVChannels.url(host: "fe80::1", "play", key: "a/b"), "http://[fe80::1]:6471/play/a%2Fb")
+    }
+
+    /// O endereço escrito à mão: um texto que não é endereço (o cabeçalho do diagnóstico colado) não vai para a TV.
+    static func manualHosts() throws {
+        for row in Contracts.list(try Contracts.object("manual-host.json")["rows"]) {
+            try expect("\(row["input"] as? String ?? "") -> \(ManualHost.parse(row["input"] as? String ?? "") ?? "nil")",
+                       "\(row["input"] as? String ?? "") -> \(Contracts.string(row["host"]) ?? "nil")")
+        }
     }
 
     // MARK: GoatLauncher (6470)

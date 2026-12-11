@@ -1,0 +1,21 @@
+{
+  "_about": "The 'Or by IP address' field (iOS RemoteCore ManualHost.parse, Android data/ManualHost.parse): the address to pair with, or null when the text isn't one (the Pair button stays off). A report showed the copied diagnostics header pasted into the field and sent to the TV connection as a host name.",
+  "rows": [
+    { "input": "192.168.1.50", "host": "192.168.1.50" },
+    { "input": "  192.168.1.50\n", "host": "192.168.1.50" },
+    { "input": "192.168.1.50:6466", "host": "192.168.1.50" },
+    { "input": "http://192.168.1.50/", "host": "192.168.1.50" },
+    { "input": "shield.local", "host": "shield.local" },
+    { "input": "Living-Room", "host": "Living-Room" },
+    { "input": "fe80::1%en0", "host": "fe80::1%en0" },
+    { "input": "[fe80::1]", "host": "fe80::1" },
+    { "input": "2001:db8::7", "host": "2001:db8::7" },
+    { "input": "192.168.1.256", "host": null },
+    { "input": "192.168.1", "host": null },
+    { "input": "GoatRemote 0.4.1 · iOS 27.2.1 · iPhone", "host": null },
+    { "input": "GoatRemote 0.4.1\n01:32:17  Browser", "host": null },
+    { "input": "", "host": null },
+    { "input": "-bad-.local", "host": null },
+    { "input": "a..b", "host": null }
+  ]
+}
