@@ -37,5 +37,11 @@ struct ContentView: View {
         .sheet(item: $model.pairing) { pairing in
             PairingSheet(pairing: pairing)
         }
+        .alert(L("Apple TV moved to Apple's remote", "A Apple TV passou para o comando da Apple"), isPresented: $model.appleTVsRemoved) {
+            Button("OK") {}
+        } message: {
+            Text(L("On iPhone, control the Apple TV with the Apple TV Remote in Control Center. GoatRemote now controls Android and Google TVs.",
+                    "No iPhone, controla a Apple TV com o comando da Apple TV no Centro de Controlo. O GoatRemote controla agora as Android TV e Google TV."))
+        }
     }
 }

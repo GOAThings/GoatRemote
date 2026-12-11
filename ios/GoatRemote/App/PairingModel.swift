@@ -19,14 +19,12 @@ final class PairingModel: Identifiable {
     let id = UUID()
     let name: String
     let kind: TVKind
-    /// A emparelhar pelo AirPlay (depois de "Não aparece o PIN?").
-    private(set) var usingAirPlay = false
     private(set) var phase: Phase = .connecting {
         didSet { if phase != oldValue { DebugLog.add("Pairing \(name): \(phase)") } }
     }
 
-    /// O código que a TV mostra: 6 caracteres hexadecimais (Android TV) ou um PIN de 4 algarismos (Apple TV).
-    var codeLength: Int { kind == .apple ? 4 : Pairing.codeLength }
+    /// O código que a TV mostra: 6 caracteres hexadecimais.
+    var codeLength: Int { Pairing.codeLength }
 
     @ObservationIgnored private let tvID: String
     @ObservationIgnored private var host: String?
@@ -67,7 +65,6 @@ final class PairingModel: Identifiable {
 
     private func run() async {
         DebugLog.add("Pairing \(name) (\(kind)) started")
-        if kind == .apple { return await runApple() }
         var opened: TVConnection?
         do {
             if host == nil, let endpoint { host = await TVFinder.resolve(endpoint) }
@@ -105,53 +102,6 @@ final class PairingModel: Identifiable {
         }
     }
 
-    /// Apple TV: SRP com o PIN, e as credenciais ficam no Keychain.
-    private func runApple() async {
-        do {
-            if host == nil || port == nil, let endpoint, let resolved = await TVFinder.resolveHostPort(endpoint) {
-                host = resolved.host
-                port = resolved.port
-            }
-            guard let host, let port else {
-                throw RemoteLink.Failure.unreachable(Strings.couldntFindTheTvOnThe)
-            }
-            DebugLog.add("Pairing: Apple TV at \(host):\(port)\(usingAirPlay ? " (via AirPlay)" : "")")
-            let askPIN: () async throws -> String = { [weak self] in
-                guard let self else { throw CancellationError() }
-                return try await self.askCode(retry: false)
-            }
-            if usingAirPlay {
-                let previous = CompanionCredentials.load(tvID)
-                let creds = try await AirPlayPairing.pair(host: host, name: UIDevice.current.name, askPIN: askPIN)
-                creds.save(tvID)
-                // A experiência: a chave do AirPlay serve no Companion (o comando)? Liga-se já para saber.
-                phase = .checking
-                let link = AppleTVLink(tv: SavedTV(id: tvID, name: name, host: host, kind: .apple, port: port))
-                do {
-                    try await link.connect()
-                    link.close()
-                    DebugLog.add("AirPlay pairing: the Apple TV accepts the AirPlay key for the remote")
-                } catch {
-                    link.close()
-                    // Uma tentativa falhada não estraga um emparelhamento que já funcionava.
-                    if let previous { previous.save(tvID) } else { CompanionCredentials.delete(tvID) }
-                    DebugLog.add("AirPlay pairing: the Apple TV doesn't accept the AirPlay key for the remote: \(error)")
-                    throw AirPlayPairing.NotForRemote()
-                }
-            } else {
-                let creds = try await AppleTVPairing.pair(host: host, port: port, name: UIDevice.current.name, askPIN: askPIN)
-                creds.save(tvID)
-            }
-            await finished(SavedTV(id: tvID, name: name, host: host, kind: .apple, port: port))
-        } catch is CancellationError {
-            DebugLog.add("Pairing cancelled")
-            return
-        } catch {
-            DebugLog.add("Pairing failed: \(error)")
-            if !Task.isCancelled { phase = .failed(Self.explain(error)) }
-        }
-    }
-
     private func askCode(retry: Bool) async throws -> String {
         phase = .waitingCode(retry: retry)
         return try await withCheckedThrowingContinuation { codeContinuation = $0 }
@@ -163,15 +113,6 @@ final class PairingModel: Identifiable {
         codeContinuation = nil
         phase = .checking
         cont.resume(returning: code)
-    }
-
-    /// "Não aparece o PIN?": emparelhar pelo AirPlay (ver AirPlayPairing).
-    func useAirPlay() {
-        DebugLog.add("Pairing: switching to AirPlay")
-        cancel()
-        usingAirPlay = true
-        phase = .connecting
-        start()
     }
 
     /// Recomeça (a TV volta a mostrar um código novo).
@@ -188,43 +129,12 @@ final class PairingModel: Identifiable {
         connection?.close()
     }
 
-    /// O que quer dizer cada recusa da Apple TV (códigos de erro do emparelhamento HomeKit).
-    private static func appleRefusal(_ code: Int, _ retryAfter: Int?) -> String {
-        switch code {
-        case 3:
-            let wait = retryAfter.map { $0 >= 90 ? Lf("{0} minutes", "{0} minutos", ($0 + 59) / 60) : Lf("{0} seconds", "{0} segundos", $0) }
-                ?? Strings.aFewMinutes
-            return Lf("After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.",
-                      "Depois de várias tentativas, a Apple TV bloqueou o emparelhamento por um bocado. Espera {0} (ou reinicia a Apple TV) e tenta outra vez com a Apple TV ligada e no ecrã.", wait)
-        case 4:
-            return Strings.theAppleTvHasTooMany
-        case 5:
-            return Strings.tooManyWrongPinsRestartThe
-        case 6:
-            return Strings.theAppleTvIsntAcceptingNew
-        case 7:
-            return Strings.theAppleTvIsBusyPairing
-        default:
-            return Lf("The Apple TV refused (code {0}). Try again.", "A Apple TV recusou (código {0}). Tenta outra vez.", code)
-        }
-    }
-
     private static func explain(_ error: Error) -> String {
         switch error {
         case Pairing.Failure.rejected(let status):
             return Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", status)
-        case TVConnection.Failure.closed, CompanionConnection.Failure.closed:
+        case TVConnection.Failure.closed:
             return Strings.theTvClosedTheConnectionTry
-        case AppleTVPairing.Failure.wrongPIN:
-            return Strings.wrongPinTryAgainTheTv
-        case AppleTVPairing.Failure.refused(let code, let retryAfter):
-            return appleRefusal(code, retryAfter)
-        case is AirPlayPairing.NotForRemote:
-            return Strings.thePinWorkedOverAirplayBut
-        case AppleTVPairing.Failure.tv(let why):
-            return Lf("The TV refused: {0}", "A TV recusou: {0}", why)
-        case CompanionConnection.Failure.unreachable(let why):
-            return why
         default:
             return RemoteModel.describe(error)
         }

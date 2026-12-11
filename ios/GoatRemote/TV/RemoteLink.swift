@@ -301,5 +301,5 @@ final class RemoteLink: @unchecked Sendable {
 
 /// A ligação certa para o tipo de TV.
 func makeTVLink(_ tv: SavedTV) -> TVControl {
-    tv.kind == .apple ? AppleTVLink(tv: tv) : RemoteLink(tv: tv)
+    RemoteLink(tv: tv)
 }

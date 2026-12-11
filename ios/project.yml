@@ -12,7 +12,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.4.1"
-    CURRENT_PROJECT_VERSION: "26"
+    CURRENT_PROJECT_VERSION: "27"
 targets:
   GoatRemote:
     type: application
@@ -37,7 +37,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Procurar as TVs e falar com elas na rede de casa.
         NSLocalNetworkUsageDescription: "GoatRemote finds and controls the TVs on your home network."
-        NSBonjourServices: [_androidtvremote2._tcp, _companion-link._tcp]
+        NSBonjourServices: [_androidtvremote2._tcp]
         # A lista de apps vem do GoatLauncher na TV, por http na rede de casa.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

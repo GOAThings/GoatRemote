@@ -107,19 +107,10 @@ struct PairingSheet: View {
             case .waitingCode(let retry):
                 Text(retry
                      ? Strings.thatCodeDoesntMatchCheckThe
-                     : pairing.kind == .apple
-                        ? Strings.typeThePinShownOnThe
-                        : Strings.typeTheCodeShownOnThe)
+                     : Strings.typeTheCodeShownOnThe)
                     .foregroundStyle(retry ? Theme.power : Theme.dim)
                     .multilineTextAlignment(.center)
                 codeField
-                // Algumas Apple TV (tvOS 26/27) entram em modo de PIN mas não o mostram: tenta-se pelo AirPlay.
-                if pairing.kind == .apple, !pairing.usingAirPlay {
-                    Button(Strings.noPinOnTheTv) { pairing.useAirPlay() }
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.accent)
-                        .accessibilityIdentifier("pairing:airplay")
-                }
             case .checking:
                 ProgressView(Strings.pairing)
             case .done:
@@ -163,19 +154,18 @@ struct PairingSheet: View {
     }
 
     private var codeField: some View {
-        TextField(pairing.kind == .apple ? "1234" : "A1B2C3", text: $code)
+        TextField("A1B2C3", text: $code)
             .font(.system(size: 34, weight: .semibold, design: .monospaced))
             .multilineTextAlignment(.center)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
-            .keyboardType(pairing.kind == .apple ? .numberPad : .asciiCapable)
+            .keyboardType(.asciiCapable)
             .focused($focused)
             .padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
             .onAppear { focused = true }
             .onChange(of: code) { _, new in
-                let allowed: (Character) -> Bool = pairing.kind == .apple ? { $0.isNumber } : { $0.isHexDigit }
-                let clean = String(new.uppercased().filter(allowed).prefix(pairing.codeLength))
+                let clean = String(new.uppercased().filter { $0.isHexDigit }.prefix(pairing.codeLength))
                 if clean != new { code = clean }
                 if clean.count == pairing.codeLength { pairing.submit(clean) }
             }

@@ -36,7 +36,7 @@ public enum Strings {
     public static var all: String { pick("All", "Todos") }
     public static var allApps: String { pick("All apps", "Todas as apps") }
     public static var allTheTvsAppsHere: String { pick("All the TV's apps here", "Todas as apps da TV aqui") }
-    public static var androidTvGoogleTvShieldSony: String { pick("Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the iPhone must be on the same Wi-Fi.", "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) e Apple TV. A TV e o iPhone têm de estar na mesma rede Wi-Fi.") }
+    public static var androidTvGoogleTvShieldSony: String { pick("Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…). The TV and the iPhone must be on the same Wi-Fi.", "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…). A TV e o iPhone têm de estar na mesma rede Wi-Fi.") }
     public static var androidTvsDontShareTheirApp: String { pick("Android TVs don't share their app list with the remote. Apps show up here as you open them on the TV, or all of them, with their banners, if the TV has GoatLauncher.", "As Android TV não dão a lista de apps ao comando. As apps vão aparecendo aqui à medida que as abres na TV, ou todas, com os banners, se a TV tiver o GoatLauncher.") }
     public static var apps: String { pick("Apps", "Apps") }
     public static var arrows: String { pick("Arrows", "Setas") }

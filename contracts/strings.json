@@ -1,5 +1,5 @@
 {
-  "_about": "Every fixed UI text, by key, on both platforms (android Strings.kt, ios RemoteCore Strings.swift): the key names are the same, the wording is byte-identical to what each platform showed before. {phone} is 'phone'/'telemóvel' on Android and 'iPhone' on iOS. 'platforms' lists where a key exists; a platform-specific en/pt overrides the shared one. Texts with values in them (counts, names, codes) are still written where they are used. Intended differences: bin vs swipe to forget a TV, Share (Android) vs the share sheet (iOS), the iOS Local Network hint and Shortcuts error, and iOS's 'Apps' and 'Close'.",
+  "_about": "Every fixed UI text, by key, on both platforms (android Strings.kt, ios RemoteCore Strings.swift): the key names are the same, the wording is byte-identical to what each platform showed before. {phone} is 'phone'/'telemóvel' on Android and 'iPhone' on iOS. 'platforms' lists where a key exists; a platform-specific en/pt overrides the shared one. Texts with values in them (counts, names, codes) are still written where they are used. Intended differences: bin vs swipe to forget a TV, Share (Android) vs the share sheet (iOS), the iOS Local Network hint and Shortcuts error, and iOS's 'Apps' and 'Close', and no Apple TV on iOS (the iPhone has Apple's own remote).",
   "phone": {
     "android": {
       "en": "phone",
@@ -64,7 +64,11 @@
       "platforms": [
         "android",
         "ios"
-      ]
+      ],
+      "ios": {
+        "en": "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…). The TV and the {phone} must be on the same Wi-Fi.",
+        "pt": "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…). A TV e o {phone} têm de estar na mesma rede Wi-Fi."
+      }
     },
     "androidTvsDontShareTheirApp": {
       "en": "Android TVs don't share their app list with the remote. Apps show up here as you open them on the TV, or all of them, with their banners, if the TV has GoatLauncher.",

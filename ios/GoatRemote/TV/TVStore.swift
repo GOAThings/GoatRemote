@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import RemoteCore
 
 /// As TVs guardadas e a escolhida (partilhadas pela app e pelos Atalhos).
@@ -46,5 +47,20 @@ enum TVStore {
     static func remove(_ id: String) {
         all = all.filter { $0.id != id }
         if currentID == id { currentID = all.first?.id }
+    }
+
+    /// A Apple TV saiu da app no iPhone (tem o comando da Apple no Centro de Controlo): esquece as que estavam guardadas,
+    /// com as chaves delas no Keychain. true se havia alguma (para se explicar uma vez).
+    static func dropAppleTVs() -> Bool {
+        let apple = all.filter { $0.kind == .apple }
+        guard !apple.isEmpty else { return false }
+        for tv in apple {
+            let match: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: StoreKeys.appleTVService,
+                                          kSecAttrAccount: tv.id]
+            SecItemDelete(match as CFDictionary)
+            for key in StoreKeys.perTVKeys(tv.id) { UserDefaults.standard.removeObject(forKey: key) }
+            remove(tv.id)
+        }
+        return true
     }
 }

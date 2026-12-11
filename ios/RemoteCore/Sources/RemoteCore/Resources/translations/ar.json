@@ -5,7 +5,7 @@
   "All apps": "كل التطبيقات",
   "All the TV's apps here": "كل تطبيقات التلفزيون هنا",
   "Allow GoatRemote to install apps, then tap again": "اسمح لـ GoatRemote بتثبيت التطبيقات، ثم انقر مرة أخرى",
-  "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the iPhone must be on the same Wi-Fi.": "Android TV وGoogle TV (SHIELD، Sony، Philips، TCL، Chromecast…) وApple TV. يجب أن يكون التلفزيون وiPhone على شبكة Wi-Fi نفسها.",
+  "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…). The TV and the iPhone must be on the same Wi-Fi.": "Android TV وGoogle TV (SHIELD، Sony، Philips، TCL، Chromecast…). يجب أن يكون التلفزيون وiPhone على شبكة Wi-Fi نفسها.",
   "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the phone must be on the same Wi-Fi.": "Android TV وGoogle TV (SHIELD، Sony، Philips، TCL، Chromecast…) وApple TV. يجب أن يكون التلفزيون والهاتف على شبكة Wi-Fi نفسها.",
   "Android TVs don't share their app list with the remote. Apps show up here as you open them on the TV, or all of them, with their banners, if the TV has GoatLauncher.": "أجهزة Android TV لا تشارك قائمة تطبيقاتها مع جهاز التحكم. تظهر التطبيقات هنا كلما فتحتها على التلفزيون، أو تظهر كلها مع لافتاتها إذا كان GoatLauncher على التلفزيون.",
   "Apps": "التطبيقات",
@@ -181,5 +181,7 @@
   "{0} min": "{0} د",
   "{0} min left": "متبقٍ {0} دقيقة",
   "{0} minutes": "{0} دقيقة",
-  "{0} seconds": "{0} ثانية"
+  "{0} seconds": "{0} ثانية",
+  "Apple TV moved to Apple's remote": "انتقل Apple TV إلى جهاز تحكم Apple",
+  "On iPhone, control the Apple TV with the Apple TV Remote in Control Center. GoatRemote now controls Android and Google TVs.": "على iPhone، تحكّم في Apple TV باستخدام Apple TV Remote في مركز التحكم. يتحكم GoatRemote الآن في Android TV وGoogle TV."
 }
