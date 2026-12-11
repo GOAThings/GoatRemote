@@ -472,7 +472,19 @@ struct MoreSheet: View {
                         }
                         .padding(.vertical, 12)
                         Divider()
+                        // A versão do TestFlight atualiza-se pelo TestFlight: só mostra o número (sem a IPA do GitHub,
+                        // que a Apple não aceita).
+                        #if TESTFLIGHT
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Strings.version).foregroundStyle(.white)
+                            Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                                .font(.footnote).foregroundStyle(Theme.dim)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 12)
+                        #else
                         UpdateRow()
+                        #endif
                         Divider()
                         NavigationLink {
                             DiagnosticsView()

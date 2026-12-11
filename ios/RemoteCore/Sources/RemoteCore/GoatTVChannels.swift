@@ -110,7 +110,7 @@ public enum GoatTVChannels {
     /// O GoatTV numa Android TV (abre-se pelo GoatLauncher).
     public static let androidPackage = "cc.slokker.itv"
     /// O GoatTV na Apple TV; quem assina a IPA pode mudar o bundle id, por isso também se procura pelo nome.
-    public static let appleBundle = "cc.slokker.goattv"
+    public static let appleBundle = "systems.thegoat.goattv"
     public static let maxBytes = 8 << 20
     public static let maxLogoBytes = 1 << 20
     /// Os logótipos mostram-se pequenos: reduzem-se mais do que os banners.

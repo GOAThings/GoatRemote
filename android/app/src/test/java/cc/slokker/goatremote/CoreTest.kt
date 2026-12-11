@@ -580,7 +580,7 @@ class CoreTest {
         assertEquals(GoatTvChannels.Play.FAILED, GoatTvChannels.playOutcome(500, false))
 
         // Na Apple TV: pelo bundle id, senão pelo nome (IPA assinada com outro id).
-        assertEquals("cc.slokker.goattv", GoatTvChannels.appleApp(mapOf("x.goattv" to "GoatTV", "cc.slokker.goattv" to "GoatTV")))
+        assertEquals("systems.thegoat.goattv", GoatTvChannels.appleApp(mapOf("x.goattv" to "GoatTV", "systems.thegoat.goattv" to "GoatTV")))
         assertEquals("x.goattv", GoatTvChannels.appleApp(mapOf("com.netflix" to "Netflix", "x.goattv" to "GoatTV")))
         assertNull(GoatTvChannels.appleApp(mapOf("com.netflix" to "Netflix")))
     }

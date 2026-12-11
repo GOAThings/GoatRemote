@@ -1,0 +1,104 @@
+# Signs the iPhone app (with its widget) with the team's App Store Connect API key and uploads it to TestFlight.
+# Runs for each version tag (vX.Y.Z) and on demand. Signing is cloud-managed: the runner holds no certificate.
+# The app is archived unsigned, ad hoc signed, and the export signs it for the App Store and uploads it.
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (team key, Admin role), APPLE_TEAM_ID.
+name: TestFlight
+
+on:
+  push:
+    tags: ["v*"]
+    # Temporary: lets the first runs start from the testflight branch (dispatch only works once this is on main).
+    branches: [testflight]
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build number (empty = the one in project.yml)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: XcodeGen
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+          echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  /tmp/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+          /tmp/xcodegen/xcodegen/bin/xcodegen generate
+      - name: Archive
+        run: |
+          set -o pipefail
+          mkdir -p build
+          BUILD_ARG=()
+          if [ -n "${{ inputs.build_number }}" ]; then BUILD_ARG=(CURRENT_PROJECT_VERSION="${{ inputs.build_number }}"); fi
+          xcodebuild archive -project GoatRemote.xcodeproj -scheme GoatRemote -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/GoatRemote.xcarchive -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) TESTFLIGHT' "${BUILD_ARG[@]}" \
+            2>&1 | tee build/archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" build/archive.log
+      - name: Archive errors
+        if: failure()
+        run: grep -E "error:" -A3 build/archive.log | head -150 || tail -100 build/archive.log
+      - name: Ad hoc signature
+        run: |
+          # The export re-signs what it finds; unsigned bundles get an ad hoc signature first (extension, then app).
+          APP=build/GoatRemote.xcarchive/Products/Applications/GoatRemote.app
+          for f in "$APP"/PlugIns/*.appex "$APP"/Frameworks/*; do [ -e "$f" ] && codesign --force --sign - "$f"; done
+          codesign --force --sign - "$APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" "$APP/Info.plist"
+          ls "$APP/PlugIns"
+      - name: Sign and upload to TestFlight
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s\n' "$KEY_P8" > "$KEY"
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/GoatRemote.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            2>&1 | tee build/export.log | grep -vE "^\s*$" | tail -40
+          rm -f "$KEY"
+          grep -qE "EXPORT SUCCEEDED|Upload succeeded|Uploaded" build/export.log
+      - name: Export log
+        if: failure()
+        run: tail -150 build/export.log 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: testflight-logs
+          path: |
+            ios/build/*.log
+            ios/build/export/*.log
+          retention-days: 7
