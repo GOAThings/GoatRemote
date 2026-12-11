@@ -11,7 +11,9 @@ import cc.slokker.goatremote.Contracts.vector
 import cc.slokker.goatremote.Contracts.vectorHex
 import cc.slokker.goatremote.apple.CompanionCredentials
 import cc.slokker.goatremote.apple.Crypto
+import cc.slokker.goatremote.data.FavoriteListInfo
 import cc.slokker.goatremote.data.GoatTvChannels
+import cc.slokker.goatremote.data.NowNext
 import cc.slokker.goatremote.data.LanHttp
 import cc.slokker.goatremote.data.LauncherApi
 import cc.slokker.goatremote.data.AppLinks
@@ -121,6 +123,45 @@ class ContractsTest {
                 assertEquals(w.getBoolean("favorite"), c.favorite)
             }
             assertEquals(want.getBoolean("truncated"), list.truncated)
+            val lists = want.optJSONArray("lists")?.objects().orEmpty().map {
+                FavoriteListInfo(it.getString("id"), it.getString("name"), it.getJSONArray("keys").let { k -> (0 until k.length()).map(k::getString) })
+            }
+            assertEquals(text, lists, list.lists)
+        }
+    }
+
+    @Test
+    fun goatTvGuide() {
+        fun programme(o: JSONObject, key: String) = if (!o.has(key) || o.isNull(key)) null else o.getJSONObject(key).let {
+            Programme(it.getString("title"), it.getLong("start"), it.getLong("end"))
+        }
+        val file = Contracts.obj("goattv-6471/guide.json")
+        for (case in file.getJSONArray("cases").objects()) {
+            val text = case.getString("payload")
+            if (case.opt("expected") == "error") {
+                assertThrows(text, Exception::class.java) { GoatTvChannels.parseGuide(text) }
+                continue
+            }
+            val want = case.getJSONObject("expected")
+            val guide = GoatTvChannels.parseGuide(text)
+            assertEquals(text, want.getLong("at"), guide.at)
+            assertEquals(text, want.getBoolean("truncated"), guide.truncated)
+            val items = want.getJSONObject("items")
+            assertEquals(text, items.keyNames(), guide.items.keys)
+            for (key in items.keyNames()) {
+                val w = items.getJSONObject(key)
+                assertEquals(text, NowNext(programme(w, "now"), programme(w, "next")), guide.items[key])
+            }
+        }
+        for (row in file.getJSONArray("showing").objects()) {
+            val nowNext = NowNext(programme(row, "now"), programme(row, "next"))
+            val got = nowNext.showing(row.getLong("t"))
+            val expected = when (row.stringOrNull("expected")) {
+                "now" -> nowNext.now
+                "next" -> nowNext.next
+                else -> null
+            }
+            assertEquals(row.toString(), expected, got)
         }
     }
 
@@ -264,7 +305,7 @@ class ContractsTest {
         assertEquals(options.getJSONObject("perTv").keyNames(), PrefKeys.PER_TV.toSet())
         assertEquals(PrefKeys.COMPANION_PREFS, android.getJSONObject("companionPrefs").getString("name"))
         assertEquals(PrefKeys.COMPANION_KEYSTORE_PREFS, android.getJSONObject("companionKeystorePrefs").getString("name"))
-        assertEquals(listOf("recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x"), PrefKeys.perTvKeys("x"))
+        assertEquals(listOf("recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x", "mac.x"), PrefKeys.perTvKeys("x"))
         assertEquals(android.getJSONArray("layoutValues").strings(), RemoteLayout.entries.map { it.name })
     }
 

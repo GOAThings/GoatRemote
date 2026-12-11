@@ -176,7 +176,10 @@ struct AppsSheet: View {
 struct ChannelsSheet: View {
     @Environment(RemoteModel.self) private var model
     @State private var query = ""
-    @State private var group: String?
+    /// nil: todos; "g:<id>": um grupo; "l:<id>": uma lista de favoritos.
+    @State private var filter: String?
+    /// A hora dos programas: anda de 30 em 30 segundos.
+    @State private var clock = Date()
 
     var body: some View {
         NavigationStack {
@@ -199,6 +202,19 @@ struct ChannelsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear { model.refreshChannels() }
+        // O guia pede-se quando a lista chega e de minuto a minuto.
+        .task(id: model.channels != nil) {
+            while model.channels != nil, !Task.isCancelled {
+                model.refreshGuide()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                clock = Date()
+            }
+        }
     }
 
     @ViewBuilder
@@ -210,7 +226,7 @@ struct ChannelsSheet: View {
         let favorites = list.channels.filter(\.favorite)
         if !favorites.isEmpty {
             section(Strings.favourites).padding(.top, 10)
-            ForEach(favorites) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }) }
+            ForEach(favorites) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }, programme: showing($0)) }
         }
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.dim)
@@ -223,12 +239,16 @@ struct ChannelsSheet: View {
         .padding(12)
         .liquidGlass(RoundedRectangle(cornerRadius: 14, style: .continuous), interactive: false)
         .padding(.top, 10)
-        if !list.groups.isEmpty {
+        if !list.groups.isEmpty || !list.lists.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    chip(Strings.all, selected: group == nil, id: "group:*") { group = nil }
+                    chip(Strings.all, selected: filter == nil, id: "group:*") { filter = nil }
+                    // As listas de favoritos primeiro, com a estrela, como no GoatTV (a seguir aos Favoritos).
+                    ForEach(list.lists) { l in
+                        chip("★ " + l.name, selected: filter == "l:" + l.id, id: "list:\(l.name)") { filter = "l:" + l.id }
+                    }
                     ForEach(list.groups) { g in
-                        chip(g.name, selected: group == g.id, id: "group:\(g.name)") { group = g.id }
+                        chip(g.name, selected: filter == "g:" + g.id, id: "group:\(g.name)") { filter = "g:" + g.id }
                     }
                 }
             }
@@ -240,7 +260,7 @@ struct ChannelsSheet: View {
                                        : Strings.noChannelsFound)
                 .font(.subheadline).foregroundStyle(Theme.dim).padding(.vertical, 12)
         }
-        ForEach(shown) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }) }
+        ForEach(shown) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }, programme: showing($0)) }
         if list.truncated {
             Text(Strings.theListIsTooLongOnly)
                 .font(.caption).foregroundStyle(Theme.dim).padding(.vertical, 8)
@@ -249,10 +269,22 @@ struct ChannelsSheet: View {
 
     private func filtered(_ list: ChannelList) -> [TVChannel] {
         let q = query.trimmingCharacters(in: .whitespaces)
-        return list.channels.filter { ch in
-            (group == nil || ch.group == group) &&
-                (q.isEmpty || ch.name.localizedCaseInsensitiveContains(q) || (ch.num.map { String($0).hasPrefix(q) } ?? false))
+        let pool: [TVChannel]
+        if let filter, filter.hasPrefix("l:") {
+            let keys = list.lists.first { "l:" + $0.id == filter }?.keys ?? []
+            let byKey = Dictionary(list.channels.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+            pool = keys.compactMap { byKey[$0] }
+        } else {
+            pool = list.channels.filter { filter == nil || $0.group.map { "g:" + $0 } == filter }
         }
+        return pool.filter { ch in
+            q.isEmpty || ch.name.localizedCaseInsensitiveContains(q) || (ch.num.map { String($0).hasPrefix(q) } ?? false)
+        }
+    }
+
+    /// O programa que está a dar no canal, se o GoatTV deu o guia.
+    private func showing(_ channel: TVChannel) -> Programme? {
+        model.guide?.items[channel.key]?.showing(at: Int64(clock.timeIntervalSince1970 * 1000))
     }
 
     /// Sem lista: a carregar, o GoatTV fechado (com "Abrir o GoatTV" se der para o abrir daqui) ou uma falha.
@@ -321,7 +353,7 @@ struct ChannelsSheet: View {
         .accessibilityIdentifier(id)
     }
 
-    private func row(_ channel: TVChannel, current: Bool, group: String?) -> some View {
+    private func row(_ channel: TVChannel, current: Bool, group: String?, programme: Programme? = nil) -> some View {
         Button {
             model.play(channel)
         } label: {
@@ -332,7 +364,19 @@ struct ChannelsSheet: View {
                 ChannelLogoView(channel: channel)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(channel.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(current ? Theme.accent : Theme.text).lineLimit(1)
-                    if let group { Text(group).font(.footnote).foregroundStyle(Theme.faint).lineLimit(1) }
+                    // Com guia, o programa que está a dar e quanto já passou; sem guia, o grupo.
+                    if let programme {
+                        Text(programme.title).font(.footnote).foregroundStyle(Theme.dim).lineLimit(1)
+                            .accessibilityIdentifier("programme:\(channel.name)")
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Theme.faint.opacity(0.25)).frame(width: 120, height: 3)
+                            Capsule().fill(current ? Theme.accent : Theme.dim)
+                                .frame(width: 120 * programme.progress(now: Int64(clock.timeIntervalSince1970 * 1000)), height: 3)
+                        }
+                        .padding(.top, 3)
+                    } else if let group {
+                        Text(group).font(.footnote).foregroundStyle(Theme.faint).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
                 if current {
@@ -396,6 +440,10 @@ struct MoreSheet: View {
                     }
                     Text(Strings.options.uppercased()).font(.system(size: 12, weight: .bold)).tracking(0.7).foregroundStyle(Theme.faint)
                     VStack(spacing: 0) {
+                        if model.tvHasLauncher {
+                            TVPanelRow()
+                            Divider()
+                        }
                         Toggle(Strings.vibration, isOn: $model.haptics)
                             .padding(.vertical, 12)
                         Divider()
@@ -407,6 +455,8 @@ struct MoreSheet: View {
                             }
                         }
                         .padding(.vertical, 12)
+                        Divider()
+                        AccountRow()
                         Divider()
                         UpdateRow()
                         Divider()
@@ -554,7 +604,7 @@ struct DiagnosticsView: View {
         defer { sending = false }
         do {
             let id = try await DebugLog.send(message: message, contact: contact)
-            result = L("Sent. Report \(id).", "Enviado. Relatório \(id).")
+            result = Lf("Sent. Report {0}.", "Enviado. Relatório {0}.", id)
             message = ""
         } catch DebugLog.SendFailure.tooMany {
             result = Strings.tooManyReportsFromThisNetwork
@@ -562,9 +612,9 @@ struct DiagnosticsView: View {
             // Visto num iPhone: o DNS da rede (filtro no router ou no fornecedor) não encontrava o servidor.
             result = Strings.thisNetworkCantFindTheGoat
         } catch DebugLog.SendFailure.http(let status) {
-            result = L("Couldn't send (HTTP \(status)). Use Share instead.", "Não deu para enviar (HTTP \(status)). Usa Partilhar.")
+            result = Lf("Couldn't send (HTTP {0}). Use Share instead.", "Não deu para enviar (HTTP {0}). Usa Partilhar.", status)
         } catch {
-            result = L("Couldn't send: \(error.localizedDescription)", "Não deu para enviar: \(error.localizedDescription)")
+            result = Lf("Couldn't send: {0}", "Não deu para enviar: {0}", error.localizedDescription)
         }
         text = DebugLog.text
     }
@@ -628,7 +678,7 @@ struct TVsSheet: View {
             .navigationTitle(Strings.tvs)
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $adding) { AddTVView(onDone: { adding = false }) }
-            .alert(forgetting.map { L("Forget \($0.name)?", "Esquecer \($0.name)?") } ?? "",
+            .alert(forgetting.map { Lf("Forget {0}?", "Esquecer {0}?", $0.name) } ?? "",
                    isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
                    presenting: forgetting) { tv in
                 Button(Strings.forget, role: .destructive) { model.forget(tv) }

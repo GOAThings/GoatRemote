@@ -2,14 +2,98 @@ package cc.slokker.goatremote
 
 import java.util.Locale
 
-/** Inglês ou português, conforme a língua do telemóvel (como na app do iPhone). */
-fun L(en: String, pt: String) = if (Locale.getDefault().language == "pt") pt else en
+/**
+ * O texto na língua do telemóvel (como na app do iPhone): o português está no código; as outras línguas vêm das
+ * traduções (ios/RemoteCore/Sources/RemoteCore/Resources/translations, as mesmas no iPhone), procuradas pelo inglês.
+ * Sem tradução, fica o inglês.
+ */
+fun L(en: String, pt: String): String = Translations.pick(en, pt)
+
+/** Como [L], com valores: `{0}`, `{1}`… no texto trocam-se por [args], pela ordem. */
+fun Lf(en: String, pt: String, vararg args: Any?): String =
+    args.foldIndexed(L(en, pt)) { i, text, value -> text.replace("{$i}", value.toString()) }
+
+object Translations {
+    /** O código da língua dos ficheiros de tradução ("en" e "pt" estão no código). */
+    fun language(locale: Locale = Locale.getDefault()): String = when (locale.language) {
+        "pt" -> if (locale.country == "BR") "pt-BR" else "pt"
+        "in", "id" -> "id"
+        "zh" -> "zh-Hans"
+        else -> locale.language
+    }
+
+    private val tables = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+
+    /** As traduções de [language] (inglês → texto), lidas uma vez dos recursos; vazio se a língua não tiver. */
+    fun table(language: String): Map<String, String> = tables.getOrPut(language) {
+        val text = Translations::class.java.getResourceAsStream("/translations/$language.json")?.use { it.readBytes().toString(Charsets.UTF_8) }
+            ?: return@getOrPut emptyMap()
+        runCatching {
+            val json = org.json.JSONObject(text)
+            json.keys().asSequence().associateWith { json.getString(it) }
+        }.getOrDefault(emptyMap())
+    }
+
+    fun pick(en: String, pt: String, language: String = language()): String = when (language) {
+        "en" -> en
+        "pt" -> pt
+        // O português do Brasil: a tradução, senão o de Portugal.
+        "pt-BR" -> table(language)[en] ?: pt
+        else -> table(language)[en] ?: en
+    }
+}
 
 /**
  * Os textos fixos da app, com os mesmos nomes que no iPhone (RemoteCore Strings) e conferidos por contracts/strings.json.
  * Cada um escolhe a língua quando se lê, como o L() que estava em cada sítio.
  */
 object Strings {
+    // ---- Conta ----
+    val account: String get() = L("GOAT account", "Conta GOAT")
+    val accountWhy: String get() = L("Share your TVs with the other phones at home, and control TVs with GoatLauncher when you're away.", "Partilha as TVs com os outros telemóveis da casa e comanda as TVs com o GoatLauncher fora de casa.")
+    val notSignedIn: String get() = L("Not signed in", "Sem conta")
+    val signIn: String get() = L("Sign in", "Entrar")
+    val signOut: String get() = L("Sign out", "Sair")
+    val signOutWhy: String get() = L("Your TVs stay paired on this phone. They just stop being shared from here.", "As TVs continuam emparelhadas neste telemóvel. Só deixam de se partilhar daqui.")
+    val enterThisCode: String get() = L("Approve this phone on the website with this code:", "Aprova este telemóvel no site com este código:")
+    val openTheWebsite: String get() = L("Open the website", "Abrir o site")
+    val waitingForApproval: String get() = L("Waiting for approval…", "À espera da aprovação…")
+    val couldntReachTheGoatAccount: String get() = L("Couldn't reach the GOAT account. Check the internet and try again.", "Não deu para chegar à conta GOAT. Vê a internet e tenta outra vez.")
+    val theCodeExpiredTryAgain: String get() = L("The code expired. Try again.", "O código expirou. Tenta outra vez.")
+    val awayFromHome: String get() = L("Away from home", "Fora de casa")
+    val awayWhy: String get() = L("TVs with GoatLauncher on this account. They answer while they're on.", "As TVs com o GoatLauncher nesta conta. Respondem enquanto estão ligadas.")
+    val noAwayTvs: String get() = L("No TV with GoatLauncher on this account yet.", "Ainda não há TVs com o GoatLauncher nesta conta.")
+    val online: String get() = L("On", "Ligada")
+    val offline: String get() = L("Off", "Desligada")
+    val whatsOn: String get() = L("What's on", "O que está a dar")
+    val screenshot: String get() = L("Screenshot", "Imagem do ecrã")
+    val turnOff: String get() = L("Turn off", "Desligar")
+    val asking: String get() = L("Asking the TV…", "A perguntar à TV…")
+    val done: String get() = L("Done.", "Feito.")
+    val theTvDidntAnswer: String get() = L("The TV didn't answer. It may be off.", "A TV não respondeu. Pode estar desligada.")
+    val noGoatTvOnThisTv: String get() = L("GoatTV isn't set up on this TV.", "O GoatTV não está pronto nesta TV.")
+    val onlyTheHomeScreen: String get() = L("The TV only sends a picture of its home screen.", "A TV só envia uma imagem do ecrã inicial.")
+    val couldntDoIt: String get() = L("Couldn't do it", "Não deu")
+    val sharedTvs: String get() = L("Your TVs are shared with the other phones on this account.", "As TVs são partilhadas com os outros telemóveis desta conta.")
+    val onTheTv: String get() = L("On the TV", "Na TV")
+    val onTheTvWhy: String get() = L("What's on, continue watching, sleep timer and family.", "O que está a dar, continuar a ver, temporizador e família.")
+    val homeScreen: String get() = L("Home screen", "Ecrã inicial")
+    val continueWatching: String get() = L("Continue watching", "Continuar a ver")
+    val nothingToContinue: String get() = L("Nothing to continue on this TV.", "Nada para continuar nesta TV.")
+    val sleepTimer: String get() = L("Sleep timer", "Temporizador")
+    val timerOff: String get() = L("Timer off", "Desligado")
+    val family: String get() = L("Family", "Família")
+    val screenTimeToday: String get() = L("Screen time today", "Tempo de ecrã hoje")
+    val lockTheTvNow: String get() = L("Lock the TV now", "Bloquear a TV agora")
+    val tvLocked: String get() = L("Locked. Entering the code on the TV unlocks it.", "Bloqueada. O código na TV desbloqueia-a.")
+    val setAParentalCodeFirst: String get() = L("Set a parental code in GoatLauncher's settings on the TV first.", "Primeiro escolhe um código parental nas definições do GoatLauncher na TV.")
+    val turnOnLauncherAccessibility: String get() = L("Turn on GoatLauncher's accessibility service on the TV.", "Liga o serviço de acessibilidade do GoatLauncher na TV.")
+    val updateGoatlauncherOnTheTv: String get() = L("Update GoatLauncher on the TV.", "Atualiza o GoatLauncher na TV.")
+    val sentToTheTv: String get() = L("Sent to the TV", "Enviado para a TV")
+    val noTvAppOpensThisLink: String get() = L("No app on the TV opens this link.", "Nenhuma app da TV abre este link.")
+    val noLinkToSend: String get() = L("There's no link to send.", "Não há nenhum link para enviar.")
+    val itsLockedTheTvAsksForTheCode: String get() = L("It's locked: the TV asks for the code.", "Está bloqueada: a TV pede o código.")
+    val connectToATvToSendLinks: String get() = L("Connect to a TV with GoatLauncher to send links.", "Liga-te a uma TV com o GoatLauncher para enviar links.")
     val moveUp: String get() = L("Up", "Cima")
     val moveDown: String get() = L("Down", "Baixo")
     val moveLeft: String get() = L("Left", "Esquerda")
@@ -57,7 +141,6 @@ object Strings {
     val goattvIsntOpenOnTheTv: String get() = L("GoatTV isn't open on the TV.", "O GoatTV não está aberto na TV.")
     val guide: String get() = L("Guide", "Guia")
     val home: String get() = L("Home", "Início")
-    val homeScreen: String get() = L("Home screen", "Ecrã inicial")
     val howCanWeReachYouOptional: String get() = L("How can we reach you? (optional)", "Como te contactamos? (opcional)")
     val input: String get() = L("Input", "Entrada")
     val isItOnAndOnThe: String get() = L("Is it on and on the same Wi-Fi? ", "Está ligada e na mesma rede Wi-Fi? ")
@@ -275,6 +358,50 @@ object Strings {
         "withGoatlauncherOnTheTvAll" to { withGoatlauncherOnTheTvAll },
         "wrongPinTryAgainTheTv" to { wrongPinTryAgainTheTv },
         "youHaveTheLatestVersion" to { youHaveTheLatestVersion },
+        "account" to { account },
+        "accountWhy" to { accountWhy },
+        "notSignedIn" to { notSignedIn },
+        "signIn" to { signIn },
+        "signOut" to { signOut },
+        "signOutWhy" to { signOutWhy },
+        "enterThisCode" to { enterThisCode },
+        "openTheWebsite" to { openTheWebsite },
+        "waitingForApproval" to { waitingForApproval },
+        "couldntReachTheGoatAccount" to { couldntReachTheGoatAccount },
+        "theCodeExpiredTryAgain" to { theCodeExpiredTryAgain },
+        "awayFromHome" to { awayFromHome },
+        "awayWhy" to { awayWhy },
+        "noAwayTvs" to { noAwayTvs },
+        "online" to { online },
+        "offline" to { offline },
+        "whatsOn" to { whatsOn },
+        "screenshot" to { screenshot },
+        "turnOff" to { turnOff },
+        "asking" to { asking },
+        "done" to { done },
+        "theTvDidntAnswer" to { theTvDidntAnswer },
+        "noGoatTvOnThisTv" to { noGoatTvOnThisTv },
+        "onlyTheHomeScreen" to { onlyTheHomeScreen },
+        "couldntDoIt" to { couldntDoIt },
+        "sharedTvs" to { sharedTvs },
+        "onTheTv" to { onTheTv },
+        "onTheTvWhy" to { onTheTvWhy },
+        "continueWatching" to { continueWatching },
+        "nothingToContinue" to { nothingToContinue },
+        "sleepTimer" to { sleepTimer },
+        "timerOff" to { timerOff },
+        "family" to { family },
+        "screenTimeToday" to { screenTimeToday },
+        "lockTheTvNow" to { lockTheTvNow },
+        "tvLocked" to { tvLocked },
+        "setAParentalCodeFirst" to { setAParentalCodeFirst },
+        "turnOnLauncherAccessibility" to { turnOnLauncherAccessibility },
+        "updateGoatlauncherOnTheTv" to { updateGoatlauncherOnTheTv },
+        "sentToTheTv" to { sentToTheTv },
+        "noTvAppOpensThisLink" to { noTvAppOpensThisLink },
+        "noLinkToSend" to { noLinkToSend },
+        "itsLockedTheTvAsksForTheCode" to { itsLockedTheTvAsksForTheCode },
+        "connectToATvToSendLinks" to { connectToATvToSendLinks },
     )
 }
 

@@ -74,6 +74,23 @@
       }
     },
     {
+      "_about": "Favourite lists (GoatTV 0.25+): only keys the list has, once each, in the list's order; a list with no id, no name, no keys array, a repeated id or no known channel is left out.",
+      "payload": "{\"channels\": [{\"key\": \"a\", \"name\": \"A\"}, {\"key\": \"b\", \"name\": \"B\"}], \"lists\": [{\"id\": \"l1\", \"name\": \" Kids \", \"keys\": [\"b\", \"x\", \"a\", \"b\", 3]}, {\"id\": \"l1\", \"name\": \"Dup\", \"keys\": [\"a\"]}, {\"id\": \"l2\", \"name\": \"Gone\", \"keys\": [\"x\"]}, {\"id\": \"\", \"name\": \"No id\", \"keys\": [\"a\"]}, {\"id\": \"l3\", \"name\": \"  \", \"keys\": [\"a\"]}, {\"id\": \"l4\", \"name\": \"Plain\", \"keys\": \"a\"}, 5]}",
+      "expected": {
+        "playlist": null,
+        "current": null,
+        "groups": [],
+        "channels": [
+          {"key": "a", "num": null, "name": "A", "group": null, "logo": false, "favorite": false},
+          {"key": "b", "num": null, "name": "B", "group": null, "logo": false, "favorite": false}
+        ],
+        "truncated": false,
+        "lists": [
+          {"id": "l1", "name": "Kids", "keys": ["b", "a"]}
+        ]
+      }
+    },
+    {
       "payload": "{}",
       "expected": {
         "playlist": null,

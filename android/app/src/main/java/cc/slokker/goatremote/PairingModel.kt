@@ -209,14 +209,14 @@ class PairingModel(
     }
 
     private fun explain(e: Exception): String = when (e) {
-        is Pairing.Rejected -> L("The TV refused (${e.status}). Try again.", "A TV recusou (${e.status}). Tenta outra vez.")
+        is Pairing.Rejected -> Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", e.status)
         is NotPairedException, is java.io.EOFException ->
             Strings.theTvClosedTheConnectionTry
         is AppleTvPairing.WrongPin -> Strings.wrongPinTryAgainTheTv
         is AppleTvPairing.Refused -> appleRefusal(e.code, e.retryAfter)
         is AirPlayPairing.NotForRemote ->
             Strings.thePinWorkedOverAirplayBut
-        is CompanionConnection.TvError -> L("The TV refused: ${e.message}", "A TV recusou: ${e.message}")
+        is CompanionConnection.TvError -> Lf("The TV refused: {0}", "A TV recusou: {0}", e.message)
         else -> describe(e)
     }
 }
@@ -224,14 +224,14 @@ class PairingModel(
 /** O que quer dizer cada recusa da Apple TV (códigos de erro do emparelhamento HomeKit). */
 private fun appleRefusal(code: Int, retryAfter: Int?): String = when (code) {
     3 -> {
-        val wait = retryAfter?.let { if (it >= 90) L("${(it + 59) / 60} minutes", "${(it + 59) / 60} minutos") else L("$it seconds", "$it segundos") }
+        val wait = retryAfter?.let { if (it >= 90) Lf("{0} minutes", "{0} minutos", (it + 59) / 60) else Lf("{0} seconds", "{0} segundos", it) }
             ?: Strings.aFewMinutes
-        L("After several tries, the Apple TV is blocking pairing for a while. Wait $wait (or restart the Apple TV) and try again with the Apple TV awake and on screen.",
-            "Depois de várias tentativas, a Apple TV bloqueou o emparelhamento por um bocado. Espera $wait (ou reinicia a Apple TV) e tenta outra vez com a Apple TV ligada e no ecrã.")
+        Lf("After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.",
+            "Depois de várias tentativas, a Apple TV bloqueou o emparelhamento por um bocado. Espera {0} (ou reinicia a Apple TV) e tenta outra vez com a Apple TV ligada e no ecrã.", wait)
     }
     4 -> Strings.theAppleTvHasTooMany
     5 -> Strings.tooManyWrongPinsRestartThe
     6 -> Strings.theAppleTvIsntAcceptingNew
     7 -> Strings.theAppleTvIsBusyPairing
-    else -> L("The Apple TV refused (code $code). Try again.", "A Apple TV recusou (código $code). Tenta outra vez.")
+    else -> Lf("The Apple TV refused (code {0}). Try again.", "A Apple TV recusou (código {0}). Tenta outra vez.", code)
 }

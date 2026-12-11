@@ -10,6 +10,7 @@ extension CoreTests {
         ("companionCrypto", companionCrypto),
         ("goatTVChannelCases", goatTVChannelCases),
         ("goatTVNowCases", goatTVNowCases),
+        ("goatTVGuideCases", goatTVGuideCases),
         ("goatTVKeysAndOutcomes", goatTVKeysAndOutcomes),
         ("lanURLs", lanURLs),
         ("launcherApps", launcherApps),
@@ -95,6 +96,45 @@ extension CoreTests {
                 try expect(ch.favorite, w["favorite"] as? Bool ?? true)
             }
             try expect(list.truncated, want["truncated"] as? Bool ?? false)
+            let lists = Contracts.list(want["lists"]).map {
+                FavoriteListInfo(id: $0["id"] as? String ?? "", name: $0["name"] as? String ?? "", keys: $0["keys"] as? [String] ?? [])
+            }
+            try expect(list.lists, lists)
+        }
+    }
+
+    static func goatTVGuideCases() throws {
+        func programme(_ v: Any?) -> Programme? {
+            guard let o = v as? [String: Any], let title = o["title"] as? String, let start = o["start"] as? Int, let end = o["end"] as? Int else { return nil }
+            return Programme(title: title, startMs: Int64(start), endMs: Int64(end))
+        }
+        let file = try Contracts.object("goattv-6471/guide.json")
+        for c in Contracts.list(file["cases"]) {
+            let data = Data((c["payload"] as? String ?? "").utf8)
+            if c["expected"] as? String == "error" {
+                if (try? GoatTVChannels.parseGuide(data)) != nil { throw Failed(description: "devia ter dado erro") }
+                continue
+            }
+            guard let want = c["expected"] as? [String: Any] else { throw Failed(description: "sem expected") }
+            let guide = try GoatTVChannels.parseGuide(data)
+            try expect(guide.at, Int64(want["at"] as? Int ?? -1))
+            try expect(guide.truncated, want["truncated"] as? Bool ?? false)
+            var items: [String: NowNext] = [:]
+            for (key, value) in want["items"] as? [String: Any] ?? [:] {
+                let o = value as? [String: Any] ?? [:]
+                items[key] = NowNext(now: programme(o["now"]), next: programme(o["next"]))
+            }
+            try expect(guide.items, items)
+        }
+        for row in Contracts.list(file["showing"]) {
+            let nowNext = NowNext(now: programme(row["now"]), next: programme(row["next"]))
+            let got = nowNext.showing(at: Int64(row["t"] as? Int ?? 0))
+            let expected: Programme? = switch Contracts.string(row["expected"]) {
+            case "now": nowNext.now
+            case "next": nowNext.next
+            default: nil
+            }
+            try expect(got, expected)
         }
     }
 
@@ -219,7 +259,7 @@ extension CoreTests {
         try expect(Set(defaults.keys), [StoreKeys.tvs, StoreKeys.current, StoreKeys.haptics, StoreKeys.volumeButtons, StoreKeys.layout,
                                         StoreKeys.dpadTaps, StoreKeys.companionID])
         try expect(Set(perTV.keys), Set(StoreKeys.perTV))
-        try expect(StoreKeys.perTVKeys("x"), ["recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x"])
+        try expect(StoreKeys.perTVKeys("x"), ["recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x", "mac.x"])
         try expect(ios["layoutValues"] as? [String] ?? [], RemoteLayout.allCases.map(\.rawValue))
         guard let keychain = ios["keychain"] as? [String: String], keychain["appletv"]?.contains(StoreKeys.appleTVService) == true else {
             throw Failed(description: "o serviço do Keychain mudou")

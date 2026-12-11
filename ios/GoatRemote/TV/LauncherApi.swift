@@ -35,6 +35,65 @@ struct LauncherApi {
 
     /// O banner (ou ícone) de uma app.
     func iconURL(_ package: String) -> URL? { url("icon/\(package)") }
+
+    /// POST /command/<name>?…: a GoatRemote command, the same as away from home (GoatLauncher RemoteCommands). JSON
+    /// or a JPEG; a 409 is the TV's reason; a 404 an older launcher ("update_launcher"); no answer "tv_offline".
+    func command(_ name: String, _ args: [String: String] = [:]) async -> AwayReply {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        let query = args.sorted { $0.key < $1.key }.map { k, v in
+            (k.addingPercentEncoding(withAllowedCharacters: allowed) ?? "") + "=" + (v.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")
+        }.joined(separator: "&")
+        guard let url = url("command/\(name)" + (query.isEmpty ? "" : "?\(query)")) else { return .failed("tv_offline") }
+        let r = await LanHttp.postReading(url, timeout: 15, limit: LauncherApps.maxBytes)
+        switch r.status {
+        case 200:
+            guard let body = r.body else { return .failed("empty") }
+            if r.type?.hasPrefix("image/") == true { return .image(body) }
+            guard let json = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else { return .failed("bad_result") }
+            return .json(json)
+        case 409:
+            let reason = r.body.map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+            return .failed(reason.range(of: "^[a-z0-9_]{1,32}$", options: .regularExpression) != nil ? reason : "failed")
+        case 404: return .failed("update_launcher")
+        case 0: return .failed("tv_offline")
+        default: return .failed("http_\(r.status)")
+        }
+    }
+}
+
+/// The TV's network address that GoatLauncher reports ("mac.<id>"), for Wake-on-LAN.
+enum MacMemory {
+    static func get(_ tvID: String) -> String? { UserDefaults.standard.string(forKey: StoreKeys.perTV(StoreKeys.mac, tvID)) }
+
+    static func set(_ tvID: String, _ mac: String?) {
+        guard WakeOnLan.isMac(mac), get(tvID) != mac else { return }
+        UserDefaults.standard.set(mac, forKey: StoreKeys.perTV(StoreKeys.mac, tvID))
+        DebugLog.add("Saved the TV's network address for Wake-on-LAN")
+    }
+
+    /// Sends the magic packet to the TV's last address (ports 9 and 7). iOS only lets apps broadcast with an entitlement
+    /// Apple grants on request, so this goes straight to the TV: it works while the router still knows where it is.
+    static func wake(_ tvID: String, host: String) {
+        guard let mac = get(tvID), let packet = WakeOnLan.packet(mac) else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
+            guard fd >= 0 else { return }
+            defer { close(fd) }
+            var sent = false
+            for port in [UInt16(9), 7] {
+                var addr = sockaddr_in()
+                addr.sin_family = sa_family_t(AF_INET)
+                addr.sin_port = port.bigEndian
+                guard inet_pton(AF_INET, host, &addr.sin_addr) == 1 else { return }
+                let n = withUnsafePointer(to: &addr) { ptr in
+                    ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sendto(fd, packet, packet.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+                }
+                if n == packet.count { sent = true }
+            }
+            DebugLog.add(sent ? "Wake-on-LAN sent" : "Wake-on-LAN couldn't be sent")
+        }
+    }
 }
 
 /// O que se sabe do GoatLauncher de cada TV ("launcher.<id>"): true se já respondeu, false se se viu que não há, nil

@@ -1,5 +1,6 @@
 package cc.slokker.goatremote.data
 
+import cc.slokker.goatremote.AwayReply
 import cc.slokker.goatremote.DebugLog
 
 /**
@@ -27,6 +28,33 @@ class LauncherApi(private val host: String) {
     /** POST /volume/up|down|mute. */
     suspend fun volume(what: String): LanHttp.Result = LanHttp.request(url("volume/$what"), "POST", 3000, 3000)
 
+    /**
+     * POST /command/<name>?…: a GoatRemote command, the same as away from home (GoatLauncher RemoteCommands). JSON or a
+     * JPEG; a 409 is the TV's reason; a 404 an older launcher ("update_launcher"); no answer "tv_offline".
+     */
+    suspend fun command(name: String, args: Map<String, String> = emptyMap()): AwayReply {
+        val query = args.entries.joinToString("&") { (k, v) -> enc(k) + "=" + enc(v) }
+        val r = LanHttp.request(url("command/$name" + if (query.isEmpty()) "" else "?$query"), "POST", 4000, 15_000,
+            limit = LauncherApps.MAX_BYTES, errorLimit = 64)
+        return when (r.status) {
+            200 -> {
+                val body = r.body ?: return AwayReply.Failed("empty")
+                if (r.type?.startsWith("image/") == true) AwayReply.Image(body)
+                else runCatching { AwayReply.Json(org.json.JSONObject(String(body, Charsets.UTF_8))) }.getOrElse { AwayReply.Failed("bad_result") }
+            }
+            409 -> AwayReply.Failed(r.errorBody?.let { String(it, Charsets.UTF_8).trim() }?.takeIf { REASON.matches(it) } ?: "failed")
+            404 -> AwayReply.Failed("update_launcher")
+            0 -> AwayReply.Failed("tv_offline")
+            else -> AwayReply.Failed("http_${r.status}")
+        }
+    }
+
+    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
+
     /** O banner (ou ícone) de uma app. */
     fun iconUrl(pkg: String) = url("icon/$pkg")
+
+    private companion object {
+        val REASON = Regex("[a-z0-9_]{1,32}")
+    }
 }

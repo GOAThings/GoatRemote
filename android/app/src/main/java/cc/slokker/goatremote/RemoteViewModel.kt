@@ -21,8 +21,10 @@ import cc.slokker.goatremote.apple.CompanionCredentials
 import cc.slokker.goatremote.apple.RawHttp
 import cc.slokker.goatremote.data.AppCatalog
 import cc.slokker.goatremote.data.AppStoreArtwork
+import cc.slokker.goatremote.data.ChannelGuide
 import cc.slokker.goatremote.data.GoatTvApi
 import cc.slokker.goatremote.data.LauncherApi
+import cc.slokker.goatremote.data.WakeOnLan
 import cc.slokker.goatremote.data.ChannelList
 import cc.slokker.goatremote.data.FoundTv
 import cc.slokker.goatremote.data.GoatTvChannels
@@ -101,6 +103,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     internal val identities = IdentityStore(File(app.filesDir, "identity"))
     val finder = TvFinder(app)
 
+    /** A conta GOAT (opcional): TVs partilhadas entre os telemóveis e o comando fora de casa. */
+    val account = AccountModel(app, store, identities, viewModelScope) { forgotten -> tvsChangedByAccount(forgotten) }
+
     var tvs by mutableStateOf(store.all)
         private set
     var current by mutableStateOf(store.current)
@@ -145,6 +150,10 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     var nowInfo: NowInfo?
         get() = session.nowInfo
         private set(value) { session.nowInfo = value }
+    /** O que dá agora e a seguir em cada canal (null sem guia, ou num GoatTV antigo, sem o /guide). */
+    var guide: ChannelGuide?
+        get() = session.guide
+        private set(value) { session.guide = value }
     /** Porque é que o último canal não mudou (null: nada a dizer). */
     var playProblem: String?
         get() = session.playProblem
@@ -260,6 +269,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                 session.notPairedRetries = 0
                 status = Status.Connected
                 session.withoutNow = false
+                session.withoutGuide = false
                 update(link.state.value)
                 refreshApps()
                 refreshChannels()
@@ -279,6 +289,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 DebugLog.add("Connect failed${if (retry) " (will retry)" else ""}: $e")
                 if (this@RemoteViewModel.link !== link) return@launch
+                if (tv.kind == TvKind.ANDROID) wakeIfAsleep(tv)
                 this@RemoteViewModel.link = null
                 link.close()
                 when (val decision = ConnectPolicy.next(ConnectPolicy.Failure.FAILED, session.notPairedRetries, retry, tv.kind, 0)) {
@@ -343,7 +354,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     private fun makeLink(tv: SavedTv): TvControl = when (tv.kind) {
         TvKind.APPLE -> AppleTvLink(tv.host, tv.port ?: AppleTvLink.DEFAULT_PORT, { CompanionCredentials.load(context, tv.id) },
             { CompanionCredentials.save(context, tv.id, it) }, deviceName, stableId())
-        TvKind.ANDROID -> AndroidTvLink(tv.host, identities::get, BuildConfig.VERSION_NAME, Build.MODEL, store.certificate(tv.id))
+        TvKind.ANDROID -> AndroidTvLink(tv.host, { identities.get(tv.identity) }, BuildConfig.VERSION_NAME, Build.MODEL, store.certificate(tv.id))
     }
 
     internal fun stableId(): String = prefs.getString(PrefKeys.COMPANION_ID, null) ?: (0 until 6)
@@ -419,6 +430,46 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             val apps = LauncherApi(tv.host).apps()
             if (apps != null) setLauncher(tv.id, true)
             if (apps != null && current?.id == tv.id) installedApps = apps
+            if (apps != null) learnMac(tv)
+        }
+    }
+
+    // ---- GoatLauncher as the TV's companion (port 6470 at home; the same commands away, through the account) ----
+
+    /** Asks the launcher of the TV in use (see LauncherApi.command): status, continue, sleep_timer, family… */
+    suspend fun askTv(name: String, args: Map<String, String> = emptyMap()): AwayReply {
+        val tv = current ?: return AwayReply.Failed("no_tv")
+        if (tv.kind == TvKind.APPLE) return AwayReply.Failed("no_launcher")
+        val reply = LauncherApi(tv.host).command(name, args)
+        if (name == "status" && reply is AwayReply.Json) saveMac(tv, reply.value.optString("mac"))
+        return reply
+    }
+
+    /** True when the TV in use has GoatLauncher (or might: not known yet). */
+    val tvHasLauncher: Boolean get() = current?.let { it.kind == TvKind.ANDROID && hasLauncher(it.id) != false } == true
+
+    /** GoatLauncher's status carries the TV's network address: kept for Wake-on-LAN (see [wakeIfAsleep]). */
+    private suspend fun learnMac(tv: SavedTv) {
+        val reply = LauncherApi(tv.host).command("status")
+        if (reply is AwayReply.Json) saveMac(tv, reply.value.optString("mac"))
+    }
+
+    private fun saveMac(tv: SavedTv, mac: String?) {
+        if (!WakeOnLan.isMac(mac) || prefs.getString(PrefKeys.mac(tv.id), null) == mac) return
+        prefs.edit().putString(PrefKeys.mac(tv.id), mac).apply()
+        DebugLog.add("Saved the TV's network address for Wake-on-LAN")
+    }
+
+    private var lastWake = 0L
+
+    /** The TV didn't answer: if its address is known, wakes it over the network (at most once every 20 s). */
+    private fun wakeIfAsleep(tv: SavedTv) {
+        val mac = prefs.getString(PrefKeys.mac(tv.id), null) ?: return
+        if (System.currentTimeMillis() - lastWake < WAKE_EVERY_MS) return
+        lastWake = System.currentTimeMillis()
+        scope.launch {
+            val sent = WakeOnLan.send(mac, tv.host)
+            DebugLog.add(if (sent) "Wake-on-LAN sent to ${tv.name}" else "Wake-on-LAN couldn't be sent")
         }
     }
 
@@ -444,6 +495,28 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         val tv = current ?: return
         if (session.channelsJob?.isActive == true) return
         session.channelsJob = scope.launch { loadChannels(tv) }
+    }
+
+    /**
+     * Pede o guia ao GoatTV (o que dá agora e a seguir em cada canal), com a folha dos canais aberta: ao abrir e de
+     * minuto a minuto. Um GoatTV antigo (404) não se volta a perguntar até ligar outra vez; com outra falha fica o que havia.
+     */
+    fun refreshGuide() {
+        val tv = current ?: return
+        if (session.withoutGuide || session.guideJob?.isActive == true || channels == null) return
+        session.guideJob = scope.launch {
+            val fetched = GoatTvApi(tv.host).guide()
+            if (current?.id != tv.id) return@launch
+            val value = fetched.value
+            when {
+                value != null -> guide = value
+                fetched.status == 404 -> {
+                    DebugLog.add("GoatTV on ${tv.name} has no /guide")
+                    session.withoutGuide = true
+                }
+                else -> fetched.error?.let { DebugLog.add("Guide: $it") }
+            }
+        }
     }
 
     /** true se veio a lista. */
@@ -694,6 +767,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     fun forget(tv: SavedTv) {
         if (tv.kind == TvKind.APPLE) CompanionCredentials.delete(context, tv.id)
         store.remove(tv.id)
+        account.tvForgotten(tv.id)
         val edit = prefs.edit()
         PrefKeys.perTvKeys(tv.id).forEach { edit.remove(it) }
         edit.apply()
@@ -703,6 +777,23 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             startSession(current)
             connect()
         }
+    }
+
+    /** A conta trouxe TVs de outro telemóvel, ou outras foram esquecidas lá: a lista muda, e a escolhida se saiu. */
+    private fun tvsChangedByAccount(forgotten: List<String>) {
+        val edit = prefs.edit()
+        forgotten.forEach { id -> PrefKeys.perTvKeys(id).forEach { edit.remove(it) } }
+        edit.apply()
+        tvs = store.all
+        if (current?.let { c -> tvs.any { it.id == c.id } } == true) return
+        current = store.current
+        startSession(current)
+        connect()
+    }
+
+    init {
+        account.syncSoon()
+        account.refreshAwayTvs()
     }
 
     fun startPairing(found: FoundTv) = startPairing(found.name, found.id, found.host, found.kind, found.port)
@@ -726,6 +817,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 
     internal fun paired(tv: SavedTv) {
         store.save(tv)
+        account.syncSoon()
         store.currentId = tv.id
         tvs = store.all
         current = tv
@@ -739,7 +831,11 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     fun press(key: Key, haptic: Boolean = true) {
         if (haptic && haptics) vibrate(false)
         val link = link
-        if (link == null || status != Status.Connected) return reconnectIfNeeded()
+        if (link == null || status != Status.Connected) {
+            // Power on a TV that doesn't answer: wake it over the network too (Wake-on-LAN, if its address is known).
+            if (key == Key.POWER) current?.takeIf { it.kind == TvKind.ANDROID }?.let { lastWake = 0L; wakeIfAsleep(it) }
+            return reconnectIfNeeded()
+        }
         when (volume.route(current, key, VolumeRoute.Press.TAP, state.volumeControl)) {
             VolumeRoute.KEY -> link.key(key)
             VolumeRoute.LAUNCHER -> volumeViaLauncher(current!!, key)
@@ -871,4 +967,6 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /** Um erro em texto curto (a mensagem, ou o nome da classe). */
+private const val WAKE_EVERY_MS = 20_000L
+
 internal fun describe(e: Throwable): String = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName

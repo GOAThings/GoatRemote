@@ -20,6 +20,12 @@ class GoatTvApi(private val host: String) {
             GoatTvChannels.parseNow(it)
         }
 
+    /** GET /guide (GoatTV 0.25 ou mais novo; um mais antigo responde 404). */
+    suspend fun guide(): Fetched<ChannelGuide> =
+        fetch(LanHttp.request(GoatTvChannels.url(host, "guide"), connectMs = 4000, readMs = 8000, limit = GoatTvChannels.MAX_GUIDE_BYTES)) {
+            GoatTvChannels.parseGuide(it)
+        }
+
     /** POST /play/<chave>. */
     suspend fun play(key: String): LanHttp.Result = LanHttp.request(GoatTvChannels.url(host, "play", key), "POST", 3000, 4000)
 

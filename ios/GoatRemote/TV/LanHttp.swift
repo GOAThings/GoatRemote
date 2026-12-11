@@ -50,6 +50,22 @@ enum LanHttp {
     }
 }
 
+extension LanHttp {
+    /// A POST that reads the answer (up to [limit]): its status, Content-Type and body (any status). Never throws.
+    static func postReading(_ url: URL, timeout: TimeInterval, limit: Int) async -> (status: Int, type: String?, body: Data?) {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = timeout
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let http = response as? HTTPURLResponse
+            return (http?.statusCode ?? 0, http?.value(forHTTPHeaderField: "Content-Type"), data.count <= limit ? data : nil)
+        } catch {
+            return (0, nil, nil)
+        }
+    }
+}
+
 /// Um GET com limites de bytes e de tempo: uma resposta que passe deles é erro, não fica em memória.
 enum BoundedHTTP {
     static func get(_ request: URLRequest, limit: Int) async throws -> (data: Data, status: Int) {

@@ -22,7 +22,8 @@
         "launcher": "bool, GoatLauncher seen on this TV (missing = unknown)",
         "volumeUnknown": "bool, HDMI-CEC: the TV doesn't report the volume",
         "goattv": "bool, GoatTV answered /channels",
-        "appLinks": "bool, false = the TV closed the connection right after a market:// link (missing = unknown)"
+        "appLinks": "bool, false = the TV closed the connection right after a market:// link (missing = unknown)",
+        "mac": "string aa:bb:cc:dd:ee:ff, the TV's network address from GoatLauncher's status, for Wake-on-LAN"
       }
     },
     "companionPrefs": {
@@ -57,7 +58,8 @@
       "launcher": "bool",
       "volumeUnknown": "bool",
       "goattv": "bool",
-      "appLinks": "bool, false = refuses market:// links"
+      "appLinks": "bool, false = refuses market:// links",
+      "mac": "String aa:bb:cc:dd:ee:ff, for Wake-on-LAN"
     },
     "keychain": {
       "identity": "RSA-2048 key, tag cc.slokker.goatremote.identity; certificate label GoatRemote; AfterFirstUnlockThisDeviceOnly",

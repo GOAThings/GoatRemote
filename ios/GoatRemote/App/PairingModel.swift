@@ -192,10 +192,10 @@ final class PairingModel: Identifiable {
     private static func appleRefusal(_ code: Int, _ retryAfter: Int?) -> String {
         switch code {
         case 3:
-            let wait = retryAfter.map { $0 >= 90 ? L("\(($0 + 59) / 60) minutes", "\(($0 + 59) / 60) minutos") : L("\($0) seconds", "\($0) segundos") }
+            let wait = retryAfter.map { $0 >= 90 ? Lf("{0} minutes", "{0} minutos", ($0 + 59) / 60) : Lf("{0} seconds", "{0} segundos", $0) }
                 ?? Strings.aFewMinutes
-            return L("After several tries, the Apple TV is blocking pairing for a while. Wait \(wait) (or restart the Apple TV) and try again with the Apple TV awake and on screen.",
-                     "Depois de várias tentativas, a Apple TV bloqueou o emparelhamento por um bocado. Espera \(wait) (ou reinicia a Apple TV) e tenta outra vez com a Apple TV ligada e no ecrã.")
+            return Lf("After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.",
+                      "Depois de várias tentativas, a Apple TV bloqueou o emparelhamento por um bocado. Espera {0} (ou reinicia a Apple TV) e tenta outra vez com a Apple TV ligada e no ecrã.", wait)
         case 4:
             return Strings.theAppleTvHasTooMany
         case 5:
@@ -205,14 +205,14 @@ final class PairingModel: Identifiable {
         case 7:
             return Strings.theAppleTvIsBusyPairing
         default:
-            return L("The Apple TV refused (code \(code)). Try again.", "A Apple TV recusou (código \(code)). Tenta outra vez.")
+            return Lf("The Apple TV refused (code {0}). Try again.", "A Apple TV recusou (código {0}). Tenta outra vez.", code)
         }
     }
 
     private static func explain(_ error: Error) -> String {
         switch error {
         case Pairing.Failure.rejected(let status):
-            return L("The TV refused (\(status)). Try again.", "A TV recusou (\(status)). Tenta outra vez.")
+            return Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", status)
         case TVConnection.Failure.closed, CompanionConnection.Failure.closed:
             return Strings.theTvClosedTheConnectionTry
         case AppleTVPairing.Failure.wrongPIN:
@@ -222,7 +222,7 @@ final class PairingModel: Identifiable {
         case is AirPlayPairing.NotForRemote:
             return Strings.thePinWorkedOverAirplayBut
         case AppleTVPairing.Failure.tv(let why):
-            return L("The TV refused: \(why)", "A TV recusou: \(why)")
+            return Lf("The TV refused: {0}", "A TV recusou: {0}", why)
         case CompanionConnection.Failure.unreachable(let why):
             return why
         default:

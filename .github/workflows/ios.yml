@@ -43,7 +43,7 @@ jobs:
           M
           swiftc -parse-as-library -module-name RemoteCore $(find Sources/RemoteCore -name "*.swift") /tmp/run/*.swift -o /tmp/run/tests
           # Os testes copiados para /tmp/run não acham contracts/ pelo caminho deles.
-          CONTRACTS="$GITHUB_WORKSPACE/contracts" /tmp/run/tests
+          CONTRACTS="$GITHUB_WORKSPACE/contracts" REMOTECORE_TRANSLATIONS="$GITHUB_WORKSPACE/ios/RemoteCore/Sources/RemoteCore/Resources/translations" /tmp/run/tests
 
   ipa:
     needs: core-tests

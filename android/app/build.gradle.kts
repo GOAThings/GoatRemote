@@ -47,6 +47,10 @@ android {
             }
         }
     }
+    sourceSets {
+        // As traduções (translations/<língua>.json): as mesmas que o iPhone usa, no RemoteCore.
+        getByName("main").resources.srcDir(rootProject.file("../ios/RemoteCore/Sources/RemoteCore/Resources"))
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

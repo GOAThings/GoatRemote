@@ -46,6 +46,8 @@ enum Identity {
             guard SecIdentityCopyCertificate(identity, &cert) == errSecSuccess, let cert,
                   SecCertificateCopySubjectSummary(cert) as String? == label else { continue }
             let der = Array(SecCertificateCopyData(cert) as Data)
+            // As de outros telemóveis (TVs partilhadas pela conta) também se chamam GoatRemote: não são a deste.
+            if importedIDs.contains(id(of: der)) { continue }
             if let key = RSAKey(certificate: der) { return Loaded(identity: identity, certificate: der, key: key) }
         }
         return nil

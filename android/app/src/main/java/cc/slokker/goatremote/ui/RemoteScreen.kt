@@ -102,6 +102,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.slokker.goatremote.L
+import cc.slokker.goatremote.Lf
 import cc.slokker.goatremote.Strings
 import cc.slokker.goatremote.text
 import cc.slokker.goatremote.RemoteViewModel
@@ -274,7 +275,7 @@ private fun NowCard(vm: RemoteViewModel, channel: TvChannel, onList: () -> Unit)
                     Box(Modifier.fillMaxWidth(programme.progress(now)).height(3.dp).clip(CircleShape).background(Theme.gradient))
                 }
                 val left = ((programme.endMs - now) / 60_000 + 1).toInt()
-                Text("${clock(programme.startMs)} – ${clock(programme.endMs)} · " + L("$left min left", "faltam $left min"),
+                Text("${clock(programme.startMs)} – ${clock(programme.endMs)} · " + Lf("{0} min left", "faltam {0} min", left),
                     color = Theme.dim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 5.dp).testTag("now-programme"))
             }
         }

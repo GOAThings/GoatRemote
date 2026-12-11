@@ -30,11 +30,14 @@ data class SavedTv(
     val port: Int? = null,
     /** O SHA-256 do certificado do comando da TV (Android TV), guardado na primeira ligação depois de emparelhar. */
     val certSha256: String? = null,
+    /** A identidade com que foi emparelhada, se não for a deste telemóvel (TV partilhada pela conta; ver IdentityStore). */
+    val identity: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("host", host)
         .put("kind", kind.name.lowercase()).apply {
             port?.let { put("port", it) }
             certSha256?.let { put("cert", it) }
+            identity?.let { put("identity", it) }
         }
 
     companion object {
@@ -57,6 +60,7 @@ data class SavedTv(
             kind = if (o.optString("kind") == "apple") TvKind.APPLE else TvKind.ANDROID,
             port = if (o.has("port")) o.getInt("port") else null,
             certSha256 = o.optString("cert").ifEmpty { null },
+            identity = o.optString("identity").ifEmpty { null },
         )
     }
 }

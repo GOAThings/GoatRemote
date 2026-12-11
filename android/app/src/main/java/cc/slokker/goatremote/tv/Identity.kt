@@ -62,6 +62,7 @@ class Identity(val privateKey: PrivateKey, val certificate: X509Certificate) {
 /** Guarda a identidade num ficheiro privado da app; cria-a na primeira vez. */
 class IdentityStore(private val file: File) {
     @Volatile private var cached: Identity? = null
+    private val others = java.util.concurrent.ConcurrentHashMap<String, Identity>()
 
     @Synchronized
     fun get(): Identity {
@@ -71,7 +72,46 @@ class IdentityStore(private val file: File) {
         return identity
     }
 
-    private fun load(): Identity? {
+    /**
+     * A identidade com que a TV foi emparelhada: a deste telemóvel ([id] null ou o dela), ou a de outro telemóvel da
+     * conta (TV partilhada, ver [import]). Sem o ficheiro dessa, a deste.
+     */
+    fun get(id: String?): Identity {
+        val own = get()
+        if (id == null || id == idOf(own)) return own
+        others[id]?.let { return it }
+        val other = runCatching { load(fileOf(id)) }.getOrNull() ?: return own
+        others[id] = other
+        return other
+    }
+
+    /** Guarda a identidade de outro telemóvel (chave PKCS#1 e certificado DER) e devolve o id dela; null se não servir. */
+    fun import(pkcs1: ByteArray, certificate: ByteArray): String? = runCatching {
+        val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(cc.slokker.goatremote.data.RsaKeyFormat.pkcs1ToPkcs8(pkcs1)))
+        val identity = Identity(key, Identity.parseCertificate(certificate))
+        val id = idOf(identity)
+        if (id != idOf(get())) {
+            save(identity, fileOf(id))
+            others[id] = identity
+        }
+        id
+    }.getOrNull()
+
+    /** A chave (PKCS#1) e o certificado (DER) da identidade [id], para a conta. */
+    fun export(id: String?): Pair<ByteArray, ByteArray>? {
+        val identity = get(id)
+        val pkcs1 = cc.slokker.goatremote.data.RsaKeyFormat.pkcs8ToPkcs1(identity.privateKey.encoded) ?: return null
+        return pkcs1 to identity.certificate.encoded
+    }
+
+    /** O id de uma identidade: os primeiros 16 algarismos do SHA-256 do certificado. */
+    fun idOf(identity: Identity): String = identity.certificate.sha256().take(16)
+
+    private fun fileOf(id: String) = File(file.parentFile, "identity-" + id.filter { it.isLetterOrDigit() })
+
+    private fun load(): Identity? = load(file)
+
+    private fun load(file: File): Identity? {
         if (!file.exists()) return null
         DataInputStream(file.inputStream().buffered()).use { input ->
             val key = ByteArray(input.readInt()).also(input::readFully)
@@ -81,7 +121,9 @@ class IdentityStore(private val file: File) {
         }
     }
 
-    private fun save(identity: Identity) {
+    private fun save(identity: Identity) = save(identity, file)
+
+    private fun save(identity: Identity, file: File) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         DataOutputStream(tmp.outputStream().buffered()).use { out ->
             val key = identity.privateKey.encoded

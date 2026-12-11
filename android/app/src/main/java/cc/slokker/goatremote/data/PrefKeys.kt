@@ -31,9 +31,11 @@ object PrefKeys {
     const val GOATTV = "goattv"
     /** false: a TV fechou a ligação logo depois de um link market:// (ver AppLinks); não se mandam mais. */
     const val APP_LINKS = "appLinks"
+    /** The TV's network address (aa:bb:cc:dd:ee:ff) that GoatLauncher reports, for Wake-on-LAN. */
+    const val MAC = "mac"
 
     /** O que é de uma TV guarda-se como "<prefixo>.<id da TV>"; esquecê-la apaga todos. */
-    val PER_TV = listOf(RECENTS, LAUNCHER, VOLUME_UNKNOWN, GOATTV, APP_LINKS)
+    val PER_TV = listOf(RECENTS, LAUNCHER, VOLUME_UNKNOWN, GOATTV, APP_LINKS, MAC)
 
     fun perTv(prefix: String, tvId: String) = "$prefix.$tvId"
     fun recents(tvId: String) = perTv(RECENTS, tvId)
@@ -41,6 +43,7 @@ object PrefKeys {
     fun volumeUnknown(tvId: String) = perTv(VOLUME_UNKNOWN, tvId)
     fun goatTv(tvId: String) = perTv(GOATTV, tvId)
     fun appLinks(tvId: String) = perTv(APP_LINKS, tvId)
+    fun mac(tvId: String) = perTv(MAC, tvId)
 
     /** Todas as chaves de uma TV (para a esquecer). */
     fun perTvKeys(tvId: String) = PER_TV.map { perTv(it, tvId) }

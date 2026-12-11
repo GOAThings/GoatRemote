@@ -17,7 +17,15 @@ import kotlinx.coroutines.withContext
  */
 object LanHttp {
     /** O estado HTTP (0 sem resposta), se a ligação foi recusada, o corpo (só num 200 com [limit]) e o erro, se houve. */
-    class Result(val status: Int, val refused: Boolean, val body: ByteArray? = null, val error: Exception? = null)
+    class Result(
+        val status: Int,
+        val refused: Boolean,
+        val body: ByteArray? = null,
+        val error: Exception? = null,
+        /** The Content-Type of a 200, and (with errorLimit) the short body of a 409. */
+        val type: String? = null,
+        val errorBody: ByteArray? = null,
+    )
 
     /** http://<host>:<porta>/<caminho>; um IPv6 vai entre parênteses retos (sem eles o URL não se lê). */
     fun url(host: String, port: Int, path: String): String {
@@ -26,7 +34,7 @@ object LanHttp {
     }
 
     /** Um pedido; com [limit], lê o corpo de um 200 (mais do que isso é erro). Nunca lança, a não ser cancelado. */
-    suspend fun request(url: String, method: String = "GET", connectMs: Int, readMs: Int, limit: Int? = null): Result =
+    suspend fun request(url: String, method: String = "GET", connectMs: Int, readMs: Int, limit: Int? = null, errorLimit: Int? = null): Result =
         withContext(Dispatchers.IO) {
             var status = 0
             try {
@@ -37,7 +45,8 @@ object LanHttp {
                 try {
                     status = c.responseCode
                     val body = if (limit != null && status == 200) c.inputStream.readLimited(limit) else null
-                    Result(status, false, body)
+                    val errorBody = if (errorLimit != null && status == 409) runCatching { c.errorStream?.readLimited(errorLimit) }.getOrNull() else null
+                    Result(status, false, body, type = c.contentType, errorBody = errorBody)
                 } finally {
                     c.disconnect()
                 }

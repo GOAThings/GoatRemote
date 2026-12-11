@@ -1,0 +1,36 @@
+{
+  "_producer": "Producer: GoatTV (repo itv) shared PhoneList.guideJson, served as GET /guide by app/.../PhoneChannels.kt and tvos/GoatTV/App/PhoneChannels.swift, tested by PhoneChannelListTest. Consumers: android/.../data/Channels.kt and ios/RemoteCore/.../GoatTVChannels.swift. Changing this means changing both repos.",
+  "_about": "What GET /guide parses to (times in ms). 'expected' is {at, truncated, items: {key: {now, next}}} or \"error\". A channel with neither programme, a repeated key, an empty key or a broken programme (no title, end not after start) is left out; titles are trimmed. 'showing' rows: what NowNext.showing(t) gives (\"now\", \"next\" or null).",
+  "cases": [
+    {
+      "payload": "{\"at\": 1500, \"guide\": [{\"key\": \"a\", \"now\": {\"title\": \" News \", \"start\": 1000, \"end\": 2000}, \"next\": {\"title\": \"Film\", \"start\": 2000, \"end\": 3000}}, {\"key\": \"b\", \"next\": {\"title\": \"Late\", \"start\": 5000, \"end\": 6000}}, {\"key\": \"a\", \"now\": {\"title\": \"Again\", \"start\": 1000, \"end\": 2000}}, {\"key\": \"c\", \"now\": {\"title\": \"\", \"start\": 1, \"end\": 2}}, {\"key\": \"d\", \"now\": {\"title\": \"Back\", \"start\": 9, \"end\": 3}}, {\"key\": \"\", \"now\": {\"title\": \"X\", \"start\": 1, \"end\": 2}}, {\"now\": {\"title\": \"X\", \"start\": 1, \"end\": 2}}, 7]}",
+      "expected": {
+        "at": 1500,
+        "truncated": false,
+        "items": {
+          "a": {"now": {"title": "News", "start": 1000, "end": 2000}, "next": {"title": "Film", "start": 2000, "end": 3000}},
+          "b": {"now": null, "next": {"title": "Late", "start": 5000, "end": 6000}}
+        }
+      }
+    },
+    {
+      "payload": "{\"at\": 1, \"guide\": [], \"truncated\": true}",
+      "expected": {"at": 1, "truncated": true, "items": {}}
+    },
+    {
+      "payload": "{}",
+      "expected": {"at": 0, "truncated": false, "items": {}}
+    },
+    {
+      "payload": "[]",
+      "expected": "error"
+    }
+  ],
+  "showing": [
+    {"now": {"title": "N", "start": 1000, "end": 2000}, "next": {"title": "X", "start": 2000, "end": 3000}, "t": 1500, "expected": "now"},
+    {"now": {"title": "N", "start": 1000, "end": 2000}, "next": {"title": "X", "start": 2000, "end": 3000}, "t": 2000, "expected": "next"},
+    {"now": {"title": "N", "start": 1000, "end": 2000}, "next": {"title": "X", "start": 2000, "end": 3000}, "t": 3000, "expected": null},
+    {"now": {"title": "N", "start": 1000, "end": 2000}, "next": null, "t": 999, "expected": null},
+    {"now": null, "next": {"title": "X", "start": 2000, "end": 3000}, "t": 2500, "expected": "next"}
+  ]
+}

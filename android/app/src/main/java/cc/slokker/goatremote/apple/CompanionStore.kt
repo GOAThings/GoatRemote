@@ -124,7 +124,7 @@ private class Prefs(private val prefs: SharedPreferences) : KeyValue {
 }
 
 /** AES-256-GCM com a chave no Android Keystore (criada na primeira vez; não se exporta). */
-private class KeystoreBox : SecretBox {
+internal class KeystoreBox : SecretBox {
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }

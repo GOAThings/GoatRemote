@@ -731,7 +731,7 @@ public class AtvTool {
                 + ",\"end\":" + (start + half) + "},\"next\":{\"title\":\"Late Show\",\"start\":" + (start + half) + ",\"end\":" + (start + 2 * half) + "}}";
         }
 
-        /** :6471, como o GoatTV: GET /channels (JSON), GET /now (JSON), GET /logo/<chave> (PNG) e POST /play/<chave>. */
+        /** :6471, como o GoatTV: GET /channels (JSON), GET /now (JSON), GET /guide (JSON), GET /logo/<chave> (PNG) e POST /play/<chave>. */
         void goatTvChannels() throws IOException {
             Map<String, byte[]> logos = new HashMap<>();
             for (Object[] ch : CHANNELS) if ((Boolean) ch[4]) logos.put((String) ch[0], drawIcon((String) ch[2], "#0F766E", false));
@@ -764,6 +764,24 @@ public class AtvTool {
                                 j.append("{\"key\":").append(json((String) ch[0])).append(",\"num\":").append(ch[1])
                                     .append(",\"name\":").append(json((String) ch[2])).append(",\"group\":").append(json((String) ch[3]))
                                     .append(",\"logo\":").append(ch[4]).append(",\"favorite\":").append(ch[5]).append('}');
+                            }
+                            // Uma lista de favoritos, como o GoatTV 0.25 com a opção ligada.
+                            j.append("],\"lists\":[{\"id\":\"l1\",\"name\":\"Weekend\",\"keys\":[\"arena\",\"news 24/hd\"]}");
+                            body = j.append("]}").toString().getBytes(StandardCharsets.UTF_8);
+                            type = "application/json; charset=utf-8";
+                        } else if (raw.equals("/guide") && !post) {
+                            // O que dá agora e a seguir em cada canal, em meias horas certas (Arena sem guia).
+                            long half = 30 * 60_000L;
+                            long start = System.currentTimeMillis() / half * half;
+                            StringBuilder j = new StringBuilder("{\"at\":").append(System.currentTimeMillis()).append(",\"guide\":[");
+                            boolean first = true;
+                            for (Object[] ch : CHANNELS) {
+                                if (ch[0].equals("arena")) continue;
+                                if (!first) j.append(',');
+                                first = false;
+                                j.append("{\"key\":").append(json((String) ch[0])).append(",\"now\":{\"title\":").append(json(ch[2] + " Live"))
+                                    .append(",\"start\":").append(start).append(",\"end\":").append(start + half)
+                                    .append("},\"next\":{\"title\":\"Late Show\",\"start\":").append(start + half).append(",\"end\":").append(start + 2 * half).append("}}");
                             }
                             body = j.append("]}").toString().getBytes(StandardCharsets.UTF_8);
                             type = "application/json; charset=utf-8";

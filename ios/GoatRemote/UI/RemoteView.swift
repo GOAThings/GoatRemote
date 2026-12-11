@@ -499,7 +499,7 @@ struct NowCard: View {
                 .frame(height: 3)
                 .padding(.top, 5)
                 let left = (programme.endMs - now) / 60_000 + 1
-                Text("\(Self.clock(programme.startMs)) – \(Self.clock(programme.endMs)) · " + L("\(left) min left", "faltam \(left) min"))
+                Text("\(Self.clock(programme.startMs)) – \(Self.clock(programme.endMs)) · " + Lf("{0} min left", "faltam {0} min", left))
                     .font(.caption).foregroundStyle(Theme.dim).lineLimit(1)
                     .padding(.top, 3)
                     .accessibilityIdentifier("now-programme")

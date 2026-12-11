@@ -19,6 +19,22 @@
         "ios"
       ]
     },
+    "account": {
+      "en": "GOAT account",
+      "pt": "Conta GOAT",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "accountWhy": {
+      "en": "Share your TVs with the other phones at home, and control TVs with GoatLauncher when you're away.",
+      "pt": "Partilha as TVs com os outros telemóveis da casa e comanda as TVs com o GoatLauncher fora de casa.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "addATv": {
       "en": "Add a TV",
       "pt": "Juntar uma TV",
@@ -89,9 +105,33 @@
         "ios"
       ]
     },
+    "asking": {
+      "en": "Asking the TV…",
+      "pt": "A perguntar à TV…",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "audio": {
       "en": "Audio",
       "pt": "Áudio",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "awayFromHome": {
+      "en": "Away from home",
+      "pt": "Fora de casa",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "awayWhy": {
+      "en": "TVs with GoatLauncher on this account. They answer while they're on.",
+      "pt": "As TVs com o GoatLauncher nesta conta. Respondem enquanto estão ligadas.",
       "platforms": [
         "android",
         "ios"
@@ -192,6 +232,14 @@
         "ios"
       ]
     },
+    "connectToATvToSendLinks": {
+      "en": "Connect to a TV with GoatLauncher to send links.",
+      "pt": "Liga-te a uma TV com o GoatLauncher para enviar links.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "connected": {
       "en": "connected",
       "pt": "ligada",
@@ -224,6 +272,14 @@
         "ios"
       ]
     },
+    "continueWatching": {
+      "en": "Continue watching",
+      "pt": "Continuar a ver",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "copy": {
       "en": "Copy",
       "pt": "Copiar",
@@ -235,6 +291,14 @@
     "couldntCheckForUpdates": {
       "en": "Couldn't check for updates",
       "pt": "Não deu para procurar atualizações",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "couldntDoIt": {
+      "en": "Couldn't do it",
+      "pt": "Não deu",
       "platforms": [
         "android",
         "ios"
@@ -264,6 +328,14 @@
         "ios"
       ]
     },
+    "couldntReachTheGoatAccount": {
+      "en": "Couldn't reach the GOAT account. Check the internet and try again.",
+      "pt": "Não deu para chegar à conta GOAT. Vê a internet e tenta outra vez.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "diagnostics": {
       "en": "Diagnostics",
       "pt": "Diagnóstico",
@@ -272,9 +344,33 @@
         "ios"
       ]
     },
+    "done": {
+      "en": "Done.",
+      "pt": "Feito.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "downloading": {
       "en": "Downloading…",
       "pt": "A descarregar…",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "enterThisCode": {
+      "en": "Approve this phone on the website with this code:",
+      "pt": "Aprova este telemóvel no site com este código:",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "family": {
+      "en": "Family",
+      "pt": "Família",
       "platforms": [
         "android",
         "ios"
@@ -399,6 +495,14 @@
         "ios"
       ]
     },
+    "itsLockedTheTvAsksForTheCode": {
+      "en": "It's locked: the TV asks for the code.",
+      "pt": "Está bloqueada: a TV pede o código.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "keyboard": {
       "en": "Keyboard",
       "pt": "Teclado",
@@ -410,6 +514,14 @@
     "lastCh": {
       "en": "Last ch",
       "pt": "Último can",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "lockTheTvNow": {
+      "en": "Lock the TV now",
+      "pt": "Bloquear a TV agora",
       "platforms": [
         "android",
         "ios"
@@ -498,6 +610,14 @@
         "ios"
       ]
     },
+    "noAwayTvs": {
+      "en": "No TV with GoatLauncher on this account yet.",
+      "pt": "Ainda não há TVs com o GoatLauncher nesta conta.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "noChannelsFound": {
       "en": "No channels found",
       "pt": "Nenhum canal encontrado",
@@ -506,9 +626,33 @@
         "ios"
       ]
     },
+    "noGoatTvOnThisTv": {
+      "en": "GoatTV isn't set up on this TV.",
+      "pt": "O GoatTV não está pronto nesta TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "noLinkToSend": {
+      "en": "There's no link to send.",
+      "pt": "Não há nenhum link para enviar.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "noPinOnTheTv": {
       "en": "No PIN on the TV?",
       "pt": "Não aparece o PIN na TV?",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "noTvAppOpensThisLink": {
+      "en": "No app on the TV opens this link.",
+      "pt": "Nenhuma app da TV abre este link.",
       "platforms": [
         "android",
         "ios"
@@ -524,6 +668,22 @@
     "notPaired": {
       "en": "Not paired",
       "pt": "Não emparelhada",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "notSignedIn": {
+      "en": "Not signed in",
+      "pt": "Sem conta",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "nothingToContinue": {
+      "en": "Nothing to continue on this TV.",
+      "pt": "Nada para continuar nesta TV.",
       "platforms": [
         "android",
         "ios"
@@ -545,9 +705,49 @@
         "ios"
       ]
     },
+    "offline": {
+      "en": "Off",
+      "pt": "Desligada",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "onTheTv": {
+      "en": "On the TV",
+      "pt": "Na TV",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "onTheTvWhy": {
+      "en": "What's on, continue watching, sleep timer and family.",
+      "pt": "O que está a dar, continuar a ver, temporizador e família.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "onThisNetwork": {
       "en": "On this network",
       "pt": "Nesta rede",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "online": {
+      "en": "On",
+      "pt": "Ligada",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "onlyTheHomeScreen": {
+      "en": "The TV only sends a picture of its home screen.",
+      "pt": "A TV só envia uma imagem do ecrã inicial.",
       "platforms": [
         "android",
         "ios"
@@ -565,6 +765,14 @@
       "en": "Open Settings",
       "pt": "Abrir Definições",
       "platforms": [
+        "ios"
+      ]
+    },
+    "openTheWebsite": {
+      "en": "Open the website",
+      "pt": "Abrir o site",
+      "platforms": [
+        "android",
         "ios"
       ]
     },
@@ -707,6 +915,22 @@
         "ios"
       ]
     },
+    "screenTimeToday": {
+      "en": "Screen time today",
+      "pt": "Tempo de ecrã hoje",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "screenshot": {
+      "en": "Screenshot",
+      "pt": "Imagem do ecrã",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "search": {
       "en": "Search",
       "pt": "Pesquisa",
@@ -763,6 +987,22 @@
         "ios"
       ]
     },
+    "sentToTheTv": {
+      "en": "Sent to the TV",
+      "pt": "Enviado para a TV",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "setAParentalCodeFirst": {
+      "en": "Set a parental code in GoatLauncher's settings on the TV first.",
+      "pt": "Primeiro escolhe um código parental nas definições do GoatLauncher na TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "settings": {
       "en": "Settings",
       "pt": "Definições",
@@ -776,6 +1016,46 @@
       "pt": "Partilhar",
       "platforms": [
         "android"
+      ]
+    },
+    "sharedTvs": {
+      "en": "Your TVs are shared with the other phones on this account.",
+      "pt": "As TVs são partilhadas com os outros telemóveis desta conta.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "signIn": {
+      "en": "Sign in",
+      "pt": "Entrar",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "signOut": {
+      "en": "Sign out",
+      "pt": "Sair",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "signOutWhy": {
+      "en": "Your TVs stay paired on this phone. They just stop being shared from here.",
+      "pt": "As TVs continuam emparelhadas neste telemóvel. Só deixam de se partilhar daqui.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "sleepTimer": {
+      "en": "Sleep timer",
+      "pt": "Temporizador",
+      "platforms": [
+        "android",
+        "ios"
       ]
     },
     "subtitles": {
@@ -848,6 +1128,14 @@
         "ios"
       ]
     },
+    "theCodeExpiredTryAgain": {
+      "en": "The code expired. Try again.",
+      "pt": "O código expirou. Tenta outra vez.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "theListIsTooLongOnly": {
       "en": "The list is too long: only part of it is shown here.",
       "pt": "A lista é longa demais: aqui só aparece uma parte.",
@@ -875,6 +1163,14 @@
     "theTvClosedTheConnectionTry": {
       "en": "The TV closed the connection. Try again.",
       "pt": "A TV fechou a ligação. Tenta outra vez.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "theTvDidntAnswer": {
+      "en": "The TV didn't answer. It may be off.",
+      "pt": "A TV não respondeu. Pode estar desligada.",
       "platforms": [
         "android",
         "ios"
@@ -935,6 +1231,14 @@
         "ios"
       ]
     },
+    "timerOff": {
+      "en": "Timer off",
+      "pt": "Desligado",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "toUseItAgainYoullHave": {
       "en": "To use it again, you'll have to pair it again.",
       "pt": "Para a voltares a usar, tens de a emparelhar outra vez.",
@@ -975,9 +1279,33 @@
         "ios"
       ]
     },
+    "turnOff": {
+      "en": "Turn off",
+      "pt": "Desligar",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "turnOnLauncherAccessibility": {
+      "en": "Turn on GoatLauncher's accessibility service on the TV.",
+      "pt": "Liga o serviço de acessibilidade do GoatLauncher na TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "tvIsOff": {
       "en": "TV is off",
       "pt": "A TV está desligada",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "tvLocked": {
+      "en": "Locked. Entering the code on the TV unlocks it.",
+      "pt": "Bloqueada. O código na TV desbloqueia-a.",
       "platforms": [
         "android",
         "ios"
@@ -1010,6 +1338,14 @@
     "typeThePinShownOnThe": {
       "en": "Type the PIN shown on the TV.",
       "pt": "Escreve o PIN que aparece na TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "updateGoatlauncherOnTheTv": {
+      "en": "Update GoatLauncher on the TV.",
+      "pt": "Atualiza o GoatLauncher na TV.",
       "platforms": [
         "android",
         "ios"
@@ -1055,6 +1391,14 @@
         "ios"
       ]
     },
+    "waitingForApproval": {
+      "en": "Waiting for approval…",
+      "pt": "À espera da aprovação…",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "whatHappened": {
       "en": "What happened?",
       "pt": "O que aconteceu?",
@@ -1082,6 +1426,14 @@
     "whatTheAppKeepsAndSends": {
       "en": "What the app keeps and sends, and why",
       "pt": "O que a app guarda e envia, e porquê",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "whatsOn": {
+      "en": "What's on",
+      "pt": "O que está a dar",
       "platforms": [
         "android",
         "ios"

@@ -40,6 +40,7 @@ class TvSession(
     var channelsStatus by mutableStateOf(RemoteViewModel.ChannelsStatus.UNKNOWN)
     var openingGoatTv by mutableStateOf(false)
     var nowInfo by mutableStateOf<NowInfo?>(null)
+    var guide by mutableStateOf<cc.slokker.goatremote.data.ChannelGuide?>(null)
     var playProblem by mutableStateOf<String?>(null)
     var volumePressed by mutableStateOf<Key?>(null)
     var volumeProblem by mutableStateOf<cc.slokker.goatremote.data.VolumeProblem?>(null)
@@ -67,6 +68,9 @@ class TvSession(
     val keyHold = KeyHold()
     /** O GoatTV desta TV não tem o /now (responde 404): até voltar a ligar, não se pergunta. */
     var withoutNow = false
+    /** O GoatTV desta TV não tem o /guide (é antigo): não se pede outra vez até voltar a ligar. */
+    var withoutGuide = false
+    var guideJob: Job? = null
 
     fun close() {
         keyHold.end()

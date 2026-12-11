@@ -39,7 +39,7 @@ final class RemoteLink: @unchecked Sendable {
 
     /// Liga e espera que a TV aceite teclas.
     func connect() async throws {
-        let identity = try Identity.load()
+        let identity = try Identity.load(for: tv.identity)
         let connection = TVConnection(host: tv.host, port: RemoteProtocol.port, identity: identity.identity)
         do {
             try await connection.open()

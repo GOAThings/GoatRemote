@@ -54,6 +54,8 @@ targets:
     sources:
       - path: GoatRemoteWidget
       - path: GoatRemote/App/Localization.swift
+    dependencies:
+      - package: RemoteCore
     info:
       path: GoatRemoteWidget/Info.plist
       properties:

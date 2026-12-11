@@ -19,9 +19,11 @@ public enum StoreKeys {
     public static let goatTV = "goattv"
     /// false: a TV fechou a ligação logo depois de um link market:// (ver AppLinks); não se mandam mais.
     public static let appLinks = "appLinks"
+    /// The TV's network address that GoatLauncher reports, for Wake-on-LAN.
+    public static let mac = "mac"
 
     /// O que é de uma TV guarda-se como "<prefixo>.<id da TV>"; esquecê-la apaga todos.
-    public static let perTV = [recents, launcher, volumeUnknown, goatTV, appLinks]
+    public static let perTV = [recents, launcher, volumeUnknown, goatTV, appLinks, mac]
 
     public static func perTV(_ prefix: String, _ tvID: String) -> String { "\(prefix).\(tvID)" }
 

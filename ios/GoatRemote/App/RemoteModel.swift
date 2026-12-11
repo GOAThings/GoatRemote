@@ -20,6 +20,8 @@ final class RemoteModel {
 
     private(set) var tvs: [SavedTV] = []
     private(set) var current: SavedTV?
+    /// A conta GOAT (opcional): TVs partilhadas entre os telemóveis e o comando fora de casa.
+    let account = AccountModel()
     /// A sessão da TV escolhida: tudo o que é dela (ver TVSession).
     private var session = TVSession(tvID: nil, status: .noTV, recents: [], hasChannels: false)
 
@@ -73,6 +75,11 @@ final class RemoteModel {
     private(set) var nowInfo: NowInfo? {
         get { session.nowInfo }
         set { session.nowInfo = newValue }
+    }
+    /// O que dá agora e a seguir em cada canal (nil sem guia, ou num GoatTV antigo, sem o /guide).
+    private(set) var guide: ChannelGuide? {
+        get { session.guide }
+        set { session.guide = newValue }
     }
 
     /// O emparelhamento em curso (a folha mostra-o).
@@ -135,6 +142,21 @@ final class RemoteModel {
         current = TVStore.current
         session = TVSession(tvID: current?.id, status: .noTV, recents: Self.loadRecents(current?.id), hasChannels: Self.hasGoatTV(current?.id))
         watchNow()
+        account.onTVsChanged = { [weak self] forgotten in self?.tvsChangedByAccount(forgotten) }
+        account.syncSoon()
+        account.refreshAwayTVs()
+    }
+
+    /// A conta trouxe TVs de outro telemóvel, ou outras foram esquecidas lá: a lista muda, e a escolhida se saiu.
+    private func tvsChangedByAccount(_ forgotten: [String]) {
+        for id in forgotten {
+            for key in StoreKeys.perTVKeys(id) { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        tvs = TVStore.all
+        if let current, tvs.contains(where: { $0.id == current.id }) { return }
+        current = TVStore.current
+        startSession(current, status: current == nil ? .noTV : .connecting)
+        connect()
     }
 
     // MARK: Ligação
@@ -189,6 +211,7 @@ final class RemoteModel {
                 session.notPairedRetries = 0
                 self.status = .connected
                 self.session.withoutNow = false
+                self.session.withoutGuide = false
                 self.update(link.state)
                 self.refreshApps()
                 self.refreshChannels()
@@ -211,6 +234,7 @@ final class RemoteModel {
             } catch {
                 DebugLog.add("Connect failed\(retry ? " (will retry)" : ""): \(error)")
                 guard self.link === link else { return }
+                self.wakeIfAsleep(tv)
                 self.link = nil
                 link.close()
                 switch ConnectPolicy.next(.failed, notPairedRetries: session.notPairedRetries, retry: retry, kind: tv.kind, sinceAutoReconnectMs: 0) {
@@ -356,9 +380,36 @@ final class RemoteModel {
         Task {
             guard let apps = await LauncherApi(host: tv.host).apps() else { return }
             Self.setLauncher(tv.id, true)
+            if case .json(let json) = await LauncherApi(host: tv.host).command("status") { MacMemory.set(tv.id, TVStatus(json).mac) }
             guard current?.id == tv.id else { return }
             installedApps = apps
         }
+    }
+
+    // MARK: GoatLauncher as the TV's companion (port 6470 at home; the same commands away, through the account)
+
+    /// Asks the launcher of the TV in use: status, continue, sleep_timer, family…
+    func askTV(_ name: String, _ args: [String: String] = [:]) async -> AwayReply {
+        guard let tv = current else { return .failed("no_tv") }
+        guard tv.kind != .apple else { return .failed("no_launcher") }
+        let reply = await LauncherApi(host: tv.host).command(name, args)
+        if name == "status", case .json(let json) = reply { MacMemory.set(tv.id, TVStatus(json).mac) }
+        return reply
+    }
+
+    /// True when the TV in use has GoatLauncher (or might: not known yet).
+    var tvHasLauncher: Bool {
+        guard let tv = current, tv.kind != .apple else { return false }
+        return Self.hasLauncher(tv.id) != false
+    }
+
+    @ObservationIgnored private var lastWake = Date.distantPast
+
+    /// The TV didn't answer: if its address is known, wakes it over the network (at most once every 20 s).
+    private func wakeIfAsleep(_ tv: SavedTV, force: Bool = false) {
+        guard tv.kind != .apple, force || Date().timeIntervalSince(lastWake) > 20 else { return }
+        lastWake = Date()
+        MacMemory.wake(tv.id, host: tv.host)
     }
 
     /// O banner (ou ícone) de uma app, dado pelo GoatLauncher (ou, na Apple TV, o da App Store).
@@ -395,6 +446,26 @@ final class RemoteModel {
             if session.channelsTask?.id == id { session.channelsTask = nil }
         }
         session.channelsTask = (id, task)
+    }
+
+    /// Pede o guia ao GoatTV (o que dá agora e a seguir em cada canal), com a folha dos canais aberta: ao abrir e de
+    /// minuto a minuto. Um GoatTV antigo (404) não se volta a perguntar até ligar outra vez; com outra falha fica o que havia.
+    func refreshGuide() {
+        guard let tv = current, channels != nil else { return }
+        let session = session
+        if session.withoutGuide || session.guideTask != nil { return }
+        session.guideTask = Task {
+            defer { session.guideTask = nil }
+            guard let fetched = await GoatTvApi(host: tv.host).guide(), current?.id == tv.id else { return }
+            if let value = fetched.value {
+                guide = value
+            } else if fetched.status == 404 {
+                DebugLog.add("GoatTV on \(tv.name) has no /guide")
+                session.withoutGuide = true
+            } else if let error = fetched.error {
+                DebugLog.add("Guide: \(error)")
+            }
+        }
     }
 
     /// true se veio a lista.
@@ -606,6 +677,7 @@ final class RemoteModel {
     func forget(_ tv: SavedTV) {
         if tv.kind == .apple { CompanionCredentials.delete(tv.id) }
         TVStore.remove(tv.id)
+        account.tvForgotten(tv.id)
         for key in StoreKeys.perTVKeys(tv.id) { UserDefaults.standard.removeObject(forKey: key) }
         tvs = TVStore.all
         if current?.id == tv.id {
@@ -673,6 +745,7 @@ final class RemoteModel {
 
     private func paired(_ tv: SavedTV) {
         TVStore.save(tv)
+        account.syncSoon()
         TVStore.currentID = tv.id
         tvs = TVStore.all
         current = tv
@@ -685,7 +758,11 @@ final class RemoteModel {
     /// [haptic] false nas repetições de uma tecla mantida: vibrava a cada passo, mais do que a TV avançava.
     func press(_ key: Key, haptic: Bool = true) {
         if haptic, haptics { lightHaptics.impactOccurred() }
-        guard let link, status == .connected else { return reconnectIfNeeded() }
+        guard let link, status == .connected else {
+            // Power on a TV that doesn't answer: wake it over the network too (Wake-on-LAN, if its address is known).
+            if key == .power, let tv = current { wakeIfAsleep(tv, force: true) }
+            return reconnectIfNeeded()
+        }
         switch VolumeRouter.route(current, key, .tap, volumeControl: state.volumeControl) {
         case .key: link.key(key)
         case .launcher: if let tv = current { volumeViaLauncher(tv, key) }

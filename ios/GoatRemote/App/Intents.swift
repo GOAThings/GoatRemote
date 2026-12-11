@@ -62,6 +62,30 @@ struct TVPlayPause: AppIntent {
     }
 }
 
+/// "Send to TV": a link (YouTube, a website…) opens on the TV in use, in the TV app that opens it, through GoatLauncher
+/// (home network). In the Shortcuts app it can be put in the share sheet ("Show in Share Sheet", receiving URLs). An
+/// intent and not a share extension, like the buttons above: not every signing service signs extensions.
+struct SendLinkToTV: AppIntent {
+    static let title: LocalizedStringResource = "Send a link to the TV"
+    static let description = IntentDescription("Opens a link on the TV chosen in GoatRemote (needs GoatLauncher on the TV).")
+
+    @Parameter(title: "Link")
+    var link: URL
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let found = ShareLinks.find(link.absoluteString) else { return .result(dialog: "\(Strings.noLinkToSend)") }
+        guard let tv = TVStore.current, tv.kind != .apple else { return .result(dialog: "\(Strings.connectToATvToSendLinks)") }
+        DebugLog.add("Send to TV: a link to \(tv.name)")
+        switch await LauncherApi(host: tv.host).command("open_url", ["url": found]) {
+        case .failed(let reason):
+            DebugLog.add("Send to TV failed: \(reason)")
+            return .result(dialog: "\(companionFailure(reason))")
+        default:
+            return .result(dialog: "\(Strings.sentToTheTv)")
+        }
+    }
+}
+
 struct GoatRemoteShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: TVPower(),
@@ -70,6 +94,9 @@ struct GoatRemoteShortcuts: AppShortcutsProvider {
         AppShortcut(intent: TVPlayPause(),
                     phrases: ["Pause the TV with \(.applicationName)", "Pausa a TV com o \(.applicationName)"],
                     shortTitle: "Play/Pause", systemImageName: "playpause.fill")
+        AppShortcut(intent: SendLinkToTV(),
+                    phrases: ["Send a link to the TV with \(.applicationName)", "Envia um link para a TV com o \(.applicationName)"],
+                    shortTitle: "Send to TV", systemImageName: "tv.and.mediabox")
         AppShortcut(intent: PressTVButton(),
                     phrases: ["Press \(\.$button) on \(.applicationName)", "Carrega em \(\.$button) no \(.applicationName)"],
                     shortTitle: "TV button", systemImageName: "av.remote")

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import cc.slokker.goatremote.BuildConfig
 import cc.slokker.goatremote.DebugLog
 import cc.slokker.goatremote.L
+import cc.slokker.goatremote.Lf
 import cc.slokker.goatremote.Strings
 import cc.slokker.goatremote.data.AppUpdater
 import kotlinx.coroutines.launch
@@ -52,7 +53,7 @@ fun UpdateRow() {
                         when {
                             found == null -> Strings.youHaveTheLatestVersion
                             // As versões de teste não podem receber o APK publicado: só se diz que há.
-                            !AppUpdater.enabled -> L("Version $found is out", "Já saiu a versão $found")
+                            !AppUpdater.enabled -> Lf("Version {0} is out", "Já saiu a versão {0}", found)
                             else -> {
                                 newer = found
                                 null
@@ -89,7 +90,7 @@ fun UpdateRow() {
         }.padding(vertical = 12.dp).testTag("opt:update"),
     ) {
         Text(
-            if (version != null) L("Update to $version", "Atualizar para $version") else Strings.version,
+            if (version != null) Lf("Update to {0}", "Atualizar para {0}", version) else Strings.version,
             fontSize = 16.sp,
             color = if (version != null) Theme.accent else androidx.compose.ui.graphics.Color.White,
         )

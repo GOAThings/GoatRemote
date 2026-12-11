@@ -116,6 +116,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.slokker.goatremote.L
+import cc.slokker.goatremote.Lf
 import cc.slokker.goatremote.Strings
 import cc.slokker.goatremote.RemoteViewModel
 import cc.slokker.goatremote.data.AppCatalog
@@ -129,7 +130,7 @@ import cc.slokker.goatremote.tv.Key
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GoatSheet(onDismiss: () -> Unit, skipPartial: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun GoatSheet(onDismiss: () -> Unit, skipPartial: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartial),
@@ -140,12 +141,12 @@ private fun GoatSheet(onDismiss: () -> Unit, skipPartial: Boolean = false, conte
 }
 
 @Composable
-private fun SheetTitle(title: String) {
+internal fun SheetTitle(title: String) {
     Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
 }
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     Text(title.uppercase(), color = Theme.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
         modifier = Modifier.padding(start = 2.dp, top = 14.dp, bottom = 6.dp))
 }
@@ -314,18 +315,38 @@ private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onDis
 @Composable
 fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { vm.refreshChannels() }
+    // O guia pede-se quando a lista chega e de minuto a minuto; a hora dos programas anda de 30 em 30 segundos.
+    val hasList = vm.channels != null
+    LaunchedEffect(hasList) {
+        while (hasList) {
+            vm.refreshGuide()
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    var clock by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            clock = System.currentTimeMillis()
+        }
+    }
     var query by remember { mutableStateOf("") }
-    var group by remember { mutableStateOf<String?>(null) }
+    /** null: todos; "g:<id>": um grupo; "l:<id>": uma lista de favoritos. */
+    var filter by remember { mutableStateOf<String?>(null) }
     val list = vm.channels
     val shown by remember(list) {
         derivedStateOf {
             val q = query.trim()
-            list?.channels.orEmpty().filter { ch ->
-                (group == null || ch.group == group) &&
-                    (q.isEmpty() || ch.name.contains(q, ignoreCase = true) || ch.num?.toString()?.startsWith(q) == true)
-            }
+            val pool = filter?.takeIf { it.startsWith("l:") }?.let { f ->
+                val keys = list?.lists?.firstOrNull { it.id == f.substring(2) }?.keys.orEmpty()
+                val byKey = list?.channels.orEmpty().associateBy { it.key }
+                keys.mapNotNull { byKey[it] }
+            } ?: list?.channels.orEmpty().filter { ch -> filter == null || "g:" + ch.group == filter }
+            pool.filter { ch -> q.isEmpty() || ch.name.contains(q, ignoreCase = true) || ch.num?.toString()?.startsWith(q) == true }
         }
     }
+    val guide = vm.guide
+    fun showing(channel: TvChannel) = guide?.items?.get(channel.key)?.showing(clock)
     GoatSheet(onDismiss, skipPartial = true) {
         SheetTitle(Strings.channels)
         LazyColumn(
@@ -348,7 +369,7 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
             val favorites = list.channels.filter { it.favorite }
             if (favorites.isNotEmpty()) {
                 item(key = "s:fav") { Section(Strings.favourites) }
-                items(favorites, key = { "f:" + it.key }) { ChannelRow(vm, it, it.key == list.current, groupNames[it.group]) }
+                items(favorites, key = { "f:" + it.key }) { ChannelRow(vm, it, it.key == list.current, groupNames[it.group], showing(it), clock) }
             }
             item(key = "search") {
                 OutlinedTextField(
@@ -363,11 +384,15 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("channels-search"),
                 )
             }
-            if (list.groups.isNotEmpty()) {
+            if (list.groups.isNotEmpty() || list.lists.isNotEmpty()) {
                 item(key = "groups") {
                     LazyRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item { GroupChip(Strings.all, group == null, "group:*") { group = null } }
-                        items(list.groups, key = { it.id }) { g -> GroupChip(g.name, group == g.id, "group:" + g.name) { group = g.id } }
+                        item { GroupChip(Strings.all, filter == null, "group:*") { filter = null } }
+                        // As listas de favoritos primeiro, com a estrela, como no GoatTV (a seguir aos Favoritos).
+                        items(list.lists, key = { "l:" + it.id }) { l ->
+                            GroupChip("★ " + l.name, filter == "l:" + l.id, "list:" + l.name) { filter = "l:" + l.id }
+                        }
+                        items(list.groups, key = { "g:" + it.id }) { g -> GroupChip(g.name, filter == "g:" + g.id, "group:" + g.name) { filter = "g:" + g.id } }
                     }
                 }
             }
@@ -380,7 +405,7 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                     )
                 }
             }
-            items(shown, key = { "l:" + it.key }) { ChannelRow(vm, it, it.key == list.current, groupNames[it.group]) }
+            items(shown, key = { "l:" + it.key }) { ChannelRow(vm, it, it.key == list.current, groupNames[it.group], showing(it), clock) }
             if (list.truncated) {
                 item(key = "truncated") {
                     Text(Strings.theListIsTooLongOnly,
@@ -457,7 +482,14 @@ private fun NowPlayingRow(vm: RemoteViewModel, channel: TvChannel) {
 }
 
 @Composable
-private fun ChannelRow(vm: RemoteViewModel, channel: TvChannel, current: Boolean, group: String?) {
+private fun ChannelRow(
+    vm: RemoteViewModel,
+    channel: TvChannel,
+    current: Boolean,
+    group: String?,
+    programme: cc.slokker.goatremote.data.Programme? = null,
+    now: Long = 0L,
+) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape)
@@ -474,7 +506,16 @@ private fun ChannelRow(vm: RemoteViewModel, channel: TvChannel, current: Boolean
         Column(Modifier.weight(1f)) {
             Text(channel.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (current) Theme.accent else Theme.text)
-            if (group != null) Text(group, color = Theme.faint, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Com guia, o programa que está a dar e quanto já passou; sem guia, o grupo.
+            if (programme != null) {
+                Text(programme.title, color = Theme.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("programme:" + channel.name))
+                Box(Modifier.padding(top = 4.dp).width(120.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Theme.faint.copy(alpha = 0.25f))) {
+                    Box(Modifier.fillMaxWidth(programme.progress(now)).height(3.dp).background(if (current) Theme.accent else Theme.dim))
+                }
+            } else if (group != null) {
+                Text(group, color = Theme.faint, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (current) Icon(Icons.Rounded.PlayArrow, null, tint = Theme.accent, modifier = Modifier.size(20.dp))
         else if (channel.favorite) Icon(Icons.Rounded.Star, null, tint = Theme.favorite, modifier = Modifier.size(18.dp))
@@ -485,7 +526,9 @@ private fun ChannelRow(vm: RemoteViewModel, channel: TvChannel, current: Boolean
 @Composable
 fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
     var diagnostics by remember { mutableStateOf(false) }
+    var tvPanel by remember { mutableStateOf(false) }
     if (diagnostics) DiagnosticsSheet { diagnostics = false }
+    if (tvPanel) TvPanelSheet(vm) { tvPanel = false }
     GoatSheet(onDismiss) {
         SheetTitle(Strings.more)
         LazyVerticalGrid(
@@ -519,11 +562,17 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
             item(span = { GridItemSpan(20) }) { Section(Strings.options) }
             item(span = { GridItemSpan(20) }) {
                 Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(horizontal = 16.dp)) {
+                    if (vm.tvHasLauncher) {
+                        TvPanelRow { tvPanel = true }
+                        HorizontalDivider(color = Theme.line)
+                    }
                     Option(Strings.vibration, null, vm.haptics, vm::changeHaptics)
                     HorizontalDivider(color = Theme.line)
                     Option(Strings.phoneVolumeButtons,
                         Strings.changeTheTvsVolumeWhileThe,
                         vm.volumeButtons, vm::changeVolumeButtons)
+                    HorizontalDivider(color = Theme.line)
+                    AccountRow(vm)
                     HorizontalDivider(color = Theme.line)
                     UpdateRow()
                     HorizontalDivider(color = Theme.line)
@@ -613,18 +662,18 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
                         result = try {
                             val id = DebugLog.send(message, contact)
                             message = ""
-                            L("Sent. Report $id.", "Enviado. Relatório $id.")
+                            Lf("Sent. Report {0}.", "Enviado. Relatório {0}.", id)
                         } catch (e: DebugLog.TooManyReports) {
                             Strings.tooManyReportsFromThisNetwork
                         } catch (e: DebugLog.ReportFailed) {
-                            L("Couldn't send (HTTP ${e.status}). Use Share instead.", "Não deu para enviar (HTTP ${e.status}). Usa Partilhar.")
+                            Lf("Couldn't send (HTTP {0}). Use Share instead.", "Não deu para enviar (HTTP {0}). Usa Partilhar.", e.status)
                         } catch (e: java.net.UnknownHostException) {
                             // O DNS da rede (filtro no router ou no fornecedor) pode não encontrar o servidor.
                             Strings.thisNetworkCantFindTheGoat
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            L("Couldn't send: ${e.message}", "Não deu para enviar: ${e.message}")
+                            Lf("Couldn't send: {0}", "Não deu para enviar: {0}", e.message)
                         }
                         text = DebugLog.text
                         sending = false
@@ -775,7 +824,7 @@ private fun SavedTvRow(vm: RemoteViewModel, tv: SavedTv, onDismiss: () -> Unit) 
     var confirmForget by remember { mutableStateOf(false) }
     if (confirmForget) {
         ConfirmDialog(
-            L("Forget ${tv.name}?", "Esquecer ${tv.name}?"),
+            Lf("Forget {0}?", "Esquecer {0}?", tv.name),
             Strings.toUseItAgainYoullHave,
             Strings.forget,
             onConfirm = { vm.forget(tv) },

@@ -16,14 +16,18 @@ public struct SavedTV: Codable, Identifiable, Hashable, Sendable {
     public var port: UInt16?
     /// O SHA-256 do certificado do comando da TV (Android TV), guardado na primeira ligação depois de emparelhar.
     public var certificate: String?
+    /// A identidade com que foi emparelhada, se não for a deste iPhone (TV partilhada pela conta; ver Identity).
+    public var identity: String?
 
-    public init(id: String, name: String, host: String, kind: TVKind = .android, port: UInt16? = nil, certificate: String? = nil) {
+    public init(id: String, name: String, host: String, kind: TVKind = .android, port: UInt16? = nil, certificate: String? = nil,
+                identity: String? = nil) {
         self.id = id
         self.name = name
         self.host = host
         self.kind = kind
         self.port = port
         self.certificate = certificate
+        self.identity = identity
     }
 
     // As TVs guardadas antes de haver Apple TV não têm "kind".
@@ -35,6 +39,7 @@ public struct SavedTV: Codable, Identifiable, Hashable, Sendable {
         kind = try c.decodeIfPresent(TVKind.self, forKey: .kind) ?? .android
         port = try c.decodeIfPresent(UInt16.self, forKey: .port)
         certificate = try c.decodeIfPresent(String.self, forKey: .certificate)
+        identity = try c.decodeIfPresent(String.self, forKey: .identity)
     }
 
     /// A mesma TV num endereço novo (visto na procura), ou nil se não mudou. Só a Apple TV guarda a porta: a da Android

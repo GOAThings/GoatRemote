@@ -1,0 +1,22 @@
+{
+  "_about": "The TVs shared on the GOAT account (GET/PATCH /api/remote/settings, account.tvs.<tvId>), and how a phone lines its own TVs up with them. 'synced' = ids that were on both the phone and the account after the last sync; 'forgetting' = ids forgotten on this phone not yet removed from the account. 'cert' (optional, 64 lowercase hex) is the SHA-256 of the Android TV's certificate; anything else is dropped.",
+  "entries": [
+    {"id": "SHIELD", "value": {"name": "Sala", "kind": "android", "host": "192.168.1.20", "sealed": "v1:AAAA"}, "valid": true},
+    {"id": "apple:Quarto", "value": {"name": "Quarto", "kind": "apple", "host": "192.168.1.30", "port": 49153, "sealed": "v1:AAAA"}, "valid": true},
+    {"id": "x", "value": {"name": "No key", "kind": "android", "host": "1.2.3.4"}, "valid": false},
+    {"id": "y", "value": {"name": "Other kind", "kind": "roku", "host": "1.2.3.4", "sealed": "v1:AAAA"}, "valid": false},
+    {"id": "z", "value": {"name": " ", "kind": "android", "host": "1.2.3.4", "sealed": "v1:AAAA"}, "valid": false},
+    {"id": "w", "value": {"name": "Old format", "kind": "android", "host": "1.2.3.4", "sealed": "v0:AAAA"}, "valid": false},
+    {"id": "p", "value": {"name": "Bad port", "kind": "apple", "host": "1.2.3.4", "port": 70000, "sealed": "v1:AAAA"}, "valid": true, "port": null},
+    {"id": "c", "value": {"name": "With cert", "kind": "android", "host": "1.2.3.4", "sealed": "v1:AAAA", "cert": "ec7728be8a4320e487779e6a2ed904aeca67edeecc2d3b0d33e1dbd42288f208"}, "valid": true, "cert": "ec7728be8a4320e487779e6a2ed904aeca67edeecc2d3b0d33e1dbd42288f208"},
+    {"id": "d", "value": {"name": "Bad cert", "kind": "android", "host": "1.2.3.4", "sealed": "v1:AAAA", "cert": "NOT-HEX"}, "valid": true, "cert": null}
+  ],
+  "plans": [
+    {"name": "first sign-in: everything goes up", "local": ["a", "b"], "account": [], "synced": [], "forgetting": [], "import": [], "upload": ["a", "b"], "forget": [], "syncedAfter": ["a", "b"]},
+    {"name": "new phone: everything comes down", "local": [], "account": ["a", "b"], "synced": [], "forgetting": [], "import": ["a", "b"], "upload": [], "forget": [], "syncedAfter": ["a", "b"]},
+    {"name": "forgotten on another phone", "local": ["a", "b"], "account": ["a"], "synced": ["a", "b"], "forgetting": [], "import": [], "upload": [], "forget": ["b"], "syncedAfter": ["a"]},
+    {"name": "paired here since the last sync", "local": ["a", "c"], "account": ["a"], "synced": ["a"], "forgetting": [], "import": [], "upload": ["c"], "forget": [], "syncedAfter": ["a", "c"]},
+    {"name": "forgotten here without internet: not brought back", "local": ["a"], "account": ["a", "b"], "synced": ["a"], "forgetting": ["b"], "import": [], "upload": [], "forget": [], "syncedAfter": ["a"]},
+    {"name": "on both, nothing to do", "local": ["a"], "account": ["a"], "synced": [], "forgetting": [], "import": [], "upload": [], "forget": [], "syncedAfter": ["a"]}
+  ]
+}

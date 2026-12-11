@@ -21,6 +21,7 @@ final class TVSession {
     var openingGoatTV = false
     var playProblem: String?
     var nowInfo: NowInfo?
+    var guide: ChannelGuide?
     var volumePressed: Key?
     var volumeProblem: VolumeProblem?
     /// Ícones das apps da Apple TV (da App Store, por bundle id).
@@ -34,6 +35,9 @@ final class TVSession {
     @ObservationIgnored var volumeSettlesAt = Date.distantPast
     /// O GoatTV desta TV não tem o /now (responde 404): até voltar a ligar, não se pergunta.
     @ObservationIgnored var withoutNow = false
+    /// O GoatTV desta TV não tem o /guide (é antigo): até voltar a ligar, não se pergunta.
+    @ObservationIgnored var withoutGuide = false
+    @ObservationIgnored var guideTask: Task<Void, Never>?
     /// O pedido da lista em curso: trocar de TV cancela-o em vez de esperar por ele.
     @ObservationIgnored var channelsTask: (id: UUID, task: Task<Void, Never>)?
     @ObservationIgnored var playTask: Task<Void, Never>?
@@ -58,6 +62,7 @@ final class TVSession {
     func close() {
         autoReconnect?.cancel()
         channelsTask?.task.cancel()
+        guideTask?.cancel()
         playTask?.cancel()
         launchTask?.cancel()
         keyHold.end()
