@@ -576,8 +576,6 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                 Triple(Key.NEXT, Icons.Rounded.SkipNext, Strings.next),
             )
             items(keys, span = { GridItemSpan(5) }) { (key, icon, title) -> MoreKey(vm, key, icon, title) }
-            item(span = { GridItemSpan(20) }) { Section(Strings.numbers) }
-            items((1..10).map { it % 10 }, span = { GridItemSpan(4) }) { digit -> DigitKey(vm, digit) }
             item(span = { GridItemSpan(20) }) { Section(Strings.options) }
             item(span = { GridItemSpan(20) }) {
                 Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(horizontal = 16.dp)) {
@@ -739,17 +737,6 @@ private fun MoreKey(vm: RemoteViewModel, key: Key, icon: ImageVector, title: Str
         Spacer(Modifier.height(7.dp))
         Text(title, color = Theme.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
-
-@Composable
-private fun DigitKey(vm: RemoteViewModel, digit: Int) {
-    var pressed by remember { mutableStateOf(false) }
-    Box(
-        Modifier.fillMaxWidth().height(50.dp).card(RoundedCornerShape(14.dp), pressed)
-            .pressable({ vm.press(Key.digit(digit)) }) { pressed = it }
-            .testTag("num:$digit"),
-        contentAlignment = Alignment.Center,
-    ) { Text("$digit", fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable

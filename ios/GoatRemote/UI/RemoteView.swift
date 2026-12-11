@@ -27,6 +27,8 @@ struct RemoteView: View {
                 // A ligar (a abrir a app, a voltar de segundo plano) fica o comando escolhido, esbatido até a TV responder.
                 if live, model.layout == .dpad {
                     DPad(ready: connected)
+                } else if live, model.layout == .numbers {
+                    NumberPad(ready: connected)
                 } else {
                     TouchSurface().overlay { SurfaceInfo() }
                 }
@@ -526,7 +528,7 @@ struct NowCard: View {
     }
 }
 
-/// Superfície de toque ou setas; a escolha fica guardada.
+/// Superfície de toque, setas ou números; a escolha fica guardada.
 struct LayoutSwitch: View {
     @Environment(RemoteModel.self) private var model
 
@@ -534,6 +536,7 @@ struct LayoutSwitch: View {
         HStack(spacing: 2) {
             option(.touch, "hand.point.up.left", Strings.touchSurface)
             option(.dpad, "dpad", Strings.arrows)
+            option(.numbers, "circle.grid.3x3", Strings.numbers)
         }
         .padding(3)
         .background(Capsule().fill(Color.black.opacity(0.35)))
@@ -550,6 +553,72 @@ struct LayoutSwitch: View {
         .accessibilityLabel(label)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("layout:\(layout.rawValue)")
+    }
+}
+
+/// Os números, como num comando físico, com o último canal e o guia ao lado do 0 (antes estavam no Mais). Ficam ao
+/// centro, com a mesma folga em cima e em baixo, que deixa livre o interruptor dos modos.
+struct NumberPad: View {
+    @Environment(RemoteModel.self) private var model
+    /// false enquanto liga: as teclas ficam esbatidas.
+    var ready = true
+    private static let gap: CGFloat = 18
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min((geo.size.width - 2 * Self.gap) / 3, (geo.size.height - 3 * Self.gap) / 4, 112)
+            VStack(spacing: Self.gap) {
+                ForEach(0..<3, id: \.self) { row in
+                    HStack(spacing: Self.gap) {
+                        ForEach(1...3, id: \.self) { col in digit(row * 3 + col, side) }
+                    }
+                }
+                HStack(spacing: Self.gap) {
+                    labelled(.lastChannel, "arrow.uturn.backward.circle", Strings.lastCh, side)
+                    digit(0, side)
+                    labelled(.guide, "list.bullet.rectangle", Strings.guide, side)
+                }
+            }
+            .opacity(ready ? 1 : 0.4)
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 56)
+        .background(HeroBackground(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), glow: 0.16))
+        .accessibilityIdentifier("numbers")
+    }
+
+    private func digit(_ n: Int, _ side: CGFloat) -> some View {
+        Button { model.press(Key(rawValue: Key.num0.rawValue + n)!) } label: {
+            Text("\(n)").font(.system(size: side * 0.32, weight: .semibold)).foregroundStyle(Theme.text)
+                .frame(width: side, height: side)
+        }
+        .buttonStyle(PadKeyStyle())
+        .accessibilityLabel("\(n)")
+        .accessibilityIdentifier("num:\(n)")
+    }
+
+    private func labelled(_ key: Key, _ symbol: String, _ label: String, _ side: CGFloat) -> some View {
+        Button { model.press(key) } label: {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: side * 0.22, weight: .semibold)).foregroundStyle(Theme.text)
+                Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim).lineLimit(1)
+            }
+            .frame(width: side, height: side)
+        }
+        .buttonStyle(PadKeyStyle())
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("key:\(key)")
+    }
+}
+
+/// Uma tecla redonda do teclado dos números: mais clara enquanto se carrega.
+private struct PadKeyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Circle().fill(Color.white.opacity(configuration.isPressed ? 0.18 : 0.07)))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .contentShape(Circle())
     }
 }
 

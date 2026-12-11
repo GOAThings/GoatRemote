@@ -441,19 +441,6 @@ struct MoreSheet: View {
                         key(.previous, "backward.end.fill", Strings.previous)
                         key(.next, "forward.end.fill", Strings.next)
                     }
-                    Text(Strings.numbers.uppercased()).font(.system(size: 12, weight: .bold)).tracking(0.7).foregroundStyle(Theme.faint)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
-                        ForEach(0..<10) { n in
-                            let digit = (n + 1) % 10
-                            Button { model.press(Key(rawValue: Key.num0.rawValue + digit)!) } label: {
-                                Text("\(digit)").font(.title3.weight(.semibold)).foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity, minHeight: 50)
-                                    .liquidGlass(RoundedRectangle(cornerRadius: 14, style: .continuous), interactive: false)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("num:\(digit)")
-                        }
-                    }
                     Text(Strings.options.uppercased()).font(.system(size: 12, weight: .bold)).tracking(0.7).foregroundStyle(Theme.faint)
                     VStack(spacing: 0) {
                         if model.tvHasLauncher {

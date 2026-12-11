@@ -332,6 +332,7 @@ class ContractsTest {
         assertEquals(RemoteLayout.DPAD, RemoteLayout.saved(null, true))
         assertEquals(RemoteLayout.TOUCH, RemoteLayout.saved("TOUCH", true))
         assertEquals(RemoteLayout.DPAD, RemoteLayout.saved("DPAD", false))
+        assertEquals(RemoteLayout.NUMBERS, RemoteLayout.saved("NUMBERS", true))
         // Um valor desconhecido (ou o do iPhone, em minúsculas) não é um layout: vale o dpadTaps.
         assertEquals(RemoteLayout.TOUCH, RemoteLayout.saved("dpad", false))
     }

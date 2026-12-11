@@ -13,6 +13,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.ui.semantics.selected
@@ -154,6 +157,8 @@ fun RemoteScreen(vm: RemoteViewModel) {
             val live = connected || vm.status == Status.Connecting
             if (live && vm.layout == RemoteLayout.DPAD) {
                 Dpad(vm, ready = connected)
+            } else if (live && vm.layout == RemoteLayout.NUMBERS) {
+                NumberPad(vm, ready = connected)
             } else {
                 TouchSurface(vm)
                 SurfaceInfo(vm)
@@ -309,13 +314,14 @@ private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
     ) { Icon(icon, null, tint = Theme.text, modifier = Modifier.size(18.dp)) }
 }
 
-/** Superfície de toque ou setas; a escolha fica guardada. */
+/** Superfície de toque, setas ou números; a escolha fica guardada. */
 @Composable
 private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
     Row(modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.35f)).padding(3.dp)) {
         for ((layout, icon, label) in listOf(
             Triple(RemoteLayout.TOUCH, Icons.Rounded.TouchApp, Strings.touchSurface),
             Triple(RemoteLayout.DPAD, Icons.Rounded.Gamepad, Strings.arrows),
+            Triple(RemoteLayout.NUMBERS, Icons.Rounded.Dialpad, Strings.numbers),
         )) {
             val on = vm.layout == layout
             Box(
@@ -327,6 +333,65 @@ private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
             ) { Icon(icon, null, tint = if (on) Color.Black else Theme.faint, modifier = Modifier.size(17.dp)) }
         }
     }
+}
+
+/**
+ * Os números, como num comando físico, com o último canal e o guia ao lado do 0 (antes estavam no Mais). Ficam ao
+ * centro, com a mesma folga em cima e em baixo, que deixa livre o interruptor dos modos.
+ */
+@Composable
+private fun NumberPad(vm: RemoteViewModel, ready: Boolean) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().hero(RoundedCornerShape(28.dp), glow = 0.16f).padding(horizontal = 20.dp, vertical = 56.dp).testTag("numbers"),
+        contentAlignment = Alignment.Center,
+    ) {
+        val gap = 18.dp
+        val side = minOf((maxWidth - gap * 2) / 3, (maxHeight - gap * 3) / 4, 112.dp)
+        Column(Modifier.alpha(if (ready) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (row in 0 until 3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (col in 1..3) DigitPadKey(vm, row * 3 + col, side)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                LabelPadKey(vm, Key.LAST_CHANNEL, Icons.Rounded.History, Strings.lastCh, side)
+                DigitPadKey(vm, 0, side)
+                LabelPadKey(vm, Key.GUIDE, Icons.Rounded.ListAlt, Strings.guide, side)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DigitPadKey(vm: RemoteViewModel, digit: Int, side: androidx.compose.ui.unit.Dp) {
+    PadKey(vm, Key.digit(digit), "$digit", "num:$digit", side) {
+        Text("$digit", color = Theme.text, fontSize = (side.value * 0.32f).sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun LabelPadKey(vm: RemoteViewModel, key: Key, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, side: androidx.compose.ui.unit.Dp) {
+    PadKey(vm, key, label, "key:" + key.id, side) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, null, tint = Theme.text, modifier = Modifier.size(side * 0.24f))
+            Spacer(Modifier.height(3.dp))
+            Text(label, color = Theme.dim, fontSize = 12.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun PadKey(vm: RemoteViewModel, key: Key, label: String, tag: String, side: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        Modifier.size(side).clip(CircleShape)
+            .background(Color.White.copy(alpha = if (pressed) 0.18f else 0.07f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+            .pressable({ vm.press(key) }) { pressed = it }
+            .semantics { contentDescription = label }
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 private fun statusColor(vm: RemoteViewModel) = when (vm.status) {

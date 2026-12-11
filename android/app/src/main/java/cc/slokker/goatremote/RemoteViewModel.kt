@@ -79,9 +79,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-/** O meio do comando: a superfície de toque (deslizar) ou as setas com o OK, como num comando físico. */
+/** O meio do comando: a superfície de toque (deslizar), as setas com o OK ou os números, como num comando físico. */
 enum class RemoteLayout {
-    TOUCH, DPAD;
+    TOUCH, DPAD, NUMBERS;
 
     companion object {
         /** O guardado (o nome, "TOUCH" ou "DPAD"); sem ele, quem tinha as "setas nas bordas" ligadas começa nas setas. */

@@ -289,6 +289,7 @@ extension CoreTests {
         try expect(RemoteLayout.saved(nil, dpadTaps: true), .dpad)
         try expect(RemoteLayout.saved("touch", dpadTaps: true), .touch)
         try expect(RemoteLayout.saved("dpad", dpadTaps: false), .dpad)
+        try expect(RemoteLayout.saved("numbers", dpadTaps: true), .numbers)
         // Um valor desconhecido (ou o do Android, em maiúsculas) não é um layout: vale o dpadTaps.
         try expect(RemoteLayout.saved("DPAD", dpadTaps: false), .touch)
     }

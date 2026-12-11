@@ -36,7 +36,7 @@ public enum StoreKeys {
 
 /// O meio do comando: a superfície de toque (deslizar) ou as setas com o OK, como num comando físico.
 public enum RemoteLayout: String, CaseIterable, Sendable {
-    case touch, dpad
+    case touch, dpad, numbers
 
     /// O guardado ("touch" ou "dpad"); sem ele, quem tinha as "setas nas bordas" ligadas começa nas setas.
     public static func saved(_ value: String?, dpadTaps: Bool) -> RemoteLayout {
