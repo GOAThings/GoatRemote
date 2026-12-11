@@ -110,6 +110,9 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
 
     /** Quando foi a edição cuja confirmação se espera (0: não se espera nenhuma). */
     private var waitingSince = 0L
+    /** Sem teclado aberto na TV: se o último passo foi Apagar, e quando foi (ver pump). */
+    private var lastBlindDelete: Boolean? = null
+    private var lastBlindAt = 0L
 
     /** Há texto por mandar: quem liga tem de chamar [pump] quando a espera pela confirmação acabar. */
     val pending get() = wanted != null
@@ -199,6 +202,7 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
         sent.clear()
         wanted = null
         waitingSince = 0
+        lastBlindDelete = null
         state = state.copy(textValue = "")
     }
 
@@ -248,6 +252,21 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
         waitingSince = 0
         val out = mutableListOf<ByteArray>()
         while (true) {
+            if (typed == target) {
+                wanted = null
+                return out
+            }
+            if (!imeOpen) {
+                // Sem teclado aberto (o YouTube), os Apagar e as letras seguem caminhos diferentes na TV e trocam de
+                // ordem ("lion king", 4 Apagar e "cub" deu "lion kin"). Entre um e outro espera-se um pouco.
+                val deleting = deletes(target)
+                if (lastBlindDelete != null && deleting != lastBlindDelete && now - lastBlindAt < CONFIRM_MS) {
+                    waitingSince = lastBlindAt
+                    return out
+                }
+                lastBlindDelete = deleting
+                lastBlindAt = now
+            }
             out += nextEdit(target) ?: run {
                 wanted = null
                 return out
@@ -257,6 +276,13 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
                 return out
             }
         }
+    }
+
+    /** O próximo passo para [target] é Apagar. */
+    private fun deletes(target: String): Boolean {
+        var same = typed.commonPrefixWith(target).length
+        if (same > 0 && target[same - 1].isHighSurrogate()) same--
+        return same < typed.length
     }
 
     /** Um passo para ir de [typed] a [target]: Apagar a última letra que sobra, ou inserir o que falta. */

@@ -146,6 +146,7 @@ public enum Strings {
     public static var tryAgain: String { pick("Try again", "Tentar outra vez") }
     public static var tvIsOff: String { pick("TV is off", "A TV está desligada") }
     public static var tvs: String { pick("TVs", "TVs") }
+    public static var pickYouTubeOnTheTv: String { pick("On the TV, pick your YouTube app (choose “Always” so it doesn’t ask again).", "Na TV, escolhe a app do YouTube (escolhe “Sempre” para não voltar a perguntar).") }
     public static var typeOnTheTv: String { pick("Type on the TV", "Escrever na TV") }
     public static var typeTheCodeShownOnThe: String { pick("Type the code shown on the TV.", "Escreve o código que aparece na TV.") }
     public static var typeThePinShownOnThe: String { pick("Type the PIN shown on the TV.", "Escreve o PIN que aparece na TV.") }
@@ -307,6 +308,7 @@ public enum Strings {
         ("tryAgain", { tryAgain }),
         ("tvIsOff", { tvIsOff }),
         ("tvs", { tvs }),
+        ("pickYouTubeOnTheTv", { pickYouTubeOnTheTv }),
         ("typeOnTheTv", { typeOnTheTv }),
         ("typeTheCodeShownOnThe", { typeTheCodeShownOnThe }),
         ("typeThePinShownOnThe", { typeThePinShownOnThe }),

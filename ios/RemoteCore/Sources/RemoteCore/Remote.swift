@@ -73,6 +73,9 @@ public struct RemoteProtocol: Sendable {
     private var wanted: String?
     /// Quando foi a edição cuja confirmação se espera (0: não se espera nenhuma).
     private var waitingSince = 0
+    /// Sem teclado aberto na TV: se o último passo foi Apagar, e quando foi (ver pumpFrames).
+    private var lastBlindDelete: Bool?
+    private var lastBlindAt = 0
     /// Há texto por mandar: quem liga tem de chamar pump quando a espera pela confirmação acabar.
     public var pending: Bool { wanted != nil }
     /// Quanto se espera pela confirmação de uma edição antes de mandar a seguinte na mesma (ms).
@@ -163,6 +166,7 @@ public struct RemoteProtocol: Sendable {
         sent.removeAll()
         wanted = nil
         waitingSince = 0
+        lastBlindDelete = nil
         state.textValue = ""
     }
 
@@ -242,6 +246,21 @@ public struct RemoteProtocol: Sendable {
         waitingSince = 0
         var out: [Data] = []
         while true {
+            if typed == target {
+                wanted = nil
+                return out
+            }
+            if !imeOpen {
+                // Sem teclado aberto (o YouTube), os Apagar e as letras seguem caminhos diferentes na TV e trocam de
+                // ordem ("lion king", 4 Apagar e "cub" deu "lion kin"). Entre um e outro espera-se um pouco.
+                let deleting = deletes(target)
+                if let last = lastBlindDelete, deleting != last, now - lastBlindAt < Self.confirmMs {
+                    waitingSince = lastBlindAt
+                    return out
+                }
+                lastBlindDelete = deleting
+                lastBlindAt = now
+            }
             guard let edit = nextEdit(target) else {
                 wanted = nil
                 return out
@@ -252,6 +271,14 @@ public struct RemoteProtocol: Sendable {
                 return out
             }
         }
+    }
+
+    /// O próximo passo para [target] é Apagar.
+    private func deletes(_ target: String) -> Bool {
+        let old = Array(typed.unicodeScalars), new = Array(target.unicodeScalars)
+        var same = 0
+        while same < old.count, same < new.count, old[same] == new[same] { same += 1 }
+        return same < old.count
     }
 
     /// Um passo para ir de typed a [target]: Apagar a última letra que sobra, ou inserir o que falta.

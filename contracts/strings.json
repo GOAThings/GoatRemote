@@ -755,6 +755,14 @@
         "en": "{phone} volume buttons"
       }
     },
+    "pickYouTubeOnTheTv": {
+      "en": "On the TV, pick your YouTube app (choose “Always” so it doesn’t ask again).",
+      "pt": "Na TV, escolhe a app do YouTube (escolhe “Sempre” para não voltar a perguntar).",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "playPause": {
       "en": "Play/Pause",
       "pt": "Reproduzir/pausa",

@@ -20,6 +20,12 @@ enum YouTubeSearch {
         "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv", "com.teamsmart.videomanager.tv",
     ]
 
+    /// Quanto a pesquisa vazia demora a estar pronta para receber letras (na SHIELD chegou 0,8 s).
+    static let readySeconds: TimeInterval = 1
+
+    /// A app da janela "Abrir com" da TV (o próprio Android), quando outra app também abre links (ex. o Downloader).
+    static let chooser = "android"
+
     static func handles(_ package: String?) -> Bool {
         guard let package else { return false }
         return apps.contains(package) || package.contains("tizentube")

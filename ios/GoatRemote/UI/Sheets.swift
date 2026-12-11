@@ -18,6 +18,11 @@ struct KeyboardSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(youtube ? "YouTube" : model.state.textLabel ?? Strings.typeOnTheTv).font(.headline)
+            // A TV pergunta que app abre o link (ex. com o Downloader): as letras esperam pela escolha.
+            if youtube, model.state.currentApp == YouTubeSearch.chooser {
+                Text(Strings.pickYouTubeOnTheTv).font(.subheadline).foregroundStyle(Theme.accent)
+                    .accessibilityIdentifier("pick-youtube")
+            }
             TextField(Strings.searchPassword, text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -46,7 +51,7 @@ struct KeyboardSheet: View {
             youtube = model.searchesYouTube
             // O cursor no fim do que já está na TV. Se a TV não diz o que lá está, começa vazio.
             let known = model.state.textShared ? model.state.textValue : ""
-            model.startTyping()
+            model.startTyping(youtube: youtube)
             seeded = known
             text = known
             focused = true
@@ -54,10 +59,11 @@ struct KeyboardSheet: View {
     }
 
     private func send() {
-        if youtube, !text.trimmingCharacters(in: .whitespaces).isEmpty {
-            model.searchYouTube(text)
-        } else {
+        if !youtube {
             model.press(.enter)
+        } else if !text.trimmingCharacters(in: .whitespaces).isEmpty {
+            // Sem texto não há pesquisa; o OK carregaria numa tecla qualquer do ecrã.
+            model.searchYouTube(text)
         }
         dismiss()
     }

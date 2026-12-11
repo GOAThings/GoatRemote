@@ -140,15 +140,23 @@ class CoreTest {
         val r = RemoteProtocol("Pixel", "1.0")
         assertEquals(1, r.text("abc", 1_000).size)
         assertEquals(1, r.text("abcd", 1_001).size)
-        assertEquals(2, r.text("ab", 1_002).size)
+        // Apagar logo a seguir a letras espera um pouco: na TV trocariam de ordem.
+        assertEquals(0, r.text("ab", 1_002).size)
+        assertEquals(true, r.pending)
+        assertEquals(0, r.pump(1_300).size)
+        assertEquals(2, r.pump(1_401).size)
         assertEquals(false, r.pending)
+        // E letras logo a seguir a Apagar também; mais Apagar seguidos vão logo.
+        assertEquals(0, r.text("abx", 1_500).size)
+        assertEquals(1, r.pump(1_801).size)
         assertEquals(false, r.state.textShared)
         // A folha abriu outra vez: o que se escreveu antes pode já não estar na TV, não se apaga o que não se sabe.
         r.startTyping()
         assertEquals("", r.state.textValue)
-        assertEquals(1, r.text("x", 1_003).size)
-        assertEquals(1, r.text("", 1_004).size)
-        assertEquals(0, r.text("", 1_005).size)
+        assertEquals(1, r.text("x", 3_000).size)
+        assertEquals(0, r.text("", 3_001).size)
+        assertEquals(1, r.pump(3_400).size)
+        assertEquals(0, r.text("", 3_500).size)
     }
 
     @Test

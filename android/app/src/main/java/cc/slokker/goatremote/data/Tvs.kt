@@ -252,6 +252,12 @@ object YouTubeSearch {
 
     fun handles(pkg: String?): Boolean = pkg != null && (pkg in apps || pkg.contains("tizentube"))
 
+    /** Quanto a pesquisa vazia demora a estar pronta para receber letras (na SHIELD chegou 0,8 s). */
+    const val READY_MS = 1_000L
+
+    /** A app da janela "Abrir com" da TV (o próprio Android), quando outra app também abre links (ex. o Downloader). */
+    const val CHOOSER = "android"
+
     fun link(query: String): String =
         "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query.trim(), "UTF-8")
 }

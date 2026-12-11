@@ -320,6 +320,10 @@ final class RemoteModel {
         if old.volume == nil, new.volume != nil { session.volumeSettlesAt = Date().addingTimeInterval(Double(VolumeRoute.settleMs) / 1000) }
         if VolumeRoute.changed(old: (old.volume, old.muted), new: (new.volume, new.muted), unknown: volumeUnknown,
                                settled: Date() >= session.volumeSettlesAt) { volumeChanged += 1 }
+        // O YouTube voltou depois de a TV perguntar que app usar: a pesquisa vazia ainda está a abrir.
+        if youTubeTyping, new.currentApp != old.currentApp, YouTubeSearch.handles(new.currentApp), !YouTubeSearch.handles(old.currentApp) {
+            typeReadyAt = Date().addingTimeInterval(YouTubeSearch.readySeconds)
+        }
         // O GoatTV veio para a frente: o canal que está a dar pode ter mudado.
         if new.currentApp == GoatTVChannels.androidPackage, old.currentApp != new.currentApp, hasChannels { refreshChannels() }
         // Só muda (e só se escreve) se a app não for já a primeira: antes reescrevia a cada volume ou tecla (D3).
@@ -878,13 +882,30 @@ final class RemoteModel {
     }
 
     /// A folha do teclado abriu.
-    func startTyping() {
+    /// A folha do teclado abriu. No YouTube abre-se primeiro a pesquisa vazia (o link limpa a caixa e mostra o teclado
+    /// do YouTube): a app não diz o que a caixa tem, mas assim sabe-se que está vazia e o que se escreve fica igual ao
+    /// do iPhone. As letras esperam até a página estar pronta, e até se escolher a app se a TV perguntar qual usar.
+    func startTyping(youtube: Bool) {
         link?.startTyping()
+        typeTask?.cancel()
+        youTubeTyping = youtube
+        if youtube {
+            open(YouTubeSearch.link(""), haptic: false)
+            typeReadyAt = Date().addingTimeInterval(YouTubeSearch.readySeconds)
+        }
     }
 
-    /// Pesquisar no YouTube pelo iPhone: a app não diz o que a caixa tem (o que se escreve junta-se ao que lá
-    /// estava) e o OK carrega na tecla do ecrã que tiver o foco. O Enviar abre a pesquisa por link, que fica só com o
-    /// texto do iPhone. (Numa TV com outra app de links, ex. o Downloader, a TV pergunta qual usar.)
+    @ObservationIgnored private var youTubeTyping = false
+    @ObservationIgnored private var typeReadyAt = Date.distantPast
+    @ObservationIgnored private var typeTask: Task<Void, Never>?
+
+    private var typingReady: Bool {
+        !youTubeTyping || (Date() >= typeReadyAt && YouTubeSearch.handles(state.currentApp))
+    }
+
+    /// Pesquisar no YouTube pelo iPhone: a app não diz o que a caixa tem e o OK carrega na tecla do ecrã que tiver o
+    /// foco. A caixa é limpa ao abrir (startTyping) e o Enviar abre a pesquisa por link com o texto do iPhone.
+    /// (Numa TV com outra app de links, ex. o Downloader, a TV pergunta qual usar: escolher a do YouTube e "Sempre".)
     var searchesYouTube: Bool {
         current?.kind == .android && !state.textShared && YouTubeSearch.handles(state.currentApp)
     }
@@ -894,6 +915,24 @@ final class RemoteModel {
     }
 
     func type(_ text: String) {
+        typeTask?.cancel()
+        guard typingReady else {
+            // A pesquisa vazia ainda está a abrir (ou a TV pergunta que app usar): vai o texto todo quando estiver pronta.
+            typeTask = Task { [weak self] in
+                let giveUp = Date().addingTimeInterval(60)
+                while let self, !self.typingReady, Date() < giveUp {
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                    if Task.isCancelled { return }
+                }
+                guard let self, self.typingReady else { return }
+                self.sendText(text)
+            }
+            return
+        }
+        sendText(text)
+    }
+
+    private func sendText(_ text: String) {
         guard let link, status == .connected else { return }
         link.text(text)
     }

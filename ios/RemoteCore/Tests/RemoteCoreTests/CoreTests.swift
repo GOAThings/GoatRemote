@@ -218,15 +218,23 @@ enum CoreTests {
         }
         try expect(try count(r.text("abc", now: 1_000)), 1)
         try expect(try count(r.text("abcd", now: 1_001)), 1)
-        try expect(try count(r.text("ab", now: 1_002)), 2)
+        // Apagar logo a seguir a letras espera um pouco: na TV trocariam de ordem.
+        try expect(try count(r.text("ab", now: 1_002)), 0)
+        try expect(r.pending, true)
+        try expect(try count(r.pump(now: 1_300)), 0)
+        try expect(try count(r.pump(now: 1_401)), 2)
         try expect(r.pending, false)
+        // E letras logo a seguir a Apagar também.
+        try expect(try count(r.text("abx", now: 1_500)), 0)
+        try expect(try count(r.pump(now: 1_801)), 1)
         try expect(r.state.textShared, false)
         // A folha abriu outra vez: o que se escreveu antes pode já não estar na TV, não se apaga o que não se sabe.
         r.startTyping()
         try expect(r.state.textValue, "")
-        try expect(try count(r.text("x", now: 1_003)), 1)
-        try expect(try count(r.text("", now: 1_004)), 1)
-        try expect(try count(r.text("", now: 1_005)), 0)
+        try expect(try count(r.text("x", now: 3_000)), 1)
+        try expect(try count(r.text("", now: 3_001)), 0)
+        try expect(try count(r.pump(now: 3_400)), 1)
+        try expect(try count(r.text("", now: 3_500)), 0)
         // Com a TV a dizer o que a caixa tem, abrir a folha não esquece nada.
         var shared = RemoteProtocol(model: "iPhone", appVersion: "1.0")
         _ = try shared.handle(Proto().message(22, Proto().message(2, Proto().varint(1, 4).string(2, "abc"))).bytes, now: 0)

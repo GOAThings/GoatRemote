@@ -376,6 +376,10 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         if (VolumeRoute.changed(old.volume to old.muted, new.volume to new.muted, volumeUnknown,
                 System.currentTimeMillis() >= session.volumeSettlesAt)) volumeChanged++
         val app = new.currentApp
+        // O YouTube voltou depois de a TV perguntar que app usar: a pesquisa vazia ainda está a abrir.
+        if (youTubeTyping && app != old.currentApp && YouTubeSearch.handles(app) && !YouTubeSearch.handles(old.currentApp)) {
+            typeReadyAt = System.currentTimeMillis() + YouTubeSearch.READY_MS
+        }
         // O GoatTV veio para a frente: o canal que está a dar pode ter mudado.
         if (app == GoatTvChannels.ANDROID_PACKAGE && app != old.currentApp && hasChannels) refreshChannels()
         if (app != old.currentApp) RecentApps.push(recentApps, app)?.let { recents ->
@@ -948,15 +952,32 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** A folha do teclado abriu. */
-    fun startTyping() {
+    /**
+     * A folha do teclado abriu. No YouTube abre-se primeiro a pesquisa vazia (o link limpa a caixa e mostra o teclado
+     * do YouTube): a app não diz o que a caixa tem, mas assim sabe-se que está vazia e o que se escreve fica igual ao
+     * do telemóvel. As letras esperam até a página estar pronta, e até se escolher a app se a TV perguntar qual usar.
+     */
+    fun startTyping(youtube: Boolean) {
         link?.startTyping()
+        typeJob?.cancel()
+        youTubeTyping = youtube
+        if (youtube) {
+            open(YouTubeSearch.link(""), haptic = false)
+            typeReadyAt = System.currentTimeMillis() + YouTubeSearch.READY_MS
+        }
     }
 
+    private var youTubeTyping = false
+    private var typeReadyAt = 0L
+    private var typeJob: Job? = null
+
+    private val typingReady: Boolean
+        get() = !youTubeTyping || (System.currentTimeMillis() >= typeReadyAt && YouTubeSearch.handles(state.currentApp))
+
     /**
-     * Pesquisar no YouTube pelo telemóvel: a app não diz o que a caixa tem (o que se escreve junta-se ao que lá
-     * estava) e o OK carrega na tecla do ecrã que tiver o foco. O Enviar abre a pesquisa por link, que fica só com o
-     * texto do telemóvel. (Numa TV com outra app de links, ex. o Downloader, a TV pergunta qual usar.)
+     * Pesquisar no YouTube pelo telemóvel: a app não diz o que a caixa tem e o OK carrega na tecla do ecrã que tiver
+     * o foco. A caixa é limpa ao abrir (startTyping) e o Enviar abre a pesquisa por link com o texto do telemóvel.
+     * (Numa TV com outra app de links, ex. o Downloader, a TV pergunta qual usar: escolher a do YouTube e "Sempre".)
      */
     val searchesYouTube: Boolean
         get() = current?.kind == TvKind.ANDROID && !state.textShared && YouTubeSearch.handles(state.currentApp)
@@ -964,6 +985,20 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     fun searchYouTube(text: String) = open(YouTubeSearch.link(text))
 
     fun type(text: String) {
+        typeJob?.cancel()
+        if (!typingReady) {
+            // A pesquisa vazia ainda está a abrir (ou a TV pergunta que app usar): vai o texto todo quando estiver pronta.
+            typeJob = viewModelScope.launch {
+                val giveUp = System.currentTimeMillis() + 60_000
+                while (!typingReady && System.currentTimeMillis() < giveUp) kotlinx.coroutines.delay(100)
+                if (typingReady) sendText(text)
+            }
+            return
+        }
+        sendText(text)
+    }
+
+    private fun sendText(text: String) {
         val link = link ?: return
         if (status == Status.Connected) link.text(text)
     }

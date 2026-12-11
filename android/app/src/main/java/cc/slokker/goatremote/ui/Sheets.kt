@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import cc.slokker.goatremote.data.YouTubeSearch
 import cc.slokker.goatremote.DebugLog
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -187,14 +188,23 @@ fun KeyboardSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
         mutableStateOf(TextFieldValue(known, TextRange(known.length)))
     }
     val focus = remember { FocusRequester() }
-    remember { vm.startTyping() }
+    remember { vm.startTyping(youtube) }
     fun send() {
-        if (youtube && field.text.isNotBlank()) vm.searchYouTube(field.text) else vm.press(Key.ENTER)
+        when {
+            !youtube -> vm.press(Key.ENTER)
+            // Sem texto não há pesquisa; o OK carregaria numa tecla qualquer do ecrã.
+            field.text.isNotBlank() -> vm.searchYouTube(field.text)
+        }
         onDismiss()
     }
     GoatSheet(onDismiss, skipPartial = true) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(if (youtube) "YouTube" else vm.state.textLabel ?: Strings.typeOnTheTv, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            // A TV pergunta que app abre o link (ex. com o Downloader): as letras esperam pela escolha.
+            if (youtube && vm.state.currentApp == YouTubeSearch.CHOOSER) {
+                Spacer(Modifier.height(6.dp))
+                Text(Strings.pickYouTubeOnTheTv, fontSize = 14.sp, color = Theme.accent, modifier = Modifier.testTag("pick-youtube"))
+            }
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
                 value = field,

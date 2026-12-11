@@ -187,6 +187,7 @@ object Strings {
     val tryAgain: String get() = L("Try again", "Tentar outra vez")
     val tvIsOff: String get() = L("TV is off", "A TV está desligada")
     val tvs: String get() = L("TVs", "TVs")
+    val pickYouTubeOnTheTv: String get() = L("On the TV, pick your YouTube app (choose “Always” so it doesn’t ask again).", "Na TV, escolhe a app do YouTube (escolhe “Sempre” para não voltar a perguntar).")
     val typeOnTheTv: String get() = L("Type on the TV", "Escrever na TV")
     val typeTheCodeShownOnThe: String get() = L("Type the code shown on the TV.", "Escreve o código que aparece na TV.")
     val typeThePinShownOnThe: String get() = L("Type the PIN shown on the TV.", "Escreve o PIN que aparece na TV.")
@@ -321,6 +322,7 @@ object Strings {
         "tryAgain" to { tryAgain },
         "tvIsOff" to { tvIsOff },
         "tvs" to { tvs },
+        "pickYouTubeOnTheTv" to { pickYouTubeOnTheTv },
         "typeOnTheTv" to { typeOnTheTv },
         "typeTheCodeShownOnThe" to { typeTheCodeShownOnThe },
         "typeThePinShownOnThe" to { typeThePinShownOnThe },
