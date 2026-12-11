@@ -49,7 +49,7 @@ enum CoreTests {
         ("gestures", gestures),
         ("strings", strings),
         ("translations", translations),
-    ] + contracts + policies + redaction + account + companion
+    ] + contracts + policies + redaction + companion
 
     static func proto() throws {
         let p = Proto().varint(1, 2).varint(2, 200).message(10, Proto().string(1, "atvremote").string(2, "Olá")).bool(3, true)

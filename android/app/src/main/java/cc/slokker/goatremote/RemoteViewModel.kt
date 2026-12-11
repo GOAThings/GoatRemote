@@ -1,5 +1,6 @@
 package cc.slokker.goatremote
 
+import cc.slokker.goatremote.data.TvReply
 import android.app.Application
 import android.content.Context
 import android.os.Build
@@ -103,8 +104,6 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     internal val identities = IdentityStore(File(app.filesDir, "identity"))
     val finder = TvFinder(app)
 
-    /** A conta GOAT (opcional): TVs partilhadas entre os telemóveis e o comando fora de casa. */
-    val account = AccountModel(app, store, identities, viewModelScope) { forgotten -> tvsChangedByAccount(forgotten) }
 
     var tvs by mutableStateOf(store.all)
         private set
@@ -434,14 +433,14 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---- GoatLauncher as the TV's companion (port 6470 at home; the same commands away, through the account) ----
+    // ---- GoatLauncher as the TV's companion (port 6470) ----
 
     /** Asks the launcher of the TV in use (see LauncherApi.command): status, continue, sleep_timer, family… */
-    suspend fun askTv(name: String, args: Map<String, String> = emptyMap()): AwayReply {
-        val tv = current ?: return AwayReply.Failed("no_tv")
-        if (tv.kind == TvKind.APPLE) return AwayReply.Failed("no_launcher")
+    suspend fun askTv(name: String, args: Map<String, String> = emptyMap()): TvReply {
+        val tv = current ?: return TvReply.Failed("no_tv")
+        if (tv.kind == TvKind.APPLE) return TvReply.Failed("no_launcher")
         val reply = LauncherApi(tv.host).command(name, args)
-        if (name == "status" && reply is AwayReply.Json) saveMac(tv, reply.value.optString("mac"))
+        if (name == "status" && reply is TvReply.Json) saveMac(tv, reply.value.optString("mac"))
         return reply
     }
 
@@ -451,7 +450,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** GoatLauncher's status carries the TV's network address: kept for Wake-on-LAN (see [wakeIfAsleep]). */
     private suspend fun learnMac(tv: SavedTv) {
         val reply = LauncherApi(tv.host).command("status")
-        if (reply is AwayReply.Json) saveMac(tv, reply.value.optString("mac"))
+        if (reply is TvReply.Json) saveMac(tv, reply.value.optString("mac"))
     }
 
     private fun saveMac(tv: SavedTv, mac: String?) {
@@ -767,7 +766,6 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     fun forget(tv: SavedTv) {
         if (tv.kind == TvKind.APPLE) CompanionCredentials.delete(context, tv.id)
         store.remove(tv.id)
-        account.tvForgotten(tv.id)
         val edit = prefs.edit()
         PrefKeys.perTvKeys(tv.id).forEach { edit.remove(it) }
         edit.apply()
@@ -779,21 +777,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** A conta trouxe TVs de outro telemóvel, ou outras foram esquecidas lá: a lista muda, e a escolhida se saiu. */
-    private fun tvsChangedByAccount(forgotten: List<String>) {
-        val edit = prefs.edit()
-        forgotten.forEach { id -> PrefKeys.perTvKeys(id).forEach { edit.remove(it) } }
-        edit.apply()
-        tvs = store.all
-        if (current?.let { c -> tvs.any { it.id == c.id } } == true) return
-        current = store.current
-        startSession(current)
-        connect()
-    }
-
     init {
-        account.syncSoon()
-        account.refreshAwayTvs()
+        // A conta GOAT saiu da app (0.3.0 tinha-a): apaga a sessão que lá ficou guardada.
+        app.deleteSharedPreferences("account")
     }
 
     fun startPairing(found: FoundTv) = startPairing(found.name, found.id, found.host, found.kind, found.port)
@@ -817,7 +803,6 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 
     internal fun paired(tv: SavedTv) {
         store.save(tv)
-        account.syncSoon()
         store.currentId = tv.id
         tvs = store.all
         current = tv

@@ -2,6 +2,7 @@ import Foundation
 import Network
 import SwiftUI
 import Observation
+import Security
 import RemoteCore
 import UIKit
 
@@ -21,7 +22,6 @@ final class RemoteModel {
     private(set) var tvs: [SavedTV] = []
     private(set) var current: SavedTV?
     /// A conta GOAT (opcional): TVs partilhadas entre os telemóveis e o comando fora de casa.
-    let account = AccountModel()
     /// A sessão da TV escolhida: tudo o que é dela (ver TVSession).
     private var session = TVSession(tvID: nil, status: .noTV, recents: [], hasChannels: false)
 
@@ -142,21 +142,16 @@ final class RemoteModel {
         current = TVStore.current
         session = TVSession(tvID: current?.id, status: .noTV, recents: Self.loadRecents(current?.id), hasChannels: Self.hasGoatTV(current?.id))
         watchNow()
-        account.onTVsChanged = { [weak self] forgotten in self?.tvsChangedByAccount(forgotten) }
-        account.syncSoon()
-        account.refreshAwayTVs()
+        Self.forgetOldAccount()
     }
 
-    /// A conta trouxe TVs de outro telemóvel, ou outras foram esquecidas lá: a lista muda, e a escolhida se saiu.
-    private func tvsChangedByAccount(_ forgotten: [String]) {
-        for id in forgotten {
-            for key in StoreKeys.perTVKeys(id) { UserDefaults.standard.removeObject(forKey: key) }
+    /// A conta GOAT saiu da app (a 0.3.0 tinha-a): apaga a sessão que lá ficou guardada.
+    private static func forgetOldAccount() {
+        let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "cc.slokker.goatremote.account"]
+        SecItemDelete(query as CFDictionary)
+        for key in ["account.email", "account.refreshedAt", "account.synced", "account.forgetting"] {
+            UserDefaults.standard.removeObject(forKey: key)
         }
-        tvs = TVStore.all
-        if let current, tvs.contains(where: { $0.id == current.id }) { return }
-        current = TVStore.current
-        startSession(current, status: current == nil ? .noTV : .connecting)
-        connect()
     }
 
     // MARK: Ligação
@@ -386,10 +381,10 @@ final class RemoteModel {
         }
     }
 
-    // MARK: GoatLauncher as the TV's companion (port 6470 at home; the same commands away, through the account)
+    // MARK: GoatLauncher as the TV's companion (port 6470)
 
     /// Asks the launcher of the TV in use: status, continue, sleep_timer, family…
-    func askTV(_ name: String, _ args: [String: String] = [:]) async -> AwayReply {
+    func askTV(_ name: String, _ args: [String: String] = [:]) async -> TVReply {
         guard let tv = current else { return .failed("no_tv") }
         guard tv.kind != .apple else { return .failed("no_launcher") }
         let reply = await LauncherApi(host: tv.host).command(name, args)
@@ -677,7 +672,6 @@ final class RemoteModel {
     func forget(_ tv: SavedTV) {
         if tv.kind == .apple { CompanionCredentials.delete(tv.id) }
         TVStore.remove(tv.id)
-        account.tvForgotten(tv.id)
         for key in StoreKeys.perTVKeys(tv.id) { UserDefaults.standard.removeObject(forKey: key) }
         tvs = TVStore.all
         if current?.id == tv.id {
@@ -745,7 +739,6 @@ final class RemoteModel {
 
     private func paired(_ tv: SavedTV) {
         TVStore.save(tv)
-        account.syncSoon()
         TVStore.currentID = tv.id
         tvs = TVStore.all
         current = tv

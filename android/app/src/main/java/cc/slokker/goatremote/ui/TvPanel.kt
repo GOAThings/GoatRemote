@@ -1,5 +1,6 @@
 package cc.slokker.goatremote.ui
 
+import cc.slokker.goatremote.data.TvReply
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,15 +48,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cc.slokker.goatremote.AwayReply
 import cc.slokker.goatremote.Lf
 import cc.slokker.goatremote.RemoteViewModel
 import cc.slokker.goatremote.Strings
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-/** Asks the TV's GoatLauncher: at home on port 6470, away through the account (the same commands). */
-typealias TvAsk = suspend (name: String, args: Map<String, String>) -> AwayReply
+/** Asks the TV's GoatLauncher on port 6470 (POST /command/<name>). */
+typealias TvAsk = suspend (name: String, args: Map<String, String>) -> TvReply
 
 /** One card of the TV's "Continue watching" row (GoatLauncher "continue"). */
 data class ContinueItem(
@@ -141,7 +141,6 @@ fun companionFailure(reason: String): String = when (reason) {
     "no_pin" -> Strings.setAParentalCodeFirst
     "locked" -> Strings.itsLockedTheTvAsksForTheCode
     "no_app" -> Strings.noTvAppOpensThisLink
-    "offline" -> Strings.couldntReachTheGoatAccount
     else -> Strings.couldntDoIt + " ($reason)"
 }
 
@@ -173,13 +172,13 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
 
     suspend fun refresh() {
         when (val r = ask("status", emptyMap())) {
-            is AwayReply.Json -> status = TvStatus.parse(r.value)
-            is AwayReply.Failed -> message = companionFailure(r.reason)
+            is TvReply.Json -> status = TvStatus.parse(r.value)
+            is TvReply.Failed -> message = companionFailure(r.reason)
             else -> Unit
         }
         if (status == null) return
-        (ask("continue", emptyMap()) as? AwayReply.Json)?.let { items = ContinueItem.parse(it.value) }
-        (ask("family", emptyMap()) as? AwayReply.Json)?.let { family = FamilyState.parse(it.value) }
+        (ask("continue", emptyMap()) as? TvReply.Json)?.let { items = ContinueItem.parse(it.value) }
+        (ask("family", emptyMap()) as? TvReply.Json)?.let { family = FamilyState.parse(it.value) }
     }
 
     fun act(name: String, args: Map<String, String> = emptyMap(), then: (JSONObject) -> Unit = { }) {
@@ -188,8 +187,8 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
         message = null
         scope.launch {
             when (val r = ask(name, args)) {
-                is AwayReply.Json -> then(r.value)
-                is AwayReply.Failed -> message = companionFailure(r.reason)
+                is TvReply.Json -> then(r.value)
+                is TvReply.Failed -> message = companionFailure(r.reason)
                 else -> Unit
             }
             busy = false
@@ -244,7 +243,7 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
                 if (item.image && !images.containsKey(item.id)) {
                     images[item.id] = null
                     val r = ask("continue_image", mapOf("id" to item.id))
-                    if (r is AwayReply.Image) images[item.id] = BitmapFactory.decodeByteArray(r.jpeg, 0, r.jpeg.size)?.asImageBitmap()
+                    if (r is TvReply.Image) images[item.id] = BitmapFactory.decodeByteArray(r.jpeg, 0, r.jpeg.size)?.asImageBitmap()
                 }
             }
             Column(Modifier.width(168.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = !busy) {

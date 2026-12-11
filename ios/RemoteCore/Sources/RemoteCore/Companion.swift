@@ -1,7 +1,7 @@
 import Foundation
 
 /// GoatLauncher as the TV's companion: what its commands answer (GoatLauncher RemoteCommands; at home on port 6470
-/// as POST /command/<name>, away through the account). The same as Android (ui/TvPanel.kt).
+/// as POST /command/<name>). The same as Android (ui/TvPanel.kt).
 public struct TVStatus: Sendable, Equatable {
     public var app: String?
     public var label: String?

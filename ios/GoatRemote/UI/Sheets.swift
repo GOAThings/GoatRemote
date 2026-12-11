@@ -456,8 +456,6 @@ struct MoreSheet: View {
                         }
                         .padding(.vertical, 12)
                         Divider()
-                        AccountRow()
-                        Divider()
                         UpdateRow()
                         Divider()
                         NavigationLink {

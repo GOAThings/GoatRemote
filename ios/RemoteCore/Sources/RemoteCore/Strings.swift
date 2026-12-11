@@ -162,32 +162,10 @@ public enum Strings {
     public static var wrongPinTryAgainTheTv: String { pick("Wrong PIN. Try again: the TV will show a new one.", "PIN errado. Tenta outra vez: a TV mostra um novo.") }
     public static var youHaveTheLatestVersion: String { pick("You have the latest version", "Tens a versão mais recente") }
 
-    public static var account: String { pick("GOAT account", "Conta GOAT") }
-    public static var accountWhy: String { pick("Share your TVs with the other phones at home, and control TVs with GoatLauncher when you're away.", "Partilha as TVs com os outros telemóveis da casa e comanda as TVs com o GoatLauncher fora de casa.") }
-    public static var notSignedIn: String { pick("Not signed in", "Sem conta") }
-    public static var signIn: String { pick("Sign in", "Entrar") }
-    public static var signOut: String { pick("Sign out", "Sair") }
-    public static var signOutWhy: String { pick("Your TVs stay paired on this phone. They just stop being shared from here.", "As TVs continuam emparelhadas neste telemóvel. Só deixam de se partilhar daqui.") }
-    public static var enterThisCode: String { pick("Approve this phone on the website with this code:", "Aprova este telemóvel no site com este código:") }
-    public static var openTheWebsite: String { pick("Open the website", "Abrir o site") }
-    public static var waitingForApproval: String { pick("Waiting for approval…", "À espera da aprovação…") }
-    public static var couldntReachTheGoatAccount: String { pick("Couldn't reach the GOAT account. Check the internet and try again.", "Não deu para chegar à conta GOAT. Vê a internet e tenta outra vez.") }
-    public static var theCodeExpiredTryAgain: String { pick("The code expired. Try again.", "O código expirou. Tenta outra vez.") }
-    public static var awayFromHome: String { pick("Away from home", "Fora de casa") }
-    public static var awayWhy: String { pick("TVs with GoatLauncher on this account. They answer while they're on.", "As TVs com o GoatLauncher nesta conta. Respondem enquanto estão ligadas.") }
-    public static var noAwayTvs: String { pick("No TV with GoatLauncher on this account yet.", "Ainda não há TVs com o GoatLauncher nesta conta.") }
-    public static var online: String { pick("On", "Ligada") }
-    public static var offline: String { pick("Off", "Desligada") }
-    public static var whatsOn: String { pick("What's on", "O que está a dar") }
-    public static var screenshot: String { pick("Screenshot", "Imagem do ecrã") }
-    public static var turnOff: String { pick("Turn off", "Desligar") }
     public static var asking: String { pick("Asking the TV…", "A perguntar à TV…") }
     public static var done: String { pick("Done.", "Feito.") }
     public static var theTvDidntAnswer: String { pick("The TV didn't answer. It may be off.", "A TV não respondeu. Pode estar desligada.") }
-    public static var noGoatTvOnThisTv: String { pick("GoatTV isn't set up on this TV.", "O GoatTV não está pronto nesta TV.") }
-    public static var onlyTheHomeScreen: String { pick("The TV only sends a picture of its home screen.", "A TV só envia uma imagem do ecrã inicial.") }
     public static var couldntDoIt: String { pick("Couldn't do it", "Não deu") }
-    public static var sharedTvs: String { pick("Your TVs are shared with the other phones on this account.", "As TVs são partilhadas com os outros telemóveis desta conta.") }
     public static var onTheTv: String { pick("On the TV", "Na TV") }
     public static var onTheTvWhy: String { pick("What's on, continue watching, sleep timer and family.", "O que está a dar, continuar a ver, temporizador e família.") }
     public static var continueWatching: String { pick("Continue watching", "Continuar a ver") }
@@ -344,32 +322,10 @@ public enum Strings {
         ("withGoatlauncherOnTheTvAll", { withGoatlauncherOnTheTvAll }),
         ("wrongPinTryAgainTheTv", { wrongPinTryAgainTheTv }),
         ("youHaveTheLatestVersion", { youHaveTheLatestVersion }),
-        ("account", { account }),
-        ("accountWhy", { accountWhy }),
-        ("notSignedIn", { notSignedIn }),
-        ("signIn", { signIn }),
-        ("signOut", { signOut }),
-        ("signOutWhy", { signOutWhy }),
-        ("enterThisCode", { enterThisCode }),
-        ("openTheWebsite", { openTheWebsite }),
-        ("waitingForApproval", { waitingForApproval }),
-        ("couldntReachTheGoatAccount", { couldntReachTheGoatAccount }),
-        ("theCodeExpiredTryAgain", { theCodeExpiredTryAgain }),
-        ("awayFromHome", { awayFromHome }),
-        ("awayWhy", { awayWhy }),
-        ("noAwayTvs", { noAwayTvs }),
-        ("online", { online }),
-        ("offline", { offline }),
-        ("whatsOn", { whatsOn }),
-        ("screenshot", { screenshot }),
-        ("turnOff", { turnOff }),
         ("asking", { asking }),
         ("done", { done }),
         ("theTvDidntAnswer", { theTvDidntAnswer }),
-        ("noGoatTvOnThisTv", { noGoatTvOnThisTv }),
-        ("onlyTheHomeScreen", { onlyTheHomeScreen }),
         ("couldntDoIt", { couldntDoIt }),
-        ("sharedTvs", { sharedTvs }),
         ("onTheTv", { onTheTv }),
         ("onTheTvWhy", { onTheTvWhy }),
         ("continueWatching", { continueWatching }),

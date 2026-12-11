@@ -1,8 +1,8 @@
 import RemoteCore
 import SwiftUI
 
-/// Asks the TV's GoatLauncher: at home on port 6470, away through the account (the same commands).
-typealias TVAsk = (_ name: String, _ args: [String: String]) async -> AwayReply
+/// Asks the TV's GoatLauncher on port 6470 (POST /command/<name>).
+typealias TVAsk = (_ name: String, _ args: [String: String]) async -> TVReply
 
 /// What a failed ask means for the person.
 func companionFailure(_ reason: String) -> String {
@@ -13,7 +13,6 @@ func companionFailure(_ reason: String) -> String {
     case "no_pin": return Strings.setAParentalCodeFirst
     case "locked": return Strings.itsLockedTheTvAsksForTheCode
     case "no_app": return Strings.noTvAppOpensThisLink
-    case "offline": return Strings.couldntReachTheGoatAccount
     default: return Strings.couldntDoIt + " (\(reason))"
     }
 }

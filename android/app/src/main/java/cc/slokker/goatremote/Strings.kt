@@ -49,32 +49,10 @@ object Translations {
  */
 object Strings {
     // ---- Conta ----
-    val account: String get() = L("GOAT account", "Conta GOAT")
-    val accountWhy: String get() = L("Share your TVs with the other phones at home, and control TVs with GoatLauncher when you're away.", "Partilha as TVs com os outros telemóveis da casa e comanda as TVs com o GoatLauncher fora de casa.")
-    val notSignedIn: String get() = L("Not signed in", "Sem conta")
-    val signIn: String get() = L("Sign in", "Entrar")
-    val signOut: String get() = L("Sign out", "Sair")
-    val signOutWhy: String get() = L("Your TVs stay paired on this phone. They just stop being shared from here.", "As TVs continuam emparelhadas neste telemóvel. Só deixam de se partilhar daqui.")
-    val enterThisCode: String get() = L("Approve this phone on the website with this code:", "Aprova este telemóvel no site com este código:")
-    val openTheWebsite: String get() = L("Open the website", "Abrir o site")
-    val waitingForApproval: String get() = L("Waiting for approval…", "À espera da aprovação…")
-    val couldntReachTheGoatAccount: String get() = L("Couldn't reach the GOAT account. Check the internet and try again.", "Não deu para chegar à conta GOAT. Vê a internet e tenta outra vez.")
-    val theCodeExpiredTryAgain: String get() = L("The code expired. Try again.", "O código expirou. Tenta outra vez.")
-    val awayFromHome: String get() = L("Away from home", "Fora de casa")
-    val awayWhy: String get() = L("TVs with GoatLauncher on this account. They answer while they're on.", "As TVs com o GoatLauncher nesta conta. Respondem enquanto estão ligadas.")
-    val noAwayTvs: String get() = L("No TV with GoatLauncher on this account yet.", "Ainda não há TVs com o GoatLauncher nesta conta.")
-    val online: String get() = L("On", "Ligada")
-    val offline: String get() = L("Off", "Desligada")
-    val whatsOn: String get() = L("What's on", "O que está a dar")
-    val screenshot: String get() = L("Screenshot", "Imagem do ecrã")
-    val turnOff: String get() = L("Turn off", "Desligar")
     val asking: String get() = L("Asking the TV…", "A perguntar à TV…")
     val done: String get() = L("Done.", "Feito.")
     val theTvDidntAnswer: String get() = L("The TV didn't answer. It may be off.", "A TV não respondeu. Pode estar desligada.")
-    val noGoatTvOnThisTv: String get() = L("GoatTV isn't set up on this TV.", "O GoatTV não está pronto nesta TV.")
-    val onlyTheHomeScreen: String get() = L("The TV only sends a picture of its home screen.", "A TV só envia uma imagem do ecrã inicial.")
     val couldntDoIt: String get() = L("Couldn't do it", "Não deu")
-    val sharedTvs: String get() = L("Your TVs are shared with the other phones on this account.", "As TVs são partilhadas com os outros telemóveis desta conta.")
     val onTheTv: String get() = L("On the TV", "Na TV")
     val onTheTvWhy: String get() = L("What's on, continue watching, sleep timer and family.", "O que está a dar, continuar a ver, temporizador e família.")
     val homeScreen: String get() = L("Home screen", "Ecrã inicial")
@@ -358,32 +336,10 @@ object Strings {
         "withGoatlauncherOnTheTvAll" to { withGoatlauncherOnTheTvAll },
         "wrongPinTryAgainTheTv" to { wrongPinTryAgainTheTv },
         "youHaveTheLatestVersion" to { youHaveTheLatestVersion },
-        "account" to { account },
-        "accountWhy" to { accountWhy },
-        "notSignedIn" to { notSignedIn },
-        "signIn" to { signIn },
-        "signOut" to { signOut },
-        "signOutWhy" to { signOutWhy },
-        "enterThisCode" to { enterThisCode },
-        "openTheWebsite" to { openTheWebsite },
-        "waitingForApproval" to { waitingForApproval },
-        "couldntReachTheGoatAccount" to { couldntReachTheGoatAccount },
-        "theCodeExpiredTryAgain" to { theCodeExpiredTryAgain },
-        "awayFromHome" to { awayFromHome },
-        "awayWhy" to { awayWhy },
-        "noAwayTvs" to { noAwayTvs },
-        "online" to { online },
-        "offline" to { offline },
-        "whatsOn" to { whatsOn },
-        "screenshot" to { screenshot },
-        "turnOff" to { turnOff },
         "asking" to { asking },
         "done" to { done },
         "theTvDidntAnswer" to { theTvDidntAnswer },
-        "noGoatTvOnThisTv" to { noGoatTvOnThisTv },
-        "onlyTheHomeScreen" to { onlyTheHomeScreen },
         "couldntDoIt" to { couldntDoIt },
-        "sharedTvs" to { sharedTvs },
         "onTheTv" to { onTheTv },
         "onTheTvWhy" to { onTheTvWhy },
         "continueWatching" to { continueWatching },

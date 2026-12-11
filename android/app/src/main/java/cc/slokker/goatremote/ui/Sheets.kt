@@ -572,8 +572,6 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                         Strings.changeTheTvsVolumeWhileThe,
                         vm.volumeButtons, vm::changeVolumeButtons)
                     HorizontalDivider(color = Theme.line)
-                    AccountRow(vm)
-                    HorizontalDivider(color = Theme.line)
                     UpdateRow()
                     HorizontalDivider(color = Theme.line)
                     Row(Modifier.fillMaxWidth().clickable { diagnostics = true }.padding(vertical = 12.dp).testTag("opt:diagnostics"),

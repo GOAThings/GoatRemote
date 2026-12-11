@@ -1,5 +1,6 @@
 package cc.slokker.goatremote
 
+import cc.slokker.goatremote.data.TvReply
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -32,8 +33,8 @@ class ShareActivity : Activity() {
                 DebugLog.add("Send to TV: a link to ${tv.name}")
                 scope.launch {
                     val reply = LauncherApi(tv.host).command("open_url", mapOf("url" to link))
-                    val text = if (reply is AwayReply.Failed) companionFailure(reply.reason) else Strings.sentToTheTv
-                    if (reply is AwayReply.Failed) DebugLog.add("Send to TV failed: ${reply.reason}")
+                    val text = if (reply is TvReply.Failed) companionFailure(reply.reason) else Strings.sentToTheTv
+                    if (reply is TvReply.Failed) DebugLog.add("Send to TV failed: ${reply.reason}")
                     launch(Dispatchers.Main) { Toast.makeText(app, text, Toast.LENGTH_SHORT).show() }
                 }
             }

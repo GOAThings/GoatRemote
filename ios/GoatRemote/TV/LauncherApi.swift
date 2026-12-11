@@ -36,9 +36,9 @@ struct LauncherApi {
     /// O banner (ou ícone) de uma app.
     func iconURL(_ package: String) -> URL? { url("icon/\(package)") }
 
-    /// POST /command/<name>?…: a GoatRemote command, the same as away from home (GoatLauncher RemoteCommands). JSON
+    /// POST /command/<name>?…: a GoatRemote command (GoatLauncher RemoteCommands). JSON
     /// or a JPEG; a 409 is the TV's reason; a 404 an older launcher ("update_launcher"); no answer "tv_offline".
-    func command(_ name: String, _ args: [String: String] = [:]) async -> AwayReply {
+    func command(_ name: String, _ args: [String: String] = [:]) async -> TVReply {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         let query = args.sorted { $0.key < $1.key }.map { k, v in
@@ -118,4 +118,12 @@ enum AppLinkMemory {
     static func setRefused(_ tvID: String) {
         UserDefaults.standard.set(false, forKey: StoreKeys.perTV(StoreKeys.appLinks, tvID))
     }
+}
+
+/// GoatLauncher's answer to a phone command (POST /command/<name>).
+enum TVReply {
+    case json([String: Any])
+    case image(Data)
+    /// The TV answered that it couldn't (its reason), or the request didn't arrive.
+    case failed(String)
 }
