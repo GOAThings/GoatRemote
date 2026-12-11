@@ -2,8 +2,9 @@
 
 ![GoatRemote](docs/screenshots/logo.png)
 
-A remote for Android TV, Google TV and Apple TV, on the iPhone and on Android phones, in the style of Apple's TV
-remote. All the TVs at home show up in one list, so switching between them is one tap.
+A remote for Android TV and Google TV, on the iPhone and on Android phones, in the style of Apple's TV remote. All
+the TVs at home show up in one list, so switching between them is one tap. The Android app also controls Apple TV
+(on the iPhone, use Apple's own remote in Control Center).
 
 ## Screenshots
 
@@ -16,21 +17,21 @@ iPhone screenshots against the fake TV used in the tests. The Android app looks 
 
 ## Features
 
-- **Finds the TVs** on your home network (Android TV, Google TV and Apple TV) and pairs with the code shown on
-  the TV: Android TV with the same protocol as the Google TV app, Apple TV with the one Apple's remote uses (a
-  4-digit PIN). It works with any app on the TV, not only ours.
+- **Finds the TVs** on your home network (Android TV and Google TV) and pairs with the code shown on the TV, with
+  the same protocol as the Google TV app. It works with any app on the TV, not only ours. On Android, Apple TVs too,
+  with the protocol Apple's remote uses (a 4-digit PIN).
 - **Touch surface or arrows**: swipe to move, tap to select, hold for a long press; or switch to a ring of arrows
   with OK in the middle, like a physical remote (holding an arrow repeats it). The app remembers your choice.
 - **Buttons**: play/pause, back, home, power, mute, rewind and fast forward; under More, volume, channels, search,
   guide, info, subtitles, audio track, last channel, input, settings, stop, previous, next and the numbers.
 - **Volume**: the phone's volume buttons change the TV's volume while the app is open. With GoatLauncher on the
-  TV, the volume goes through it (see below). An Apple TV can only change the volume over HDMI-CEC with a
-  soundbar or receiver; when it can't, the app says so.
+  TV, the volume goes through it (see below). On Android, an Apple TV can only change the volume over
+  HDMI-CEC with a soundbar or receiver; when it can't, the app says so.
 - **Keyboard**: opens on its own when the TV shows a text field, with what's already typed there; Enter on the
-  phone is Enter on the TV (also on Apple TV).
+  phone is Enter on the TV.
 - **Apps**: with [GoatLauncher](https://github.com/GOAThings/GoatLauncher) on the TV, all its apps show
-  up with their banners; without it, the apps you've opened on that TV. On Apple TV, the TV's own app list, with
-  App Store icons.
+  up with their banners; without it, the apps you've opened on that TV. On Apple TV (Android app), the TV's own app
+  list, with App Store icons.
 - **Channels**: with GoatTV on the TV, its channel list (current, favourites, search and groups) with logos; tap a
   channel to switch to it, opening GoatTV first if needed. While GoatTV is playing, a card at the top shows the
   channel and what's on (with GoatTV 0.9.17 or newer), with buttons for the next and previous channel.
