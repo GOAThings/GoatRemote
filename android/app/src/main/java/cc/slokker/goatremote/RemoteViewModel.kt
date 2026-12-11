@@ -52,6 +52,7 @@ import cc.slokker.goatremote.data.TvApp
 import cc.slokker.goatremote.data.TvChannel
 import cc.slokker.goatremote.data.TvFinder
 import cc.slokker.goatremote.data.TvKind
+import cc.slokker.goatremote.data.YouTubeSearch
 import cc.slokker.goatremote.data.TvStore
 import cc.slokker.goatremote.tv.AndroidTvLink
 import cc.slokker.goatremote.tv.IdentityStore
@@ -946,6 +947,21 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             VolumeRoute.NOTHING -> Unit
         }
     }
+
+    /** A folha do teclado abriu. */
+    fun startTyping() {
+        link?.startTyping()
+    }
+
+    /**
+     * Pesquisar no YouTube pelo telemóvel: a app não diz o que a caixa tem (o que se escreve junta-se ao que lá
+     * estava) e o OK carrega na tecla do ecrã que tiver o foco. O Enviar abre a pesquisa por link, que fica só com o
+     * texto do telemóvel. (Numa TV com outra app de links, ex. o Downloader, a TV pergunta qual usar.)
+     */
+    val searchesYouTube: Boolean
+        get() = current?.kind == TvKind.ANDROID && !state.textShared && YouTubeSearch.handles(state.currentApp)
+
+    fun searchYouTube(text: String) = open(YouTubeSearch.link(text))
 
     fun type(text: String) {
         val link = link ?: return

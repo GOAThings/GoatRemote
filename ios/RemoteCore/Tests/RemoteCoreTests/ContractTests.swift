@@ -53,11 +53,19 @@ extension CoreTests {
         try expect(try payloads(r.key(.center)), [try Contracts.vectorHex("remote.keyCenter")])
         try expect(try payloads(r.key(.home, .startLong)), [try Contracts.vectorHex("remote.keyHomeStartLong")])
         try expect(try payloads(r.key(.home, .endLong)), [try Contracts.vectorHex("remote.keyHomeEndLong")])
+        _ = try reply("remote.imeKeyInject_nuvio")
+        try expect(r.state.currentApp, "com.nuvio.tv")
         _ = try reply("remote.imeShow_abc_Search")
-        _ = try reply("remote.imeBatchEdit_7_3")
-        try expect(try payloads(r.text("abcolá")), [try Contracts.vectorHex("remote.text_abcola")])
+        try expect(r.state.keyboardRequests, 1)
+        try expect(try payloads(r.text("abcolá", now: 1_000)), [try Contracts.vectorHex("remote.text_abcola")])
+        _ = try r.handle(try Contracts.vector("remote.imeEcho_200_abcola"), now: 1_050)
+        // Um passo de cada vez; sem confirmação, o seguinte vai quando a espera acaba.
         let delete = try Contracts.vectorHex("remote.text_abcd_delete")
-        try expect(try payloads(r.text("abcd")), [delete, delete, delete, try Contracts.vectorHex("remote.text_abcd_insert")])
+        let steps = r.text("abcd", now: 2_000) + r.pump(now: 2_400) + r.pump(now: 2_800) + r.pump(now: 3_200)
+        try expect(try payloads(steps), [delete, delete, delete, try Contracts.vectorHex("remote.text_abcd_insert")])
+        _ = try reply("remote.imeHidden")
+        _ = try reply("remote.imeShow_abc_Search")
+        try expect(r.state.keyboardRequests, 2)
         try expect(try payloads(r.appLink("market://launch?id=com.netflix.ninja")), [try Contracts.vectorHex("remote.appLink_netflix")])
     }
 

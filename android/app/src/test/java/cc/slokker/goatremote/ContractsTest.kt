@@ -69,11 +69,19 @@ class ContractsTest {
         assertEquals(vectorHex("remote.keyCenter"), r.key(Key.CENTER).hex())
         assertEquals(vectorHex("remote.keyHomeStartLong"), r.key(Key.HOME, KeyDirection.START_LONG).hex())
         assertEquals(vectorHex("remote.keyHomeEndLong"), r.key(Key.HOME, KeyDirection.END_LONG).hex())
+        r.handle(vector("remote.imeKeyInject_nuvio"))
+        assertEquals("com.nuvio.tv", r.state.currentApp)
         r.handle(vector("remote.imeShow_abc_Search"))
-        r.handle(vector("remote.imeBatchEdit_7_3"))
-        assertEquals(listOf(vectorHex("remote.text_abcola")), r.text("abcolá").map { it.hex() })
+        assertEquals(1, r.state.keyboardRequests)
+        assertEquals(listOf(vectorHex("remote.text_abcola")), r.text("abcolá", 1_000).map { it.hex() })
+        r.handle(vector("remote.imeEcho_200_abcola"), 1_050)
+        // Um passo de cada vez; sem confirmação, o seguinte vai quando a espera acaba.
         val delete = vectorHex("remote.text_abcd_delete")
-        assertEquals(listOf(delete, delete, delete, vectorHex("remote.text_abcd_insert")), r.text("abcd").map { it.hex() })
+        val steps = r.text("abcd", 2_000) + r.pump(2_400) + r.pump(2_800) + r.pump(3_200)
+        assertEquals(listOf(delete, delete, delete, vectorHex("remote.text_abcd_insert")), steps.map { it.hex() })
+        r.handle(vector("remote.imeHidden"))
+        r.handle(vector("remote.imeShow_abc_Search"))
+        assertEquals(2, r.state.keyboardRequests)
         assertEquals(vectorHex("remote.appLink_netflix"), r.appLink("market://launch?id=com.netflix.ninja").hex())
     }
 

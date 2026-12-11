@@ -108,7 +108,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -177,21 +179,28 @@ private fun tvIcon(kind: TvKind) = if (kind == TvKind.APPLE) Icons.Rounded.LiveT
 /** Escrever no campo de texto aberto na TV (aparece sozinho quando a TV abre um). */
 @Composable
 fun KeyboardSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(vm.state.textValue) }
+    // Cada letra vai logo para a TV; no YouTube o Enviar abre a pesquisa com o texto daqui (ver searchesYouTube).
+    val youtube = remember { vm.searchesYouTube }
+    // O cursor no fim do que já está na TV: é aí que a TV escreve. Se a TV não diz o que lá está, começa vazio.
+    var field by remember {
+        val known = if (vm.state.textShared) vm.state.textValue else ""
+        mutableStateOf(TextFieldValue(known, TextRange(known.length)))
+    }
     val focus = remember { FocusRequester() }
+    remember { vm.startTyping() }
     fun send() {
-        vm.press(Key.ENTER)
+        if (youtube && field.text.isNotBlank()) vm.searchYouTube(field.text) else vm.press(Key.ENTER)
         onDismiss()
     }
     GoatSheet(onDismiss, skipPartial = true) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text(vm.state.textLabel ?: Strings.typeOnTheTv, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (youtube) "YouTube" else vm.state.textLabel ?: Strings.typeOnTheTv, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
-                value = text,
+                value = field,
                 onValueChange = {
-                    text = it
-                    vm.type(it)
+                    if (it.text != field.text) vm.type(it.text)
+                    field = it
                 },
                 placeholder = { Text(Strings.searchPassword) },
                 singleLine = true,
@@ -204,9 +213,9 @@ fun KeyboardSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = {
-                    text = ""
+                    field = TextFieldValue("")
                     vm.type("")
-                }, enabled = text.isNotEmpty()) { Text(Strings.clear) }
+                }, enabled = field.text.isNotEmpty()) { Text(Strings.clear) }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = ::send, colors = ButtonDefaults.buttonColors(containerColor = Theme.accent), modifier = Modifier.testTag("send-text")) {
                     Text(Strings.send)

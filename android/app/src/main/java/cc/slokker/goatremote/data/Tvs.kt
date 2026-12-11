@@ -217,6 +217,10 @@ data class KnownApp(val pkg: String, val name: String, val color: Long)
 object AppCatalog {
     val apps = listOf(
         KnownApp("com.google.android.youtube.tv", "YouTube", 0xFF0033),
+        KnownApp("io.gh.reisxd.tizentube.cobalt", "TizenTube", 0xFF0033),
+        KnownApp("com.liskovsoft.smarttubetv.beta", "SmartTube", 0xFF0033),
+        KnownApp("com.teamsmart.videomanager.tv", "SmartTube", 0xFF0033),
+        KnownApp("com.nuvio.tv", "Nuvio", 0x7C3AED),
         KnownApp("com.netflix.ninja", "Netflix", 0xE50914),
         KnownApp("com.amazon.amazonvideo.livingroom", "Prime Video", 0x00A8E1),
         KnownApp("com.disney.disneyplus", "Disney+", 0x113CCF),
@@ -237,6 +241,19 @@ object AppCatalog {
 
     /** O ecrã inicial da TV não conta como app aberta. */
     fun isLauncher(pkg: String) = pkg.lowercase().contains("launcher") || pkg == "com.google.android.apps.tv.launcherx"
+}
+
+/** As apps de YouTube da TV: pesquisam-se por link (https://www.youtube.com/results?search_query=…). */
+object YouTubeSearch {
+    private val apps = setOf(
+        "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.amazon.firetv.youtube",
+        "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv", "com.teamsmart.videomanager.tv",
+    )
+
+    fun handles(pkg: String?): Boolean = pkg != null && (pkg in apps || pkg.contains("tizentube"))
+
+    fun link(query: String): String =
+        "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query.trim(), "UTF-8")
 }
 
 /** O inSampleSize para uma imagem [width] × [height] ficar com [max] píxeis de lado, no máximo. */

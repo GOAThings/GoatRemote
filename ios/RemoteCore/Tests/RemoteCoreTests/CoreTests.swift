@@ -29,6 +29,8 @@ enum CoreTests {
         ("rsaKey", rsaKey),
         ("secret", secret),
         ("remote", remote),
+        ("oneEditAtATime", oneEditAtATime),
+        ("noConfirmationsAllAtOnce", noConfirmationsAllAtOnce),
         ("sha512", sha512),
         ("bigint", bigint),
         ("srp", srp),
@@ -124,10 +126,14 @@ enum CoreTests {
         _ = try r.handle(Proto().message(40, Proto().bool(1, true)).bytes)
         _ = try r.handle(Proto().message(50, Proto().varint(6, 100).varint(7, 35).bool(8, false)).bytes)
         _ = try r.handle(Proto().message(20, Proto().message(1, Proto().string(12, "com.netflix.ninja"))).bytes)
-        _ = try r.handle(Proto().message(21, Proto().varint(1, 7).varint(2, 3)).bytes)
+        // Uma 21 sem edições é a TV a fechar o teclado: os contadores dela não contam.
+        _ = try r.handle(Proto().message(21, Proto().varint(1, 1).varint(2, 1)).bytes)
         try expect(r.state.isOn, true)
         try expect(r.state.volume, 35)
         try expect(r.state.currentApp, "com.netflix.ninja")
+        // O teclado abre com os contadores que as edições têm de levar.
+        _ = try r.handle(Proto().message(20, Proto().message(1, Proto().varint(1, 7).string(12, "com.netflix.ninja")).message(2, Proto().varint(1, 3))).bytes)
+        try expect(r.state.keyboardRequests, 1)
         _ = try r.handle(Proto().message(22, Proto().message(2, Proto().string(2, "abc").string(6, "Search"))).bytes)
         try expect(r.state.keyboardRequests, 1)
         try expect(r.state.textValue, "abc")
@@ -142,16 +148,91 @@ enum CoreTests {
         try expect(key.int(1), 23)
         try expect(key.int(2), 3)
         // O campo já tem "abc": escrever "abcolá" só insere "olá".
-        let text = try ProtoMessage(Array(r.text("abcolá").dropFirst())).message(21)
+        let text = try ProtoMessage(Array(r.text("abcolá", now: 1_000).dropFirst())).message(21)
         try expect(text.int(1), 7)
         try expect(text.int(2), 3)
         try expect(text.message(3).message(2).string(3), "olá")
         try expect(text.message(3).message(2).int(1), 2)
-        // Apagar "olá" e escrever "d": três Apagar (7 bytes cada) e depois "d".
-        let edit = r.text("abcd")
-        try expect(try ProtoMessage(Array(edit.prefix(7).dropFirst())).message(10).int(1), 67)
-        try expect(edit.count > 21, true)
-        try expect(r.text("abcd").isEmpty, true)
+        // Apagar "olá" e escrever "d": três Apagar e depois "d", cada um depois da confirmação do anterior.
+        try expect(r.text("abcd", now: 1_100).isEmpty, true)
+        func echo(_ counter: Int, _ value: String, _ now: Int) throws -> [ProtoMessage] {
+            try r.handle(Proto().message(22, Proto().message(2, Proto().varint(1, counter).string(2, value))).bytes, now: now)
+                .map { try ProtoMessage(Array($0.dropFirst())) }
+        }
+        let edit = try echo(5, "abcolá", 1_150) + echo(7, "abcol", 1_200) + echo(9, "abco", 1_250) + echo(11, "abc", 1_300)
+        try expect(edit.dropLast().map { $0.message(10).int(1) }, [67, 67, 67])
+        try expect(edit.last?.message(21).message(3).message(2).string(3), "d")
+        try expect(edit.last?.message(21).int(2), 11)
+        try expect(try echo(13, "abcd", 1_350).isEmpty, true)
+        try expect(r.text("abcd", now: 1_400).isEmpty, true)
+        try expect(r.pending, false)
+    }
+
+    static func oneEditAtATime() throws {
+        var r = RemoteProtocol(model: "iPhone", appVersion: "1.0")
+        func echo(_ counter: Int, _ value: String, _ now: Int) throws -> [Data] {
+            try r.handle(Proto().message(22, Proto().message(2, Proto().varint(1, counter).string(2, value))).bytes, now: now)
+        }
+        func inserted(_ data: Data) throws -> [String] {
+            var reader = Frame.Reader()
+            reader.append(data)
+            var out: [String] = []
+            while let frame = try reader.next() {
+                let edit = try ProtoMessage(frame).message(21)
+                out.append("\(edit.message(3).message(2).string(3))@\(edit.int(2))")
+            }
+            return out
+        }
+        _ = try echo(10, "", 0)
+        try expect(try inserted(r.text("a", now: 1_000)), ["a@10"])
+        // Escrito antes da confirmação: espera, e junta-se num só passo com o contador novo.
+        try expect(r.text("ab", now: 1_010).isEmpty, true)
+        try expect(r.text("abc", now: 1_020).isEmpty, true)
+        try expect(try inserted(try echo(12, "a", 1_030).reduce(Data(), +)), ["bc@12"])
+        try expect(r.state.textValue, "abc")
+        // A TV mudou o campo sozinha (a app limpou-o): passa a valer o que ela diz.
+        _ = try echo(14, "abc", 1_040)
+        _ = try echo(16, "", 1_050)
+        try expect(r.state.textValue, "")
+        try expect(try inserted(r.text("x", now: 1_060)), ["x@16"])
+        // Sem confirmação, o passo seguinte vai na mesma quando a espera acaba.
+        try expect(r.text("xy", now: 1_070).isEmpty, true)
+        try expect(r.pump(now: 1_300).isEmpty, true)
+        try expect(try inserted(r.pump(now: 1_460)), ["y@16"])
+        try expect(r.state.keyboardRequests, 1)
+        // Outra app: o texto daquele campo deixa de valer.
+        _ = try r.handle(Proto().message(20, Proto().message(1, Proto().string(12, "com.google.android.youtube.tv"))).bytes, now: 2_000)
+        try expect(r.state.textValue, "")
+        try expect(try inserted(r.text("z", now: 2_100)), ["z@16"])
+    }
+
+    static func noConfirmationsAllAtOnce() throws {
+        // Sem teclado aberto na TV (ex. o YouTube) não há confirmações: vai tudo de uma vez.
+        var r = RemoteProtocol(model: "iPhone", appVersion: "1.0")
+        func count(_ data: Data) throws -> Int {
+            var reader = Frame.Reader()
+            reader.append(data)
+            var n = 0
+            while try reader.next() != nil { n += 1 }
+            return n
+        }
+        try expect(try count(r.text("abc", now: 1_000)), 1)
+        try expect(try count(r.text("abcd", now: 1_001)), 1)
+        try expect(try count(r.text("ab", now: 1_002)), 2)
+        try expect(r.pending, false)
+        try expect(r.state.textShared, false)
+        // A folha abriu outra vez: o que se escreveu antes pode já não estar na TV, não se apaga o que não se sabe.
+        r.startTyping()
+        try expect(r.state.textValue, "")
+        try expect(try count(r.text("x", now: 1_003)), 1)
+        try expect(try count(r.text("", now: 1_004)), 1)
+        try expect(try count(r.text("", now: 1_005)), 0)
+        // Com a TV a dizer o que a caixa tem, abrir a folha não esquece nada.
+        var shared = RemoteProtocol(model: "iPhone", appVersion: "1.0")
+        _ = try shared.handle(Proto().message(22, Proto().message(2, Proto().varint(1, 4).string(2, "abc"))).bytes, now: 0)
+        try expect(shared.state.textShared, true)
+        shared.startTyping()
+        try expect(shared.state.textValue, "abc")
     }
 
     static func hex(_ s: String) -> [UInt8] {

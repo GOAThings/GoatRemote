@@ -20,6 +20,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -35,6 +37,8 @@ interface TvControl {
     suspend fun connect()
     fun key(key: Key, direction: KeyDirection = KeyDirection.SHORT)
     fun text(text: String)
+    /** A folha do teclado abriu no telemóvel. */
+    fun startTyping() {}
     /** Abre uma app: o link (Android) ou o bundle id (Apple TV). */
     fun openApp(id: String)
     fun close()
@@ -140,8 +144,24 @@ class AndroidTvLink(
     override var onClose: (() -> Unit)? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * O que há a mandar, pela ordem em que se carregou. Uma tarefa por tecla em [Dispatchers.IO] podia trocar a
+     * ordem (duas letras escritas depressa chegavam à TV ao contrário).
+     */
+    private val outbox = Channel<Pair<TvSocket, List<ByteArray>>>(Channel.UNLIMITED).also { box ->
+        scope.launch {
+            for ((socket, frames) in box) {
+                runCatching { frames.forEach { socket.send(it) }; sentAt = now() }.onFailure { dropped(socket, it) }
+            }
+        }
+    }
     private var socket: TvSocket? = null
     @Volatile private var closed = false
+    /** A última vez que a TV disse alguma coisa (manda um ping a cada 5 s). */
+    @Volatile private var heardAt = 0L
+    /** A última vez que uma tecla (ou texto) chegou a sair. Enquanto se lhe mandam teclas, a TV não manda pings. */
+    @Volatile private var sentAt = 0L
 
     override suspend fun connect() {
         val socket = TvSocket.open(host, RemoteProtocol.PORT, identity())
@@ -164,13 +184,26 @@ class AndroidTvLink(
             withContext(Dispatchers.IO) {
                 socket.setTimeout(6000)
                 while (!proto.ready) handle(socket, socket.receive())
-                // A TV manda um ping a cada 5 s: sem nada em 15 s, a ligação caiu.
-                socket.setTimeout(15_000)
+                // Daqui em diante quem vê se a ligação caiu é o vigia (abaixo), não um tempo limite da leitura.
+                socket.setTimeout(0)
             }
         } catch (e: Exception) {
             DebugLog.add("Android TV: no set_active from the TV: $e")
             socket.close()
             throw if (e is SocketTimeoutException || e is EOFException || e is SSLException) NotPairedException() else e
+        }
+        // A TV manda um ping a cada 5 s, mas só quando não lhe estão a chegar teclas (com uma seta mantida fica calada:
+        // um tempo limite só da leitura cortava a ligação a meio). Sem nada da TV em 15 s, e sem nada mandado nesse
+        // tempo, a ligação caiu (o Wi-Fi foi-se sem a fechar): fecha-se, e a leitura acaba e avisa ([onClose]).
+        val watchdog = scope.launch {
+            while (true) {
+                delay(WATCH_EVERY_MS)
+                if (now() - maxOf(heardAt, sentAt) > SILENCE_MS) {
+                    if (!closed) DebugLog.add("Android TV: nothing to or from the TV for 15 s, reconnecting")
+                    socket.close()
+                    break
+                }
+            }
         }
         scope.launch {
             try {
@@ -178,12 +211,14 @@ class AndroidTvLink(
             } catch (e: Exception) {
                 if (!closed) DebugLog.add("Android TV: connection ended: $e")
             }
+            watchdog.cancel()
             socket.close()
             if (!closed) onClose?.invoke()
         }
     }
 
     private suspend fun handle(socket: TvSocket, frame: ByteArray) {
+        heardAt = now()
         RemoteProtocol.reportedError(frame)?.let { DebugLog.add("Android TV: the TV reported an error about $it") }
         val replies = try {
             synchronized(proto) { proto.handle(frame) }
@@ -192,14 +227,18 @@ class AndroidTvLink(
             DebugLog.add("Android TV: unreadable message: $e")
             return
         }
-        replies.forEach { socket.send(it) }
+        // Pela mesma fila que o resto: o texto que esperava pela confirmação não passa à frente do que já ia.
+        if (replies.isNotEmpty()) outbox.trySend(socket to replies)
         _state.value = proto.state
     }
+
+    /** Já há uma tarefa a mandar o resto do texto quando a TV não confirma a tempo (mexe-se com o proto fechado). */
+    private var pumping = false
 
     private fun send(build: (RemoteProtocol) -> ByteArray) {
         val socket = socket ?: return
         val data = synchronized(proto) { build(proto) }
-        scope.launch { runCatching { socket.send(data) }.onFailure { dropped(socket, it) } }
+        outbox.trySend(socket to listOf(data))
     }
 
     /**
@@ -214,11 +253,32 @@ class AndroidTvLink(
 
     override fun key(key: Key, direction: KeyDirection) = send { it.key(key, direction) }
 
+    override fun startTyping() {
+        _state.value = synchronized(proto) { proto.startTyping(); proto.state }
+    }
+
     override fun text(text: String) {
         val socket = socket ?: return
-        val frames = synchronized(proto) { proto.text(text) }
-        // Uma só tarefa, para os Apagar chegarem antes do texto.
-        scope.launch { runCatching { frames.forEach { socket.send(it) } }.onFailure { dropped(socket, it) } }
+        sendText(socket, synchronized(proto) { proto.text(text) })
+    }
+
+    /** Manda um passo do texto e, se ainda falta, volta a tentar quando a espera pela confirmação da TV acabar. */
+    private fun sendText(socket: TvSocket, frames: List<ByteArray>) {
+        // Os Apagar e o texto vão juntos pela mesma fila, para chegarem por ordem.
+        if (frames.isNotEmpty()) outbox.trySend(socket to frames)
+        val start = synchronized(proto) { (proto.pending && !pumping).also { if (it) pumping = true } }
+        if (!start) return
+        scope.launch {
+            while (true) {
+                delay(RemoteProtocol.CONFIRM_MS)
+                val (next, more) = synchronized(proto) {
+                    val next = proto.pump()
+                    (next to proto.pending).also { if (!it.second) pumping = false }
+                }
+                if (next.isNotEmpty()) outbox.trySend(socket to next)
+                if (!more) break
+            }
+        }
     }
 
     override fun openApp(id: String) = send { it.appLink(id) }
@@ -228,5 +288,13 @@ class AndroidTvLink(
         socket?.close()
         socket = null
         scope.cancel()
+    }
+
+    private companion object {
+        /** De quanto em quanto tempo o vigia olha, e quanto silêncio (para os dois lados) quer dizer ligação caída. */
+        const val WATCH_EVERY_MS = 5_000L
+        const val SILENCE_MS = 15_000L
+
+        fun now() = System.nanoTime() / 1_000_000
     }
 }

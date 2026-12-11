@@ -70,6 +70,8 @@ data class TvState(
     /** O que a caixa de texto já tem e o nome dela (ex.: "Pesquisar"). */
     val textValue: String = "",
     val textLabel: String? = null,
+    /** A TV diz o que a caixa de texto tem (o Nuvio, os teclados do sistema). Sem isto (o YouTube) não se sabe. */
+    val textShared: Boolean = false,
 )
 
 /**
@@ -97,11 +99,26 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
     /** O que a caixa de texto da TV tem, segundo nós (o que lá estava mais o que já escrevemos). */
     private var typed = ""
 
+    /** Os últimos textos que mandámos: a TV confirma cada edição com atraso, e esses ecos não são novidade. */
+    private val sent = ArrayDeque<String>()
+
+    /** O teclado da TV está aberto (para não reabrir a folha do telemóvel a cada eco de uma edição). */
+    private var imeOpen = false
+
+    /** O texto que se quer na TV e ainda não foi todo (null: nada por mandar). */
+    private var wanted: String? = null
+
+    /** Quando foi a edição cuja confirmação se espera (0: não se espera nenhuma). */
+    private var waitingSince = 0L
+
+    /** Há texto por mandar: quem liga tem de chamar [pump] quando a espera pela confirmação acabar. */
+    val pending get() = wanted != null
+
     /** As funções que a TV aceita e nós também (a resposta ao configure e ao set_active). */
     private var active = FEATURES
 
-    /** Trata uma mensagem da TV; devolve o que há a responder. */
-    fun handle(frame: ByteArray): List<ByteArray> {
+    /** Trata uma mensagem da TV; devolve o que há a responder (ou o texto que esperava pela confirmação). */
+    fun handle(frame: ByteArray, now: Long = nowMs()): List<ByteArray> {
         val m = ProtoMessage.parse(frame)
         when {
             m.has(1) -> {
@@ -130,24 +147,80 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
                 state = state.copy(maxVolume = volume(v.long(6)), volume = volume(v.long(7)), muted = v.bool(8))
             }
             m.has(20) -> {
-                val app = m.message(20).message(1).string(12)
-                if (isPackageName(app)) state = state.copy(currentApp = app)
+                val ime = m.message(20)
+                val app = ime.message(1)
+                if (isPackageName(app.string(12))) state = state.copy(currentApp = app.string(12))
+                // Com o campo de texto: o teclado da TV abriu (o Nuvio, por exemplo, só manda esta). Os contadores
+                // daqui são os que a TV aceita nas edições: com outros, ignora o que se escreve.
+                if (ime.has(2)) {
+                    imeCounter = app.int(1)
+                    return textField(ime.message(2), now)
+                } else {
+                    keyboardClosed()
+                }
             }
             m.has(21) -> {
                 val edit = m.message(21)
-                imeCounter = edit.int(1)
-                fieldCounter = edit.int(2)
+                if (edit.has(3)) {
+                    imeCounter = edit.int(1)
+                    fieldCounter = edit.int(2)
+                } else {
+                    // Sem edições: a TV fechou o teclado (os contadores que traz não servem para escrever).
+                    keyboardClosed()
+                }
             }
-            m.has(22) -> {
-                val field = m.message(22).message(2)
-                state = state.copy(
-                    textValue = field.string(2).also { typed = it },
-                    textLabel = field.string(6).ifEmpty { null },
-                    keyboardRequests = state.keyboardRequests + 1,
-                )
-            }
+            // O campo abriu, ou a TV confirma uma edição (com um contador novo, que a edição seguinte tem de levar).
+            m.has(22) -> return textField(m.message(22).message(2), now)
         }
         return emptyList()
+    }
+
+    /**
+     * O teclado fechou ou mudou-se de app: o texto que se sabia era daquele campo. Esquece-se, para a folha do
+     * telemóvel não abrir com o texto de outra app (e a primeira tecla não apagar o que lá não está).
+     */
+    private fun keyboardClosed() {
+        imeOpen = false
+        typed = ""
+        sent.clear()
+        wanted = null
+        waitingSince = 0
+        state = state.copy(textValue = "", textLabel = null, textShared = false)
+    }
+
+    /**
+     * A folha do teclado abriu. Se a TV não diz o que a caixa tem (o YouTube), não se sabe se o que se escreveu da
+     * outra vez ainda lá está: começa-se do zero, para nunca se mandar um Apagar a mais (com a caixa vazia, o YouTube
+     * trata-o como Voltar e sai da pesquisa).
+     */
+    fun startTyping() {
+        if (imeOpen) return
+        typed = ""
+        sent.clear()
+        wanted = null
+        waitingSince = 0
+        state = state.copy(textValue = "")
+    }
+
+    private fun textField(field: ProtoMessage, now: Long): List<ByteArray> {
+        if (field.has(1)) fieldCounter = field.int(1)
+        val value = field.string(2)
+        // Um eco atrasado de algo que já mandámos não muda nada; o resto mudou na TV (o campo abriu, a app limpou-o…).
+        val echo = imeOpen && value in sent
+        if (!echo) {
+            typed = value
+            sent.clear()
+        }
+        state = state.copy(
+            textValue = wanted ?: typed,
+            textLabel = field.string(6).ifEmpty { null } ?: state.textLabel.takeIf { imeOpen },
+            keyboardRequests = state.keyboardRequests + if (imeOpen) 0 else 1,
+            textShared = true,
+        )
+        imeOpen = true
+        // Confirmada: já se pode mandar o passo seguinte.
+        waitingSince = 0
+        return pump(now)
     }
 
     fun key(key: Key, direction: KeyDirection = KeyDirection.SHORT): ByteArray =
@@ -156,13 +229,50 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
     /**
      * Põe [text] no campo de texto aberto na TV. A TV não substitui o campo: insere o que recebe no cursor.
      * Por isso manda-se só a diferença para o que já lá está: Apagar por cada letra a menos, e o texto novo.
+     *
+     * Com o teclado da TV aberto, cada edição muda o contador do campo, e a TV deita fora uma edição que chegue com
+     * o contador antigo. Por isso manda-se um passo de cada vez e espera-se pela confirmação (que traz o contador
+     * novo); o que se escrever entretanto junta-se ao passo seguinte. Sem teclado aberto (a TV não confirma nada,
+     * ex. o YouTube) vai tudo de uma vez.
      */
-    fun text(text: String): List<ByteArray> {
-        var same = typed.commonPrefixWith(text).length
-        if (same > 0 && text[same - 1].isHighSurrogate()) same--
-        val deletes = typed.codePointCount(same, typed.length)
-        typed = text
-        return List(deletes) { key(Key.DELETE) } + listOfNotNull(text.substring(same).ifEmpty { null }?.let(::insert))
+    fun text(text: String, now: Long = nowMs()): List<ByteArray> {
+        wanted = text
+        state = state.copy(textValue = text)
+        return pump(now)
+    }
+
+    /** Manda o que falta de [text], se já não se está à espera de uma confirmação (ou se ela já tardou demais). */
+    fun pump(now: Long = nowMs()): List<ByteArray> {
+        val target = wanted ?: return emptyList()
+        if (waitingSince != 0L && now - waitingSince < CONFIRM_MS) return emptyList()
+        waitingSince = 0
+        val out = mutableListOf<ByteArray>()
+        while (true) {
+            out += nextEdit(target) ?: run {
+                wanted = null
+                return out
+            }
+            if (imeOpen) {
+                waitingSince = now
+                return out
+            }
+        }
+    }
+
+    /** Um passo para ir de [typed] a [target]: Apagar a última letra que sobra, ou inserir o que falta. */
+    private fun nextEdit(target: String): ByteArray? {
+        if (typed == target) return null
+        var same = typed.commonPrefixWith(target).length
+        if (same > 0 && target[same - 1].isHighSurrogate()) same--
+        val edit = if (same < typed.length) {
+            typed = typed.substring(0, typed.offsetByCodePoints(typed.length, -1))
+            key(Key.DELETE)
+        } else {
+            insert(target.substring(same)).also { typed = target }
+        }
+        sent.addLast(typed)
+        if (sent.size > 64) sent.removeFirst()
+        return edit
     }
 
     private fun insert(text: String): ByteArray {
@@ -183,6 +293,11 @@ class RemoteProtocol(private val model: String, private val appVersion: String) 
 
     companion object {
         const val PORT = 6466
+
+        /** Quanto se espera pela confirmação de uma edição antes de mandar a seguinte na mesma. */
+        const val CONFIRM_MS = 400L
+
+        private fun nowMs() = System.nanoTime() / 1_000_000
         /** PING, KEY, IME, POWER, VOLUME, APP_LINK. */
         const val FEATURES = 1 or 2 or 4 or 32 or 64 or 512
 

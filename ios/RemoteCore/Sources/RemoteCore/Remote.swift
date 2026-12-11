@@ -36,6 +36,8 @@ public struct TVState: Equatable, Sendable {
     /// O que a caixa de texto já tem e o nome dela (ex.: "Pesquisar").
     public var textValue = ""
     public var textLabel: String?
+    /// A TV diz o que a caixa de texto tem (o Nuvio, os teclados do sistema). Sem isto (o YouTube) não se sabe.
+    public var textShared = false
 
     public init() {}
 }
@@ -63,6 +65,20 @@ public struct RemoteProtocol: Sendable {
     private var fieldCounter = 0
     /// O que a caixa de texto da TV tem, segundo nós (o que lá estava mais o que já escrevemos).
     private var typed = ""
+    /// Os últimos textos que mandámos: a TV confirma cada edição com atraso, e esses ecos não são novidade.
+    private var sent: [String] = []
+    /// O teclado da TV está aberto (para não reabrir a folha do telemóvel a cada eco de uma edição).
+    private var imeOpen = false
+    /// O texto que se quer na TV e ainda não foi todo (nil: nada por mandar).
+    private var wanted: String?
+    /// Quando foi a edição cuja confirmação se espera (0: não se espera nenhuma).
+    private var waitingSince = 0
+    /// Há texto por mandar: quem liga tem de chamar pump quando a espera pela confirmação acabar.
+    public var pending: Bool { wanted != nil }
+    /// Quanto se espera pela confirmação de uma edição antes de mandar a seguinte na mesma (ms).
+    public static let confirmMs = 400
+
+    public static func nowMs() -> Int { Int(DispatchTime.now().uptimeNanoseconds / 1_000_000) }
     private let model: String
     private let appVersion: String
 
@@ -71,8 +87,8 @@ public struct RemoteProtocol: Sendable {
         self.appVersion = appVersion
     }
 
-    /// Trata uma mensagem da TV; devolve o que há a responder.
-    public mutating func handle(_ frame: [UInt8]) throws -> [Data] {
+    /// Trata uma mensagem da TV; devolve o que há a responder (ou o texto que esperava pela confirmação).
+    public mutating func handle(_ frame: [UInt8], now: Int = RemoteProtocol.nowMs()) throws -> [Data] {
         let m = try ProtoMessage(frame)
         if m.has(1) {
             let configure = m.message(1)
@@ -99,20 +115,75 @@ public struct RemoteProtocol: Sendable {
             state.volume = Self.volume(v.int(7))
             state.muted = v.bool(8)
         } else if m.has(20) {
-            let app = m.message(20).message(1).string(12)
-            if Self.isPackageName(app) { state.currentApp = app }
+            let ime = m.message(20)
+            let app = ime.message(1)
+            if Self.isPackageName(app.string(12)) { state.currentApp = app.string(12) }
+            // Com o campo de texto: o teclado da TV abriu (o Nuvio, por exemplo, só manda esta). Os contadores
+            // daqui são os que a TV aceita nas edições: com outros, ignora o que se escreve.
+            if ime.has(2) {
+                imeCounter = app.int(1)
+                return textField(ime.message(2), now: now)
+            }
+            keyboardClosed()
         } else if m.has(21) {
             let edit = m.message(21)
-            imeCounter = edit.int(1)
-            fieldCounter = edit.int(2)
+            if edit.has(3) {
+                imeCounter = edit.int(1)
+                fieldCounter = edit.int(2)
+            } else {
+                // Sem edições: a TV fechou o teclado (os contadores que traz não servem para escrever).
+                keyboardClosed()
+            }
         } else if m.has(22) {
-            let field = m.message(22).message(2)
-            state.textValue = field.string(2)
-            typed = state.textValue
-            state.textLabel = field.string(6).isEmpty ? nil : field.string(6)
-            state.keyboardRequests += 1
+            // O campo abriu, ou a TV confirma uma edição (com um contador novo, que a edição seguinte tem de levar).
+            return textField(m.message(22).message(2), now: now)
         }
         return []
+    }
+
+    /// O teclado fechou ou mudou-se de app: o texto que se sabia era daquele campo. Esquece-se, para a folha do
+    /// telemóvel não abrir com o texto de outra app (e a primeira tecla não apagar o que lá não está).
+    private mutating func keyboardClosed() {
+        imeOpen = false
+        typed = ""
+        sent.removeAll()
+        wanted = nil
+        waitingSince = 0
+        state.textValue = ""
+        state.textLabel = nil
+        state.textShared = false
+    }
+
+    /// A folha do teclado abriu. Se a TV não diz o que a caixa tem (o YouTube), não se sabe se o que se escreveu da
+    /// outra vez ainda lá está: começa-se do zero, para nunca se mandar um Apagar a mais (com a caixa vazia, o YouTube
+    /// trata-o como Voltar e sai da pesquisa).
+    public mutating func startTyping() {
+        guard !imeOpen else { return }
+        typed = ""
+        sent.removeAll()
+        wanted = nil
+        waitingSince = 0
+        state.textValue = ""
+    }
+
+    private mutating func textField(_ field: ProtoMessage, now: Int) -> [Data] {
+        if field.has(1) { fieldCounter = field.int(1) }
+        let value = field.string(2)
+        // Um eco atrasado de algo que já mandámos não muda nada; o resto mudou na TV (o campo abriu, a app limpou-o…).
+        let echo = imeOpen && sent.contains { $0.unicodeScalars.elementsEqual(value.unicodeScalars) }
+        if !echo {
+            typed = value
+            sent.removeAll()
+        }
+        state.textValue = wanted ?? typed
+        let label = field.string(6)
+        state.textLabel = label.isEmpty ? (imeOpen ? state.textLabel : nil) : label
+        if !imeOpen { state.keyboardRequests += 1 }
+        state.textShared = true
+        imeOpen = true
+        // Confirmada: já se pode mandar o passo seguinte.
+        waitingSince = 0
+        return pumpFrames(now)
     }
 
     /// O que a TV diz ser a app aberta só conta se for um nome de pacote, de tamanho razoável (fica guardado).
@@ -149,15 +220,57 @@ public struct RemoteProtocol: Sendable {
 
     /// Põe [text] no campo de texto aberto na TV. A TV não substitui o campo: insere o que recebe no cursor.
     /// Por isso manda-se só a diferença para o que já lá está: Apagar por cada letra a menos, e o texto novo.
-    public mutating func text(_ text: String) -> Data {
-        let old = Array(typed.unicodeScalars), new = Array(text.unicodeScalars)
+    ///
+    /// Com o teclado da TV aberto, cada edição muda o contador do campo, e a TV deita fora uma edição que chegue com
+    /// o contador antigo. Por isso manda-se um passo de cada vez e espera-se pela confirmação (que traz o contador
+    /// novo); o que se escrever entretanto junta-se ao passo seguinte. Sem teclado aberto (a TV não confirma nada,
+    /// ex. o YouTube) vai tudo de uma vez.
+    public mutating func text(_ text: String, now: Int = RemoteProtocol.nowMs()) -> Data {
+        wanted = text
+        state.textValue = text
+        return pump(now: now)
+    }
+
+    /// Manda o que falta do texto, se já não se está à espera de uma confirmação (ou se ela já tardou demais).
+    public mutating func pump(now: Int = RemoteProtocol.nowMs()) -> Data {
+        pumpFrames(now).reduce(Data(), +)
+    }
+
+    private mutating func pumpFrames(_ now: Int) -> [Data] {
+        guard let target = wanted else { return [] }
+        if waitingSince != 0, now - waitingSince < Self.confirmMs { return [] }
+        waitingSince = 0
+        var out: [Data] = []
+        while true {
+            guard let edit = nextEdit(target) else {
+                wanted = nil
+                return out
+            }
+            out.append(edit)
+            if imeOpen {
+                waitingSince = now
+                return out
+            }
+        }
+    }
+
+    /// Um passo para ir de typed a [target]: Apagar a última letra que sobra, ou inserir o que falta.
+    private mutating func nextEdit(_ target: String) -> Data? {
+        let old = Array(typed.unicodeScalars), new = Array(target.unicodeScalars)
+        if old == new { return nil }
         var same = 0
         while same < old.count, same < new.count, old[same] == new[same] { same += 1 }
-        typed = text
-        var frames = Data()
-        for _ in same..<old.count { frames += key(.delete) }
-        if same < new.count { frames += insert(String(String.UnicodeScalarView(new[same...]))) }
-        return frames
+        let edit: Data
+        if same < old.count {
+            typed = String(String.UnicodeScalarView(old.dropLast()))
+            edit = key(.delete)
+        } else {
+            edit = insert(String(String.UnicodeScalarView(new[same...])))
+            typed = target
+        }
+        sent.append(typed)
+        if sent.count > 64 { sent.removeFirst() }
+        return edit
     }
 
     private func insert(_ text: String) -> Data {

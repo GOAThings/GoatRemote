@@ -13,9 +13,32 @@ struct KnownApp: Identifiable, Hashable {
     var link: String { "market://launch?id=\(package)" }
 }
 
+/// As apps de YouTube da TV: pesquisam-se por link (https://www.youtube.com/results?search_query=…).
+enum YouTubeSearch {
+    private static let apps: Set<String> = [
+        "com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.amazon.firetv.youtube",
+        "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv", "com.teamsmart.videomanager.tv",
+    ]
+
+    static func handles(_ package: String?) -> Bool {
+        guard let package else { return false }
+        return apps.contains(package) || package.contains("tizentube")
+    }
+
+    static func link(_ query: String) -> String {
+        var url = URLComponents(string: "https://www.youtube.com/results")!
+        url.queryItems = [URLQueryItem(name: "search_query", value: query.trimmingCharacters(in: .whitespaces))]
+        return url.string ?? "https://www.youtube.com"
+    }
+}
+
 enum AppCatalog {
     static let apps: [KnownApp] = [
         KnownApp(package: "com.google.android.youtube.tv", name: "YouTube", symbol: "play.rectangle.fill", color: 0xFF0033),
+        KnownApp(package: "io.gh.reisxd.tizentube.cobalt", name: "TizenTube", symbol: "play.rectangle.fill", color: 0xFF0033),
+        KnownApp(package: "com.liskovsoft.smarttubetv.beta", name: "SmartTube", symbol: "play.rectangle.fill", color: 0xFF0033),
+        KnownApp(package: "com.teamsmart.videomanager.tv", name: "SmartTube", symbol: "play.rectangle.fill", color: 0xFF0033),
+        KnownApp(package: "com.nuvio.tv", name: "Nuvio", symbol: "play.circle.fill", color: 0x7C3AED),
         KnownApp(package: "com.netflix.ninja", name: "Netflix", symbol: "n.square.fill", color: 0xE50914),
         KnownApp(package: "com.amazon.amazonvideo.livingroom", name: "Prime Video", symbol: "play.tv.fill", color: 0x00A8E1),
         KnownApp(package: "com.disney.disneyplus", name: "Disney+", symbol: "sparkles.tv.fill", color: 0x113CCF),

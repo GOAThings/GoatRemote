@@ -877,6 +877,22 @@ final class RemoteModel {
         }
     }
 
+    /// A folha do teclado abriu.
+    func startTyping() {
+        link?.startTyping()
+    }
+
+    /// Pesquisar no YouTube pelo iPhone: a app não diz o que a caixa tem (o que se escreve junta-se ao que lá
+    /// estava) e o OK carrega na tecla do ecrã que tiver o foco. O Enviar abre a pesquisa por link, que fica só com o
+    /// texto do iPhone. (Numa TV com outra app de links, ex. o Downloader, a TV pergunta qual usar.)
+    var searchesYouTube: Bool {
+        current?.kind == .android && !state.textShared && YouTubeSearch.handles(state.currentApp)
+    }
+
+    func searchYouTube(_ text: String) {
+        open(YouTubeSearch.link(text))
+    }
+
     func type(_ text: String) {
         guard let link, status == .connected else { return }
         link.text(text)

@@ -11,6 +11,8 @@ protocol TVControl: AnyObject {
     func connect() async throws
     func key(_ key: Key, _ direction: KeyDirection)
     func text(_ text: String)
+    /// A folha do teclado abriu no iPhone.
+    func startTyping()
     /// Abre uma app: o pacote (Android) ou o bundle id (Apple TV).
     func openApp(_ id: String)
     func close()
@@ -18,6 +20,7 @@ protocol TVControl: AnyObject {
 
 extension TVControl {
     func key(_ key: Key) { self.key(key, .short) }
+    func startTyping() {}
 }
 
 extension RemoteLink: TVControl {}
@@ -392,6 +395,7 @@ final class AppleTVLink: TVControl, @unchecked Sendable {
         lock.unlock()
         update {
             $0.textValue = ti.text
+            $0.textShared = true
             $0.keyboardRequests += 1
         }
     }

@@ -25,13 +25,31 @@ final class RemoteLink: @unchecked Sendable {
     private var watchdog: Task<Void, Never>?
     /// A última vez que a TV disse alguma coisa (manda um ping a cada 5 s).
     private var heardAt = Date()
+    /// A última vez que uma tecla (ou texto) chegou a sair. Enquanto se lhe mandam teclas, a TV não manda pings.
+    private var sentAt = Date.distantPast
     /// Depois de close() esta ligação não faz mais nada, mesmo que ainda estivesse a abrir.
     private var closed = false
+    /// O que há a mandar, pela ordem em que se carregou. Uma Task por tecla podia trocar a ordem (duas letras
+    /// escritas depressa chegavam à TV ao contrário).
+    private let outbox: AsyncStream<Data>.Continuation
+    private var sender: Task<Void, Never>?
+    /// A tarefa que manda o resto do texto quando a TV não confirma a tempo.
+    private var pumping: Task<Void, Never>?
+    private var isPumping = false
 
     init(tv: SavedTV) {
         self.tv = tv
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
         proto = RemoteProtocol(model: "iPhone", appVersion: version)
+        var continuation: AsyncStream<Data>.Continuation?
+        let stream = AsyncStream<Data> { continuation = $0 }
+        outbox = continuation!
+        sender = Task { [weak self] in
+            for await data in stream {
+                guard let self else { return }
+                await self.write(data)
+            }
+        }
     }
 
     var state: TVState {
@@ -90,14 +108,15 @@ final class RemoteLink: @unchecked Sendable {
             throw Failure.notPaired
         }
         if pinned == nil, let seen { TVStore.pinCertificate(tv.id, seen) }
-        // A TV manda um ping a cada 5 s: sem nada em 15 s, a ligação caiu (o Wi-Fi foi-se sem a fechar). Fecha-se, e a
-        // leitura acaba e avisa (onClose), como no Android (o tempo limite de 15 s da leitura).
+        // A TV manda um ping a cada 5 s, mas só quando não lhe estão a chegar teclas (com uma seta mantida fica calada).
+        // Sem nada da TV em 15 s, e sem nada mandado nesse tempo, a ligação caiu (o Wi-Fi foi-se sem a fechar).
+        // Fecha-se, e a leitura acaba e avisa (onClose), como no Android.
         watchdog = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 guard let self, !Task.isCancelled, !self.isClosed else { return }
                 if self.silentFor > 15 {
-                    DebugLog.add("Android TV: nothing from the TV for 15 s, reconnecting")
+                    DebugLog.add("Android TV: nothing to or from the TV for 15 s, reconnecting")
                     connection.close()
                     return
                 }
@@ -126,7 +145,7 @@ final class RemoteLink: @unchecked Sendable {
     private var silentFor: TimeInterval {
         lock.lock()
         defer { lock.unlock() }
-        return Date().timeIntervalSince(heardAt)
+        return Date().timeIntervalSince(max(heardAt, sentAt))
     }
 
     private var isClosed: Bool {
@@ -163,7 +182,8 @@ final class RemoteLink: @unchecked Sendable {
         }
         let after = proto.state
         lock.unlock()
-        for reply in replies { try await connection?.send(reply) }
+        // Pela mesma fila que o resto: o texto que esperava pela confirmação não passa à frente do que já ia.
+        for reply in replies { sendNow(reply) }
         if after != before, !isClosed, let onState { await onState(after) }
     }
 
@@ -177,27 +197,61 @@ final class RemoteLink: @unchecked Sendable {
     /// Manda; se não der, a ligação morreu (o Wi-Fi caiu, a TV foi-se): fecha-se já, e a leitura acaba e avisa
     /// (onClose), em vez de esperar até 15 s pelo fim do ping.
     private func sendNow(_ data: Data) {
-        Task { [weak self] in
-            guard let self, let connection = self.connection else { return }
-            do {
-                try await connection.send(data)
-            } catch {
-                guard !self.isClosed else { return }
-                DebugLog.add("Android TV: couldn't send (\(error)), reconnecting")
-                connection.close()
-            }
+        outbox.yield(data)
+    }
+
+    private func write(_ data: Data) async {
+        guard let connection else { return }
+        do {
+            try await connection.send(data)
+            lock.lock()
+            sentAt = Date()
+            lock.unlock()
+        } catch {
+            guard !isClosed else { return }
+            DebugLog.add("Android TV: couldn't send (\(error)), reconnecting")
+            connection.close()
         }
     }
 
     func key(_ key: Key, _ direction: KeyDirection = .short) { send { $0.key(key, direction) } }
+
+    func startTyping() {
+        lock.lock()
+        proto.startTyping()
+        let state = proto.state
+        lock.unlock()
+        if let onState { Task { await onState(state) } }
+    }
 
     func text(_ text: String) {
         // Os Apagar e o texto vão juntos, para chegarem por ordem.
         lock.lock()
         let data = proto.text(text)
         lock.unlock()
-        guard !data.isEmpty else { return }
-        sendNow(data)
+        if !data.isEmpty { sendNow(data) }
+        keepPumping()
+    }
+
+    /// Se ainda falta texto (à espera da confirmação da TV), volta a tentar quando a espera acabar.
+    private func keepPumping() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard proto.pending, !isPumping, !closed else { return }
+        isPumping = true
+        pumping = Task { [weak self] in
+            while true {
+                try? await Task.sleep(nanoseconds: UInt64(RemoteProtocol.confirmMs) * 1_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.lock.lock()
+                let data = self.proto.pump()
+                let more = self.proto.pending
+                if !more { self.isPumping = false }
+                self.lock.unlock()
+                if !data.isEmpty { self.sendNow(data) }
+                if !more { return }
+            }
+        }
     }
 
     func openApp(_ link: String) { send { $0.appLink(link) } }
@@ -210,6 +264,9 @@ final class RemoteLink: @unchecked Sendable {
         lock.unlock()
         loop?.cancel()
         watchdog?.cancel()
+        pumping?.cancel()
+        sender?.cancel()
+        outbox.finish()
         connection?.close()
     }
 

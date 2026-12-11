@@ -62,10 +62,14 @@ class CoreTest {
         r.handle(ProtoWriter().message(40) { bool(1, true) }.toByteArray())
         r.handle(ProtoWriter().message(50) { varint(6, 100); varint(7, 35); bool(8, false) }.toByteArray())
         r.handle(ProtoWriter().message(20) { message(1) { string(12, "com.netflix.ninja") } }.toByteArray())
-        r.handle(ProtoWriter().message(21) { varint(1, 7); varint(2, 3) }.toByteArray())
+        // Uma 21 sem edições é a TV a fechar o teclado: os contadores dela não contam.
+        r.handle(ProtoWriter().message(21) { varint(1, 1); varint(2, 1) }.toByteArray())
         assertEquals(true, r.state.isOn)
         assertEquals(35, r.state.volume)
         assertEquals("com.netflix.ninja", r.state.currentApp)
+        // O teclado abre com os contadores que as edições têm de levar.
+        r.handle(ProtoWriter().message(20) { message(1) { varint(1, 7); string(12, "com.netflix.ninja") }; message(2) { varint(1, 3) } }.toByteArray())
+        assertEquals(1, r.state.keyboardRequests)
         r.handle(ProtoWriter().message(22) { message(2) { string(2, "abc"); string(6, "Search") } }.toByteArray())
         assertEquals(1, r.state.keyboardRequests)
         assertEquals("abc", r.state.textValue)
@@ -80,18 +84,87 @@ class CoreTest {
         assertEquals(23, key.int(1))
         assertEquals(3, key.int(2))
         // O campo já tem "abc": escrever "abcolá" só insere "olá".
-        val typed = r.text("abcolá")
+        val typed = r.text("abcolá", 1_000)
         assertEquals(1, typed.size)
         val text = ProtoMessage.parse(typed[0]).message(21)
         assertEquals(7, text.int(1))
         assertEquals(3, text.int(2))
         assertEquals("olá", text.message(3).message(2).string(3))
         assertEquals(2, text.message(3).message(2).int(1))
-        // Apagar "olá" e escrever "d": três Apagar e depois "d".
-        val edit = r.text("abcd")
+        // Apagar "olá" e escrever "d": três Apagar e depois "d", cada um depois da confirmação do anterior.
+        assertEquals(0, r.text("abcd", 1_100).size)
+        fun echo(counter: Int, value: String, now: Long) =
+            r.handle(ProtoWriter().message(22) { message(2) { varint(1, counter); string(2, value) } }.toByteArray(), now)
+        val edit = echo(5, "abcolá", 1_150) + echo(7, "abcol", 1_200) + echo(9, "abco", 1_250) + echo(11, "abc", 1_300)
         assertEquals(listOf(67, 67, 67), edit.dropLast(1).map { ProtoMessage.parse(it).message(10).int(1) })
-        assertEquals("d", ProtoMessage.parse(edit.last()).message(21).message(3).message(2).string(3))
-        assertEquals(0, r.text("abcd").size)
+        val d = ProtoMessage.parse(edit.last()).message(21)
+        assertEquals("d", d.message(3).message(2).string(3))
+        assertEquals(11, d.int(2))
+        assertEquals(0, echo(13, "abcd", 1_350).size)
+        assertEquals(0, r.text("abcd", 1_400).size)
+        assertEquals(false, r.pending)
+    }
+
+    @Test
+    fun oneEditAtATime() {
+        val r = RemoteProtocol("Pixel", "1.0")
+        fun echo(counter: Int, value: String, now: Long) =
+            r.handle(ProtoWriter().message(22) { message(2) { varint(1, counter); string(2, value) } }.toByteArray(), now)
+        fun inserted(frame: ByteArray) = ProtoMessage.parse(frame).message(21).let { it.message(3).message(2).string(3) to it.int(2) }
+        echo(10, "", 0)
+        assertEquals(listOf("a" to 10), r.text("a", 1_000).map(::inserted))
+        // Escrito antes da confirmação: espera, e junta-se num só passo com o contador novo.
+        assertEquals(0, r.text("ab", 1_010).size)
+        assertEquals(0, r.text("abc", 1_020).size)
+        assertEquals(listOf("bc" to 12), echo(12, "a", 1_030).map(::inserted))
+        assertEquals("abc", r.state.textValue)
+        // A TV mudou o campo sozinha (a app limpou-o): passa a valer o que ela diz.
+        echo(14, "abc", 1_040)
+        echo(16, "", 1_050)
+        assertEquals("", r.state.textValue)
+        assertEquals(listOf("x" to 16), r.text("x", 1_060).map(::inserted))
+        // Sem confirmação, o passo seguinte vai na mesma quando a espera acaba.
+        assertEquals(0, r.text("xy", 1_070).size)
+        assertEquals(0, r.pump(1_300).size)
+        assertEquals(listOf("y" to 16), r.pump(1_460).map(::inserted))
+        assertEquals(1, r.state.keyboardRequests)
+        // Outra app: o texto daquele campo deixa de valer.
+        r.handle(ProtoWriter().message(20) { message(1) { string(12, "com.google.android.youtube.tv") } }.toByteArray(), 2_000)
+        assertEquals("", r.state.textValue)
+        assertEquals(listOf("z"), r.text("z", 2_100).map { inserted(it).first })
+    }
+
+    @Test
+    fun noConfirmationsAllAtOnce() {
+        // Sem teclado aberto na TV (ex. o YouTube) não há confirmações: vai tudo de uma vez.
+        val r = RemoteProtocol("Pixel", "1.0")
+        assertEquals(1, r.text("abc", 1_000).size)
+        assertEquals(1, r.text("abcd", 1_001).size)
+        assertEquals(2, r.text("ab", 1_002).size)
+        assertEquals(false, r.pending)
+        assertEquals(false, r.state.textShared)
+        // A folha abriu outra vez: o que se escreveu antes pode já não estar na TV, não se apaga o que não se sabe.
+        r.startTyping()
+        assertEquals("", r.state.textValue)
+        assertEquals(1, r.text("x", 1_003).size)
+        assertEquals(1, r.text("", 1_004).size)
+        assertEquals(0, r.text("", 1_005).size)
+    }
+
+    @Test
+    fun startTypingKeepsASharedField() {
+        val r = RemoteProtocol("Pixel", "1.0")
+        r.handle(ProtoWriter().message(22) { message(2) { varint(1, 4); string(2, "abc") } }.toByteArray(), 0)
+        assertEquals(true, r.state.textShared)
+        r.startTyping()
+        assertEquals("abc", r.state.textValue)
+    }
+
+    @Test
+    fun youTubeSearchLink() {
+        assertEquals("https://www.youtube.com/results?search_query=lion+king", cc.slokker.goatremote.data.YouTubeSearch.link(" lion king "))
+        assertEquals(true, cc.slokker.goatremote.data.YouTubeSearch.handles("io.gh.reisxd.tizentube.cobalt"))
+        assertEquals(false, cc.slokker.goatremote.data.YouTubeSearch.handles("com.nuvio.tv"))
     }
 
     @Test

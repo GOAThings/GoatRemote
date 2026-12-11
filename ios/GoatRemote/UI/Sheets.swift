@@ -12,10 +12,12 @@ struct KeyboardSheet: View {
     /// O que a TV já tem na caixa: põe-se no campo mas não se manda de volta.
     @State private var seeded: String?
     @FocusState private var focused: Bool
+    /// No YouTube o Enviar abre a pesquisa com o texto daqui (ver searchesYouTube).
+    @State private var youtube = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(model.state.textLabel ?? Strings.typeOnTheTv).font(.headline)
+            Text(youtube ? "YouTube" : model.state.textLabel ?? Strings.typeOnTheTv).font(.headline)
             TextField(Strings.searchPassword, text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -41,14 +43,22 @@ struct KeyboardSheet: View {
         }
         .padding(20)
         .onAppear {
-            seeded = model.state.textValue
-            text = model.state.textValue
+            youtube = model.searchesYouTube
+            // O cursor no fim do que já está na TV. Se a TV não diz o que lá está, começa vazio.
+            let known = model.state.textShared ? model.state.textValue : ""
+            model.startTyping()
+            seeded = known
+            text = known
             focused = true
         }
     }
 
     private func send() {
-        model.press(.enter)
+        if youtube, !text.trimmingCharacters(in: .whitespaces).isEmpty {
+            model.searchYouTube(text)
+        } else {
+            model.press(.enter)
+        }
         dismiss()
     }
 }

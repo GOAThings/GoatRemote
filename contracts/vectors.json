@@ -28,11 +28,14 @@
     "keyCenter": "520408171003",
     "keyHomeStartLong": "520408031001",
     "keyHomeEndLong": "520408031002",
+    "_aboutIme": "IME frames captured from a SHIELD (Nuvio search): 20 opens the keyboard with the counters edits must carry; each edit is confirmed by a 22 with a new field counter; an empty 21 means the keyboard closed.",
+    "imeKeyInject_nuvio": "a201360a2708d7021001188680801038004000620c636f6d2e6e7576696f2e747668ffffffffffffffffff01120b08b7011200180020002801",
     "imeShow_abc_Search": "b2010f120d12036162633206536561726368",
-    "imeBatchEdit_7_3": "aa010408071003",
-    "text_abcola": "aa0114080710031a0e0801120a080210021a046f6cc3a1",
+    "text_abcola": "aa011608d70210b7011a0e0801120a080210021a046f6cc3a1",
+    "imeEcho_200_abcola": "b20114121208c80112076162636f6cc3a1180620062801",
     "text_abcd_delete": "520408431003",
-    "text_abcd_insert": "aa0111080710031a0b08011207080010001a0164",
+    "text_abcd_insert": "aa011308d70210c8011a0b08011207080010001a0164",
+    "imeHidden": "aa010408001000",
     "appLink_netflix": "d205260a246d61726b65743a2f2f6c61756e63683f69643d636f6d2e6e6574666c69782e6e696e6a61"
   },
   "srp": {

@@ -346,7 +346,7 @@ class AppleTvLink(
     private fun textStarted(tiD: ByteArray) {
         val ti = Rti.state(tiD) ?: return
         textSession = ti.session
-        _state.update { it.copy(textValue = ti.text, keyboardRequests = it.keyboardRequests + 1) }
+        _state.update { it.copy(textValue = ti.text, keyboardRequests = it.keyboardRequests + 1, textShared = true) }
     }
 
     // ---- Comandos ----
