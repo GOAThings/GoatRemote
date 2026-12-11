@@ -2,7 +2,7 @@ import Foundation
 import Network
 import RemoteCore
 
-/// Uma TV que se anuncia na rede: Android TV (_androidtvremote2._tcp). No iPhone, a Apple TV usa o comando da Apple.
+/// Uma TV que se anuncia na rede: Android TV (_androidtvremote2._tcp) ou Apple TV (_companion-link._tcp).
 struct FoundTV: Identifiable, Hashable {
     var name: String
     var endpoint: NWEndpoint
@@ -23,6 +23,7 @@ final class TVFinder: ObservableObject {
     @Published private(set) var blocked = false
     private var browsers: [NWBrowser] = []
     private var android: [FoundTV] = []
+    private var apple: [FoundTV] = []
 
     func start() {
         guard browsers.isEmpty else { return }
@@ -37,7 +38,24 @@ final class TVFinder: ObservableObject {
             DebugLog.add("Found Android TVs: \(tvs.map(\.name))")
             Task { @MainActor in self?.android = tvs; self?.merge() }
         }
-        for browser in [androidBrowser] {
+        // O _companion-link também é anunciado por iPhones, iPads, Macs e HomePods: só as Apple TV (rpMd).
+        let appleBrowser = NWBrowser(for: .bonjourWithTXTRecord(type: Self.appleService, domain: nil), using: params)
+        appleBrowser.browseResultsChangedHandler = { [weak self] results, _ in
+            let tvs = results.compactMap { result -> FoundTV? in
+                guard case .service(let name, _, _, _) = result.endpoint,
+                      case .bonjour(let txt) = result.metadata,
+                      let model = txt.dictionary["rpMd"], model.hasPrefix("AppleTV") else { return nil }
+                return FoundTV(name: name, endpoint: result.endpoint, kind: .apple, model: model)
+            }
+            // Os outros aparelhos Apple só pelo modelo, para ver se a Apple TV aparece com outro rpMd.
+            let others = results.compactMap { result -> String? in
+                let model = result.metadata.txtDictionary?["rpMd"] ?? "?"
+                return model.hasPrefix("AppleTV") ? nil : model
+            }
+            DebugLog.add("Found Apple TVs: \(tvs.map { "\($0.name) (\($0.model ?? "?"))" })" + (others.isEmpty ? "" : ", ignored \(others)"))
+            Task { @MainActor in self?.apple = tvs; self?.merge() }
+        }
+        for browser in [androidBrowser, appleBrowser] {
             // Sem a autorização da rede local, o browser fica em "waiting" e nunca encontra nada.
             let what = "\(browser.descriptor)"
             browser.stateUpdateHandler = { [weak self] state in
@@ -55,11 +73,11 @@ final class TVFinder: ObservableObject {
             }
             browser.start(queue: .main)
         }
-        browsers = [androidBrowser]
+        browsers = [androidBrowser, appleBrowser]
     }
 
     private func merge() {
-        found = android.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        found = (android + apple).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     private var restarting = false
@@ -83,6 +101,8 @@ final class TVFinder: ObservableObject {
         browsers.forEach { $0.cancel() }
         browsers = []
     }
+
+    static let appleService = "_companion-link._tcp"
 
     /// O IP de uma TV anunciada (liga-se ao serviço e vê para onde foi; IPv4 de preferência).
     nonisolated static func resolve(_ endpoint: NWEndpoint) async -> String? {
@@ -122,5 +142,12 @@ final class TVFinder: ObservableObject {
             DispatchQueue.global().asyncAfter(deadline: .now() + 6) { connection.cancel() }
         }
         return hostPort
+    }
+}
+
+private extension NWBrowser.Result.Metadata {
+    var txtDictionary: [String: String]? {
+        if case .bonjour(let txt) = self { return txt.dictionary }
+        return nil
     }
 }

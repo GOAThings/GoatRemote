@@ -84,8 +84,6 @@ final class RemoteModel {
 
     /// O emparelhamento em curso (a folha mostra-o).
     var pairing: PairingModel?
-    /// Havia Apple TVs guardadas e saíram (no iPhone usa-se o comando da Apple): explica-se uma vez.
-    var appleTVsRemoved = false
     /// A TV abriu uma caixa de texto: mostra-se o teclado.
     var showKeyboard = false
     /// Pede ao comando que feche as folhas abertas (as TVs, as apps, …): o emparelhamento abre por cima de tudo, e
@@ -140,7 +138,6 @@ final class RemoteModel {
             UserDefaults.standard.removePersistentDomain(forName: id)
         }
         #endif
-        appleTVsRemoved = TVStore.dropAppleTVs()
         tvs = TVStore.all
         current = TVStore.current
         session = TVSession(tvID: current?.id, status: .noTV, recents: Self.loadRecents(current?.id), hasChannels: Self.hasGoatTV(current?.id))
@@ -179,6 +176,7 @@ final class RemoteModel {
             guard let self, let link, self.link === link else { return }
             self.update(state)
         }
+        (link as? AppleTVLink)?.onApps = { [weak self] apps in self?.appleApps(apps, for: tv) }
         link.onClose = { [weak self, weak link] in
             guard let self, let link, self.link === link else { return }
             self.link = nil
@@ -358,10 +356,24 @@ final class RemoteModel {
 
     static func isNotPaired(_ error: Error) -> Bool {
         if case RemoteLink.Failure.notPaired = error { return true }
+        if case AppleTVLink.Failure.notPaired = error { return true }
         return false
     }
 
     // MARK: Apps da TV (GoatLauncher; na Apple TV, a própria TV)
+
+    /// A lista que a Apple TV dá (sem ícones): os ícones vêm da App Store, pelo bundle id.
+    private func appleApps(_ apps: [String: String], for tv: SavedTV) {
+        guard current?.id == tv.id else { return }
+        installedApps = apps.map { TVApp(package: $0.key, label: $0.value.replacingOccurrences(of: "\u{00A0}", with: " "), banner: false, color: nil) }
+            .sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
+        for app in installedApps where appleArtwork[app.package] == nil && !app.package.hasPrefix("com.apple.") {
+            Task {
+                guard let artURL = await AppStoreArtwork.lookup(app.package) else { return }
+                appleArtwork[app.package] = artURL
+            }
+        }
+    }
 
     /// Abre uma app da lista (Android: pelo pacote; Apple TV: pelo bundle id).
     func launch(_ app: TVApp, haptic: Bool = true) {
@@ -711,6 +723,7 @@ final class RemoteModel {
     }
 
     func forget(_ tv: SavedTV) {
+        if tv.kind == .apple { CompanionCredentials.delete(tv.id) }
         TVStore.remove(tv.id)
         for key in StoreKeys.perTVKeys(tv.id) { UserDefaults.standard.removeObject(forKey: key) }
         tvs = TVStore.all

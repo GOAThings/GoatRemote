@@ -5,7 +5,7 @@
   "All apps": "すべてのアプリ",
   "All the TV's apps here": "テレビのすべてのアプリをここに",
   "Allow GoatRemote to install apps, then tap again": "GoatRemoteにアプリのインストールを許可してから、もう一度タップしてください",
-  "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…). The TV and the iPhone must be on the same Wi-Fi.": "Android TV、Google TV（SHIELD、Sony、Philips、TCL、Chromecast…）。テレビとiPhoneは同じWi-Fiにつながっている必要があります。",
+  "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the iPhone must be on the same Wi-Fi.": "Android TV、Google TV（SHIELD、Sony、Philips、TCL、Chromecast…）、Apple TV。テレビとiPhoneは同じWi-Fiにつながっている必要があります。",
   "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the phone must be on the same Wi-Fi.": "Android TV、Google TV（SHIELD、Sony、Philips、TCL、Chromecast…）、Apple TV。テレビとスマートフォンは同じWi-Fiにつながっている必要があります。",
   "Android TVs don't share their app list with the remote. Apps show up here as you open them on the TV, or all of them, with their banners, if the TV has GoatLauncher.": "Android TVはアプリ一覧をリモコンに共有しません。テレビでアプリを開くと、ここに順に表示されます。テレビにGoatLauncherがあれば、すべてのアプリがバナー付きで表示されます。",
   "Apps": "アプリ",
@@ -181,7 +181,5 @@
   "{0} min": "{0}分",
   "{0} min left": "あと{0}分",
   "{0} minutes": "{0}分",
-  "{0} seconds": "{0}秒",
-  "Apple TV moved to Apple's remote": "Apple TVはAppleのリモコンで",
-  "On iPhone, control the Apple TV with the Apple TV Remote in Control Center. GoatRemote now controls Android and Google TVs.": "iPhoneでは、コントロールセンターのApple TV RemoteでApple TVを操作してください。GoatRemoteはAndroid TVとGoogle TVを操作します。"
+  "{0} seconds": "{0}秒"
 }
