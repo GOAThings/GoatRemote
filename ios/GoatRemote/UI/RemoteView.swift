@@ -286,7 +286,8 @@ struct VolumeHUD: View {
                     }
             }
             .frame(width: 120, height: 5)
-            Text("\(Int((level * 100).rounded()))").font(.footnote.monospacedDigit()).frame(width: 28, alignment: .trailing)
+            // O número da TV (o mesmo que ela mostra), não uma percentagem.
+            Text("\(model.state.volume ?? 0)").font(.footnote.monospacedDigit()).frame(width: 28, alignment: .trailing)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)

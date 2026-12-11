@@ -465,7 +465,8 @@ private fun VolumeHud(vm: RemoteViewModel) {
                 .background(if (muted) androidx.compose.ui.graphics.SolidColor(Theme.dim) else Theme.gradient))
         }
         Spacer(Modifier.width(10.dp))
-        Text("${(level * 100).roundToInt()}", color = Color.White, fontSize = 13.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.End)
+        // O número da TV (o mesmo que ela mostra), não uma percentagem.
+        Text("${vm.state.volume ?: 0}", color = Color.White, fontSize = 13.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.End)
     }
 }
 

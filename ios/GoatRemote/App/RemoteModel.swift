@@ -143,6 +143,7 @@ final class RemoteModel {
         session = TVSession(tvID: current?.id, status: .noTV, recents: Self.loadRecents(current?.id), hasChannels: Self.hasGoatTV(current?.id))
         watchNow()
         Self.forgetOldAccount()
+        watchNetwork()
     }
 
     /// A conta GOAT saiu da app (a 0.3.0 tinha-a): apaga a sessão que lá ficou guardada.
@@ -158,7 +159,7 @@ final class RemoteModel {
 
     /// Liga à TV escolhida. Uma falha que não seja "não emparelhado" tenta mais uma vez daí a 1,5 s: a SHIELD, por
     /// exemplo, recusa a primeira ligação logo a seguir a emparelhar.
-    func connect(retry: Bool = true) {
+    func connect(retry: Bool = true, wake: Bool = false, quiet: Bool = false) {
         guard let tv = current else {
             status = .noTV
             return
@@ -166,8 +167,9 @@ final class RemoteModel {
         if link != nil, status == .connected || status == .connecting { return }
         session.autoReconnect?.cancel()
         link?.close()
-        DebugLog.add("Connecting to \(tv.name) (\(tv.kind), \(tv.host)\(tv.port.map { ":\($0)" } ?? ""))")
-        status = .connecting
+        DebugLog.add("Connecting to \(tv.name) (\(tv.kind), \(tv.host)\(tv.port.map { ":\($0)" } ?? ""))\(quiet ? " quietly" : "")")
+        // Em silêncio (já se mostra que não chega à TV): o aviso fica até ligar mesmo.
+        if !quiet { status = .connecting }
         let link = Self.makeLink(tv)
         // Só a ligação atual conta: uma antiga que ainda fale não mexe no estado da TV escolhida agora.
         link.onState = { [weak self, weak link] state in
@@ -197,6 +199,7 @@ final class RemoteModel {
                 return
             }
             self.status = .unreachable(Strings.theTvClosedTheConnection)
+            self.keepTrying(tv)
         }
         self.link = link
         Task {
@@ -229,12 +232,15 @@ final class RemoteModel {
             } catch {
                 DebugLog.add("Connect failed\(retry ? " (will retry)" : ""): \(error)")
                 guard self.link === link else { return }
-                self.wakeIfAsleep(tv)
+                // Só quando foi a pessoa a ligar (abrir a app): uma tentativa automática não acorda a TV que se desligou.
+                if wake { self.wakeIfAsleep(tv) }
                 self.link = nil
                 link.close()
                 switch ConnectPolicy.next(.failed, notPairedRetries: session.notPairedRetries, retry: retry, kind: tv.kind, sinceAutoReconnectMs: 0) {
                 case .retry(let delay, let again): self.retryLater(tv, delayMs: delay, retry: again)
-                case .give: self.status = .unreachable(Self.describe(error))
+                case .give:
+                    self.status = .unreachable(Self.describe(error))
+                    self.keepTrying(tv)
                 }
             }
         }
@@ -245,8 +251,51 @@ final class RemoteModel {
         session.autoReconnect = Task {
             try? await Task.sleep(nanoseconds: UInt64(delayMs) * 1_000_000)
             guard !Task.isCancelled, self.link == nil, self.current?.id == tv.id else { return }
-            self.connect(retry: retry)
+            var quiet = false
+            if case .unreachable = self.status { quiet = true }
+            self.connect(retry: retry, quiet: quiet)
         }
+    }
+
+    /// Sem chegar à TV: com a app aberta, tenta outra vez em silêncio a cada 10 s (o aviso fica até ligar).
+    private func keepTrying(_ tv: SavedTV) {
+        retryLater(tv, delayMs: ConnectPolicy.keepTryingMs, retry: false)
+    }
+
+    /// A app ficou à frente: liga (e, se a TV não responder, acorda-a pela rede).
+    func appStarted() {
+        inFront = true
+        connect(wake: true)
+    }
+
+    /// A app foi para segundo plano: larga a TV até voltar (o iOS não deixa a ligação aberta).
+    func appStopped() {
+        inFront = false
+        disconnect()
+    }
+
+    @ObservationIgnored private var inFront = false
+    @ObservationIgnored private var pathMonitor: NWPathMonitor?
+    @ObservationIgnored private var networkUp = true
+
+    /// O Wi-Fi voltou (ou mudou): sem ligação, liga já, sem esperar pela próxima tentativa.
+    private func watchNetwork() {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            let up = path.status == .satisfied
+            Task { @MainActor in
+                guard let self else { return }
+                let back = up && !self.networkUp
+                self.networkUp = up
+                guard back, self.inFront, self.current != nil, self.link == nil, self.status != .notPaired else { return }
+                DebugLog.add("Network available: reconnecting")
+                var quiet = false
+                if case .unreachable = self.status { quiet = true }
+                self.connect(quiet: quiet)
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "goatremote.path"))
+        pathMonitor = monitor
     }
 
     func disconnect() {
@@ -850,8 +899,10 @@ final class RemoteModel {
         if haptics { heavyHaptics.impactOccurred() }
     }
 
+    /// Uma tecla sem ligação: liga já (sem esperar pela próxima tentativa), se não houver uma a meio.
     private func reconnectIfNeeded() {
-        if case .unreachable = status { connect() }
+        guard link == nil, current != nil, status != .notPaired else { return }
+        connect()
     }
 }
 

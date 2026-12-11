@@ -1,5 +1,5 @@
 {
-  "_about": "ConnectPolicy.next: not-paired retries 3x at 2/4/6 s (the SHIELD refuses for a few seconds after a channel change); any other failure retries once after 1.5 s (D1: both platforms since parity); a closed link reconnects by itself after 1.5 s, Android TVs only, at most once per 10 s. Written from the behaviour before the move (VM/RM at origin/parity 3183ca9). Android data/Policies.kt and RemoteCore Policies.swift must both pass every row.",
+  "_about": "ConnectPolicy.next: not-paired retries 3x at 2/4/6 s (the SHIELD refuses for a few seconds after a channel change); any other failure retries once after 1.5 s (D1: both platforms since parity); a closed link always reconnects by itself on Android TVs: after 1.5 s, or 5 s if it already closed less than 10 s ago (2026-12-11: it used to give up). The app also keeps trying quietly every 10 s while it can't reach the TV (KEEP_TRYING_MS, not a row here). Written from the behaviour before the move (VM/RM at origin/parity 3183ca9). Android data/Policies.kt and RemoteCore Policies.swift must both pass every row.",
   "rows": [
     {
       "failure": "notPaired",
@@ -83,7 +83,8 @@
       "kind": "android",
       "sinceAutoReconnectMs": 10000,
       "expected": {
-        "show": "closed"
+        "retryMs": 5000,
+        "retryOnFailure": true
       }
     },
     {
@@ -93,7 +94,8 @@
       "kind": "android",
       "sinceAutoReconnectMs": 500,
       "expected": {
-        "show": "closed"
+        "retryMs": 5000,
+        "retryOnFailure": true
       }
     },
     {

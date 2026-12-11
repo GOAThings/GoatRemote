@@ -22,6 +22,9 @@ final class RemoteLink: @unchecked Sendable {
     private var proto: RemoteProtocol
     private let lock = NSLock()
     private var loop: Task<Void, Never>?
+    private var watchdog: Task<Void, Never>?
+    /// A última vez que a TV disse alguma coisa (manda um ping a cada 5 s).
+    private var heardAt = Date()
     /// Depois de close() esta ligação não faz mais nada, mesmo que ainda estivesse a abrir.
     private var closed = false
 
@@ -87,6 +90,19 @@ final class RemoteLink: @unchecked Sendable {
             throw Failure.notPaired
         }
         if pinned == nil, let seen { TVStore.pinCertificate(tv.id, seen) }
+        // A TV manda um ping a cada 5 s: sem nada em 15 s, a ligação caiu (o Wi-Fi foi-se sem a fechar). Fecha-se, e a
+        // leitura acaba e avisa (onClose), como no Android (o tempo limite de 15 s da leitura).
+        watchdog = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                guard let self, !Task.isCancelled, !self.isClosed else { return }
+                if self.silentFor > 15 {
+                    DebugLog.add("Android TV: nothing from the TV for 15 s, reconnecting")
+                    connection.close()
+                    return
+                }
+            }
+        }
         loop = Task { [weak self] in
             while let self, !Task.isCancelled {
                 do {
@@ -107,6 +123,12 @@ final class RemoteLink: @unchecked Sendable {
         return proto.ready
     }
 
+    private var silentFor: TimeInterval {
+        lock.lock()
+        defer { lock.unlock() }
+        return Date().timeIntervalSince(heardAt)
+    }
+
     private var isClosed: Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -124,6 +146,9 @@ final class RemoteLink: @unchecked Sendable {
 
     private func handle(_ frame: [UInt8]) async throws {
         guard !isClosed else { return }
+        lock.lock()
+        heardAt = Date()
+        lock.unlock()
         if let refused = RemoteProtocol.reportedError(frame) { DebugLog.add("Android TV: the TV reported an error about \(refused)") }
         lock.lock()
         let before = proto.state
@@ -146,7 +171,22 @@ final class RemoteLink: @unchecked Sendable {
         lock.lock()
         let data = build(proto)
         lock.unlock()
-        Task { try? await connection?.send(data) }
+        sendNow(data)
+    }
+
+    /// Manda; se não der, a ligação morreu (o Wi-Fi caiu, a TV foi-se): fecha-se já, e a leitura acaba e avisa
+    /// (onClose), em vez de esperar até 15 s pelo fim do ping.
+    private func sendNow(_ data: Data) {
+        Task { [weak self] in
+            guard let self, let connection = self.connection else { return }
+            do {
+                try await connection.send(data)
+            } catch {
+                guard !self.isClosed else { return }
+                DebugLog.add("Android TV: couldn't send (\(error)), reconnecting")
+                connection.close()
+            }
+        }
     }
 
     func key(_ key: Key, _ direction: KeyDirection = .short) { send { $0.key(key, direction) } }
@@ -157,7 +197,7 @@ final class RemoteLink: @unchecked Sendable {
         let data = proto.text(text)
         lock.unlock()
         guard !data.isEmpty else { return }
-        Task { try? await connection?.send(data) }
+        sendNow(data)
     }
 
     func openApp(_ link: String) { send { $0.appLink(link) } }
@@ -169,6 +209,7 @@ final class RemoteLink: @unchecked Sendable {
         self.connection = nil
         lock.unlock()
         loop?.cancel()
+        watchdog?.cancel()
         connection?.close()
     }
 

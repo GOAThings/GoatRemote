@@ -199,7 +199,17 @@ class AndroidTvLink(
     private fun send(build: (RemoteProtocol) -> ByteArray) {
         val socket = socket ?: return
         val data = synchronized(proto) { build(proto) }
-        scope.launch { runCatching { socket.send(data) } }
+        scope.launch { runCatching { socket.send(data) }.onFailure { dropped(socket, it) } }
+    }
+
+    /**
+     * Não deu para mandar: a ligação morreu (o Wi-Fi caiu, a TV foi-se). Fecha-se já, e a leitura acaba e avisa
+     * ([onClose]), em vez de esperar até 15 s pelo fim do ping.
+     */
+    private fun dropped(socket: TvSocket, e: Throwable) {
+        if (closed) return
+        DebugLog.add("Android TV: couldn't send ($e), reconnecting")
+        socket.close()
     }
 
     override fun key(key: Key, direction: KeyDirection) = send { it.key(key, direction) }
@@ -208,7 +218,7 @@ class AndroidTvLink(
         val socket = socket ?: return
         val frames = synchronized(proto) { proto.text(text) }
         // Uma só tarefa, para os Apagar chegarem antes do texto.
-        scope.launch { runCatching { frames.forEach { socket.send(it) } } }
+        scope.launch { runCatching { frames.forEach { socket.send(it) } }.onFailure { dropped(socket, it) } }
     }
 
     override fun openApp(id: String) = send { it.appLink(id) }

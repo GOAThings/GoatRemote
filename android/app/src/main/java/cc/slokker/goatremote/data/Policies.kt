@@ -29,23 +29,28 @@ object ConnectPolicy {
     const val NOT_PAIRED_STEP_MS = 2000L
     const val RETRY_MS = 1500L
     const val AUTO_RECONNECT_MS = 1500L
-    /** Uma ligação que fecha outra vez antes disto já não se liga sozinha: mostra-se o aviso. */
+    /** Uma ligação que fecha outra vez antes disto espera mais um pouco ([AUTO_RECONNECT_SLOW_MS]) antes de ligar. */
     const val AUTO_RECONNECT_EVERY_MS = 10_000L
+    const val AUTO_RECONNECT_SLOW_MS = 5000L
+    /** Sem chegar à TV, com a app aberta: tenta outra vez em silêncio a cada 10 s (sem acordar a TV). */
+    const val KEEP_TRYING_MS = 10_000L
 
     /**
      * [notPairedRetries]: as recusas seguidas que já se tentaram de novo; [retry]: esta tentativa ainda pode tentar
      * outra vez se falhar; [sinceAutoReconnectMs]: desde a última vez que uma ligação fechada se ligou sozinha.
      * "Não emparelhado" tenta mais três vezes (2, 4 e 6 s, uns 12 s); outra falha tenta uma vez daí a 1,5 s; uma
-     * ligação fechada só se liga sozinha numa Android TV, no máximo uma vez a cada 10 s.
+     * ligação fechada numa Android TV liga-se sempre sozinha: daí a 1,5 s, ou 5 s se já fechou há menos de 10 s.
      */
     fun next(failure: Failure, notPairedRetries: Int, retry: Boolean, kind: TvKind, sinceAutoReconnectMs: Long): Decision = when (failure) {
         Failure.NOT_PAIRED ->
             if (notPairedRetries < NOT_PAIRED_RETRIES) Decision.Retry(NOT_PAIRED_STEP_MS * (notPairedRetries + 1))
             else Decision.Give(Show.NOT_PAIRED)
         Failure.FAILED -> if (retry) Decision.Retry(RETRY_MS, retryOnFailure = false) else Decision.Give(Show.UNREACHABLE)
-        Failure.CLOSED ->
-            if (kind == TvKind.ANDROID && sinceAutoReconnectMs > AUTO_RECONNECT_EVERY_MS) Decision.Retry(AUTO_RECONNECT_MS)
-            else Decision.Give(Show.CLOSED)
+        Failure.CLOSED -> when {
+            kind != TvKind.ANDROID -> Decision.Give(Show.CLOSED)
+            sinceAutoReconnectMs > AUTO_RECONNECT_EVERY_MS -> Decision.Retry(AUTO_RECONNECT_MS)
+            else -> Decision.Retry(AUTO_RECONNECT_SLOW_MS)
+        }
     }
 }
 

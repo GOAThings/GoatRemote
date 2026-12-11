@@ -3,6 +3,10 @@ package cc.slokker.goatremote
 import cc.slokker.goatremote.data.TvReply
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -222,13 +226,14 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
      * antes de se mostrar: a TV às vezes recusa um telemóvel que conhece (a SHIELD, logo a seguir a mudar de canal,
      * fecha a ligação e recusa as seguintes durante uns segundos).
      */
-    fun connect(retry: Boolean = true) {
+    fun connect(retry: Boolean = true, wake: Boolean = false, quiet: Boolean = false) {
         val tv = current ?: run { status = Status.NoTv; return }
         if (link != null && (status == Status.Connected || status == Status.Connecting)) return
         autoReconnect?.cancel()
         link?.close()
-        DebugLog.add("Connecting to ${tv.name} (${tv.kind}, ${tv.host}${tv.port?.let { ":$it" } ?: ""})")
-        status = Status.Connecting
+        DebugLog.add("Connecting to ${tv.name} (${tv.kind}, ${tv.host}${tv.port?.let { ":$it" } ?: ""})${if (quiet) " quietly" else ""}")
+        // Em silêncio (já se mostra que não chega à TV): o aviso fica até ligar mesmo.
+        if (!quiet) status = Status.Connecting
         val link = makeLink(tv)
         this.link = link
         val session = session
@@ -254,6 +259,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                         retryLater(tv, decision)
                     } else {
                         status = Status.Unreachable(Strings.theTvClosedTheConnection)
+                        keepTrying(tv)
                     }
                 }
             }
@@ -288,12 +294,16 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 DebugLog.add("Connect failed${if (retry) " (will retry)" else ""}: $e")
                 if (this@RemoteViewModel.link !== link) return@launch
-                if (tv.kind == TvKind.ANDROID) wakeIfAsleep(tv)
+                // Só quando foi a pessoa a ligar (abrir a app): uma tentativa automática não acorda a TV que se desligou.
+                if (wake && tv.kind == TvKind.ANDROID) wakeIfAsleep(tv)
                 this@RemoteViewModel.link = null
                 link.close()
                 when (val decision = ConnectPolicy.next(ConnectPolicy.Failure.FAILED, session.notPairedRetries, retry, tv.kind, 0)) {
                     is ConnectPolicy.Decision.Retry -> retryLater(tv, decision)
-                    is ConnectPolicy.Decision.Give -> status = Status.Unreachable(describe(e))
+                    is ConnectPolicy.Decision.Give -> {
+                        status = Status.Unreachable(describe(e))
+                        keepTrying(tv)
+                    }
                 }
             }
         }
@@ -303,8 +313,44 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     private fun retryLater(tv: SavedTv, decision: ConnectPolicy.Decision.Retry) {
         autoReconnect = scope.launch {
             delay(decision.delayMs)
-            if (this@RemoteViewModel.link == null && current?.id == tv.id) connect(retry = decision.retryOnFailure)
+            if (this@RemoteViewModel.link == null && current?.id == tv.id)
+                connect(retry = decision.retryOnFailure, quiet = status is Status.Unreachable)
         }
+    }
+
+    /** Sem chegar à TV: com a app aberta, tenta outra vez em silêncio a cada 10 s (o aviso fica até ligar). */
+    private fun keepTrying(tv: SavedTv) = retryLater(tv, ConnectPolicy.Decision.Retry(ConnectPolicy.KEEP_TRYING_MS, retryOnFailure = false))
+
+    /** A app ficou à frente: liga (e, se a TV não responder, acorda-a pela rede). */
+    fun appStarted() {
+        inFront = true
+        connect(wake = true)
+    }
+
+    /** A app foi para segundo plano: larga a TV até voltar. */
+    fun appStopped() {
+        inFront = false
+        disconnect()
+    }
+
+    private var inFront = false
+
+    /** O Wi-Fi voltou (ou mudou): sem ligação, liga já, sem esperar pela próxima tentativa. */
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            viewModelScope.launch {
+                if (!inFront || current == null || link != null || status is Status.NotPaired) return@launch
+                DebugLog.add("Network available: reconnecting")
+                connect(quiet = status is Status.Unreachable)
+            }
+        }
+    }
+
+    init {
+        val wifi = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build()
+        runCatching { app.getSystemService(ConnectivityManager::class.java)?.registerNetworkCallback(wifi, networkCallback) }
+            .onFailure { DebugLog.add("Network callback: $it") }
     }
 
     fun disconnect() {
@@ -920,8 +966,10 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         link.openApp(target)
     }
 
+    /** Uma tecla sem ligação: liga já (sem esperar pela próxima tentativa), se não houver uma a meio. */
     private fun reconnectIfNeeded() {
-        if (status is Status.Unreachable) connect()
+        if (link != null || current == null || status is Status.NotPaired) return
+        connect()
     }
 
     /** Começou a manter uma tecla (o OK longo, ou uma seta a repetir): uma vibração forte, só esta. */
@@ -939,6 +987,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        runCatching { appContext.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(networkCallback) }
         session.close()
         pairing?.cancel()
         finder.stop()

@@ -48,14 +48,14 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         DebugLog.add("App active")
-        vm.connect()
+        vm.appStarted()
     }
 
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) {
             DebugLog.add("App background")
-            vm.disconnect()
+            vm.appStopped()
         }
     }
 

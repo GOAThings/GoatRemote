@@ -26,13 +26,16 @@ public enum ConnectPolicy {
     public static let notPairedStepMs = 2000
     public static let retryMs = 1500
     public static let autoReconnectMs = 1500
-    /// Uma ligação que fecha outra vez antes disto já não se liga sozinha: mostra-se o aviso.
+    /// Uma ligação que fecha outra vez antes disto espera mais um pouco (`autoReconnectSlowMs`) antes de ligar.
     public static let autoReconnectEveryMs = 10_000
+    public static let autoReconnectSlowMs = 5000
+    /// Sem chegar à TV, com a app aberta: tenta outra vez em silêncio a cada 10 s (sem acordar a TV).
+    public static let keepTryingMs = 10_000
 
     /// `notPairedRetries`: as recusas seguidas que já se tentaram de novo; `retry`: esta tentativa ainda pode tentar
     /// outra vez se falhar; `sinceAutoReconnectMs`: desde a última vez que uma ligação fechada se ligou sozinha.
     /// "Não emparelhado" tenta mais três vezes (2, 4 e 6 s, uns 12 s); outra falha tenta uma vez daí a 1,5 s; uma
-    /// ligação fechada só se liga sozinha numa Android TV, no máximo uma vez a cada 10 s.
+    /// ligação fechada numa Android TV liga-se sempre sozinha: daí a 1,5 s, ou 5 s se já fechou há menos de 10 s.
     public static func next(_ failure: Failure, notPairedRetries: Int, retry: Bool, kind: TVKind, sinceAutoReconnectMs: Int) -> Decision {
         switch failure {
         case .notPaired:
@@ -41,8 +44,8 @@ public enum ConnectPolicy {
         case .failed:
             return retry ? .retry(delayMs: retryMs, retryOnFailure: false) : .give(.unreachable)
         case .closed:
-            return kind == .android && sinceAutoReconnectMs > autoReconnectEveryMs
-                ? .retry(delayMs: autoReconnectMs, retryOnFailure: true) : .give(.closed)
+            guard kind == .android else { return .give(.closed) }
+            return .retry(delayMs: sinceAutoReconnectMs > autoReconnectEveryMs ? autoReconnectMs : autoReconnectSlowMs, retryOnFailure: true)
         }
     }
 }
