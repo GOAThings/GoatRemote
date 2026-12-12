@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.ListAlt
@@ -177,7 +178,7 @@ fun RemoteScreen(vm: RemoteViewModel) {
             GlassKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", 52.dp, small) { vm.showKeyboard = true }
             GlassKey(Icons.Rounded.Apps, "Apps", "apps", 52.dp, small) { sheet = Sheet.APPS }
             // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
-            if (vm.hasChannels && now == null) GlassKey(Icons.Rounded.LiveTv, Strings.channels, "channels", 52.dp, small) { sheet = Sheet.CHANNELS }
+            if (vm.hasChannels && now == null) GlassKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", 52.dp, small) { sheet = Sheet.CHANNELS }
             GlassKey(Icons.Rounded.FastRewind, Strings.rewind, "key:rewind", 52.dp, small, onHold = { vm.hold(Key.REWIND, it) }) { vm.press(Key.REWIND) }
             GlassKey(Icons.Rounded.FastForward, Strings.forward, "key:fastForward", 52.dp, small, onHold = { vm.hold(Key.FAST_FORWARD, it) }) {
                 vm.press(Key.FAST_FORWARD)
@@ -191,7 +192,7 @@ fun RemoteScreen(vm: RemoteViewModel) {
             GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 96.dp, filled = true, onHold = { vm.hold(Key.BACK, it) }) {
                 vm.press(Key.BACK)
             }
-            GlassKey(Icons.Rounded.Tv, Strings.home, "key:home", 74.dp, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
+            GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 74.dp, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
         }
     }
 
@@ -337,12 +338,12 @@ private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
 
 /**
  * Os números, como num comando físico, com o último canal e o guia ao lado do 0 (antes estavam no Mais). Ficam ao
- * centro, com a mesma folga em cima e em baixo, que deixa livre o interruptor dos modos.
+ * centro do espaço por baixo do interruptor dos modos (48 dp: 12 de margem + 36 dele), com a mesma folga em cima e em baixo.
  */
 @Composable
 private fun NumberPad(vm: RemoteViewModel, ready: Boolean) {
     BoxWithConstraints(
-        Modifier.fillMaxSize().hero(RoundedCornerShape(28.dp), glow = 0.16f).padding(horizontal = 20.dp, vertical = 56.dp).testTag("numbers"),
+        Modifier.fillMaxSize().hero(RoundedCornerShape(28.dp), glow = 0.16f).padding(start = 20.dp, end = 20.dp, top = 60.dp, bottom = 12.dp).testTag("numbers"),
         contentAlignment = Alignment.Center,
     ) {
         val gap = 18.dp
@@ -372,11 +373,7 @@ private fun DigitPadKey(vm: RemoteViewModel, digit: Int, side: androidx.compose.
 @Composable
 private fun LabelPadKey(vm: RemoteViewModel, key: Key, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, side: androidx.compose.ui.unit.Dp) {
     PadKey(vm, key, label, "key:" + key.id, side) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, null, tint = Theme.text, modifier = Modifier.size(side * 0.24f))
-            Spacer(Modifier.height(3.dp))
-            Text(label, color = Theme.dim, fontSize = 12.sp, maxLines = 1)
-        }
+        Icon(icon, null, tint = Theme.text, modifier = Modifier.size(side * 0.3f))
     }
 }
 

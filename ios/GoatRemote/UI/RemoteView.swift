@@ -49,7 +49,7 @@ struct RemoteView: View {
                 Spacer()
                 // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
                 if model.hasChannels, now == nil {
-                    GlassKey(symbol: "play.tv", size: 52, tint: Theme.dim, label: Strings.channels, id: "channels") { sheet = .channels }
+                    GlassKey(symbol: "text.line.first.and.arrowtriangle.forward", size: 52, tint: Theme.dim, label: Strings.channels, id: "channels") { sheet = .channels }
                     Spacer()
                 }
                 GlassKey(symbol: "backward.fill", size: 52, tint: Theme.dim, label: Strings.rewind, id: "key:rewind") { model.press(.rewind) } onHold: { model.hold(.rewind, down: $0) }
@@ -65,7 +65,7 @@ struct RemoteView: View {
                 Spacer()
                 GlassKey(symbol: "chevron.left", size: 96, filled: true, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
                 Spacer()
-                GlassKey(symbol: "tv", size: 74, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
+                GlassKey(symbol: "house", size: 74, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
             }
             .padding(.horizontal, 10)
         }
@@ -557,7 +557,7 @@ struct LayoutSwitch: View {
 }
 
 /// Os números, como num comando físico, com o último canal e o guia ao lado do 0 (antes estavam no Mais). Ficam ao
-/// centro, com a mesma folga em cima e em baixo, que deixa livre o interruptor dos modos.
+/// centro do espaço por baixo do interruptor dos modos (48 pt: 12 de margem + 36 dele), com a mesma folga em cima e em baixo.
 struct NumberPad: View {
     @Environment(RemoteModel.self) private var model
     /// false enquanto liga: as teclas ficam esbatidas.
@@ -583,7 +583,8 @@ struct NumberPad: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 56)
+        .padding(.top, 60)
+        .padding(.bottom, 12)
         .background(HeroBackground(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), glow: 0.16))
         .accessibilityIdentifier("numbers")
     }
@@ -600,11 +601,8 @@ struct NumberPad: View {
 
     private func labelled(_ key: Key, _ symbol: String, _ label: String, _ side: CGFloat) -> some View {
         Button { model.press(key) } label: {
-            VStack(spacing: 3) {
-                Image(systemName: symbol).font(.system(size: side * 0.22, weight: .semibold)).foregroundStyle(Theme.text)
-                Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.dim).lineLimit(1)
-            }
-            .frame(width: side, height: side)
+            Image(systemName: symbol).font(.system(size: side * 0.28, weight: .semibold)).foregroundStyle(Theme.text)
+                .frame(width: side, height: side)
         }
         .buttonStyle(PadKeyStyle())
         .accessibilityLabel(label)
