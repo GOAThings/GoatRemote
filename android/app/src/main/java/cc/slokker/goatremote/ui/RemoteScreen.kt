@@ -346,8 +346,8 @@ private fun NumberPad(vm: RemoteViewModel, ready: Boolean) {
         Modifier.fillMaxSize().hero(RoundedCornerShape(28.dp), glow = 0.16f).padding(start = 20.dp, end = 20.dp, top = 60.dp, bottom = 12.dp).testTag("numbers"),
         contentAlignment = Alignment.Center,
     ) {
-        val gap = 18.dp
-        val side = minOf((maxWidth - gap * 2) / 3, (maxHeight - gap * 3) / 4, 112.dp)
+        val gap = 26.dp
+        val side = minOf((maxWidth - gap * 2) / 3, (maxHeight - gap * 3) / 4, 72.dp)
         Column(Modifier.alpha(if (ready) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in 0 until 3) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {

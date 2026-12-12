@@ -562,11 +562,11 @@ struct NumberPad: View {
     @Environment(RemoteModel.self) private var model
     /// false enquanto liga: as teclas ficam esbatidas.
     var ready = true
-    private static let gap: CGFloat = 18
+    private static let gap: CGFloat = 26
 
     var body: some View {
         GeometryReader { geo in
-            let side = min((geo.size.width - 2 * Self.gap) / 3, (geo.size.height - 3 * Self.gap) / 4, 112)
+            let side = min((geo.size.width - 2 * Self.gap) / 3, (geo.size.height - 3 * Self.gap) / 4, 72)
             VStack(spacing: Self.gap) {
                 ForEach(0..<3, id: \.self) { row in
                     HStack(spacing: Self.gap) {
