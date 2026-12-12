@@ -634,7 +634,7 @@ enum CoreTests {
         try expect(GoatTVChannels.playOutcome(status: 500, refused: false), .failed)
 
         // Na Apple TV: pelo bundle id, senão pelo nome (IPA assinada com outro id).
-        try expect(GoatTVChannels.appleApp(["x.goattv": "GoatTV", "cc.slokker.goattv": "GoatTV"]), "cc.slokker.goattv")
+        try expect(GoatTVChannels.appleApp(["x.goattv": "GoatTV", "systems.thegoat.goattv": "GoatTV"]), "systems.thegoat.goattv")
         try expect(GoatTVChannels.appleApp(["com.netflix": "Netflix", "x.goattv": "GoatTV"]), "x.goattv")
         try expect(GoatTVChannels.appleApp(["com.netflix": "Netflix"]), nil)
     }

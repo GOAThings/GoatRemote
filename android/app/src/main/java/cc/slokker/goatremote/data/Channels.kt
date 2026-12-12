@@ -57,7 +57,7 @@ object GoatTvChannels {
     /** O GoatTV numa Android TV (abre-se pelo GoatLauncher). */
     const val ANDROID_PACKAGE = "cc.slokker.itv"
     /** O GoatTV na Apple TV; quem assina a IPA pode mudar o bundle id, por isso também se procura pelo nome. */
-    const val APPLE_BUNDLE = "cc.slokker.goattv"
+    const val APPLE_BUNDLE = "systems.thegoat.goattv"
     const val MAX_BYTES = 8 shl 20
     const val MAX_LOGO_BYTES = 1 shl 20
     /** Os logótipos mostram-se pequenos: reduzem-se mais do que os banners. */

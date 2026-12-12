@@ -1,12 +1,12 @@
 {
-  "_producer": "GoatTV tvOS bundle id cc.slokker.goattv (repo itv, tvos/). A re-signed IPA can have another bundle id, so the name \"GoatTV\" also counts (lowest bundle id wins).",
+  "_producer": "GoatTV tvOS bundle id systems.thegoat.goattv (repo itv, tvos/). A re-signed IPA can have another bundle id, so the name \"GoatTV\" also counts (lowest bundle id wins).",
   "rows": [
     {
       "apps": {
         "x.goattv": "GoatTV",
-        "cc.slokker.goattv": "GoatTV"
+        "systems.thegoat.goattv": "GoatTV"
       },
-      "expected": "cc.slokker.goattv"
+      "expected": "systems.thegoat.goattv"
     },
     {
       "apps": {

@@ -67,6 +67,9 @@ final class TVFinder: ObservableObject {
                 default: blocked = nil
                 }
                 if let blocked { Task { @MainActor in self?.blocked = blocked } }
+                // Um browser que falhou não volta: o iOS mata-o (DefunctConnection) quando a app sai para as Definições
+                // dar a autorização da rede local, e a lista ficava vazia até se fechar a app. Começa-se outro.
+                if case .failed = state { Task { @MainActor in self?.restartSoon() } }
             }
             browser.start(queue: .main)
         }
@@ -75,6 +78,23 @@ final class TVFinder: ObservableObject {
 
     private func merge() {
         found = (android + apple).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private var restarting = false
+
+    private func restartSoon() {
+        guard !restarting, !browsers.isEmpty else { return }
+        restarting = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let self else { return }
+            restarting = false
+            // Entretanto a procura pode ter parado (o ecrã fechou): aí não se recomeça.
+            guard !browsers.isEmpty else { return }
+            DebugLog.add("Restarting the TV search")
+            stop()
+            start()
+        }
     }
 
     func stop() {

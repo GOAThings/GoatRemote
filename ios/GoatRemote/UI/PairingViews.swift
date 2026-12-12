@@ -57,11 +57,12 @@ struct AddTVView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("manual-ip")
+                        // Só um endereço vai para a TV: um texto colado (o diagnóstico, por exemplo) deixa o botão desligado.
                         Button(Strings.pair) {
-                            let ip = manualIP.trimmingCharacters(in: .whitespaces)
+                            guard let ip = ManualHost.parse(manualIP) else { return }
                             model.startPairing(name: ip, id: ip, host: ip, endpoint: nil)
                         }
-                        .disabled(manualIP.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(ManualHost.parse(manualIP) == nil)
                     }
                 }
             }

@@ -13,6 +13,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.ui.semantics.selected
@@ -154,6 +158,8 @@ fun RemoteScreen(vm: RemoteViewModel) {
             val live = connected || vm.status == Status.Connecting
             if (live && vm.layout == RemoteLayout.DPAD) {
                 Dpad(vm, ready = connected)
+            } else if (live && vm.layout == RemoteLayout.NUMBERS) {
+                NumberPad(vm, ready = connected)
             } else {
                 TouchSurface(vm)
                 SurfaceInfo(vm)
@@ -172,7 +178,7 @@ fun RemoteScreen(vm: RemoteViewModel) {
             GlassKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", 52.dp, small) { vm.showKeyboard = true }
             GlassKey(Icons.Rounded.Apps, "Apps", "apps", 52.dp, small) { sheet = Sheet.APPS }
             // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
-            if (vm.hasChannels && now == null) GlassKey(Icons.Rounded.LiveTv, Strings.channels, "channels", 52.dp, small) { sheet = Sheet.CHANNELS }
+            if (vm.hasChannels && now == null) GlassKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", 52.dp, small) { sheet = Sheet.CHANNELS }
             GlassKey(Icons.Rounded.FastRewind, Strings.rewind, "key:rewind", 52.dp, small, onHold = { vm.hold(Key.REWIND, it) }) { vm.press(Key.REWIND) }
             GlassKey(Icons.Rounded.FastForward, Strings.forward, "key:fastForward", 52.dp, small, onHold = { vm.hold(Key.FAST_FORWARD, it) }) {
                 vm.press(Key.FAST_FORWARD)
@@ -186,7 +192,7 @@ fun RemoteScreen(vm: RemoteViewModel) {
             GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 96.dp, filled = true, onHold = { vm.hold(Key.BACK, it) }) {
                 vm.press(Key.BACK)
             }
-            GlassKey(Icons.Rounded.Tv, Strings.home, "key:home", 74.dp, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
+            GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 74.dp, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
         }
     }
 
@@ -309,13 +315,14 @@ private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
     ) { Icon(icon, null, tint = Theme.text, modifier = Modifier.size(18.dp)) }
 }
 
-/** Superfície de toque ou setas; a escolha fica guardada. */
+/** Superfície de toque, setas ou números; a escolha fica guardada. */
 @Composable
 private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
     Row(modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.35f)).padding(3.dp)) {
         for ((layout, icon, label) in listOf(
             Triple(RemoteLayout.TOUCH, Icons.Rounded.TouchApp, Strings.touchSurface),
             Triple(RemoteLayout.DPAD, Icons.Rounded.Gamepad, Strings.arrows),
+            Triple(RemoteLayout.NUMBERS, Icons.Rounded.Dialpad, Strings.numbers),
         )) {
             val on = vm.layout == layout
             Box(
@@ -327,6 +334,61 @@ private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
             ) { Icon(icon, null, tint = if (on) Color.Black else Theme.faint, modifier = Modifier.size(17.dp)) }
         }
     }
+}
+
+/**
+ * Os números, como num comando físico, com o último canal e o guia ao lado do 0 (antes estavam no Mais). Ficam ao
+ * centro do espaço por baixo do interruptor dos modos (48 dp: 12 de margem + 36 dele), com a mesma folga em cima e em baixo.
+ */
+@Composable
+private fun NumberPad(vm: RemoteViewModel, ready: Boolean) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().hero(RoundedCornerShape(28.dp), glow = 0.16f).padding(start = 20.dp, end = 20.dp, top = 60.dp, bottom = 12.dp).testTag("numbers"),
+        contentAlignment = Alignment.Center,
+    ) {
+        val gap = 18.dp
+        val side = minOf((maxWidth - gap * 2) / 3, (maxHeight - gap * 3) / 4, 112.dp)
+        Column(Modifier.alpha(if (ready) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (row in 0 until 3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (col in 1..3) DigitPadKey(vm, row * 3 + col, side)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                LabelPadKey(vm, Key.LAST_CHANNEL, Icons.Rounded.History, Strings.lastCh, side)
+                DigitPadKey(vm, 0, side)
+                LabelPadKey(vm, Key.GUIDE, Icons.Rounded.ListAlt, Strings.guide, side)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DigitPadKey(vm: RemoteViewModel, digit: Int, side: androidx.compose.ui.unit.Dp) {
+    PadKey(vm, Key.digit(digit), "$digit", "num:$digit", side) {
+        Text("$digit", color = Theme.text, fontSize = (side.value * 0.32f).sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun LabelPadKey(vm: RemoteViewModel, key: Key, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, side: androidx.compose.ui.unit.Dp) {
+    PadKey(vm, key, label, "key:" + key.id, side) {
+        Icon(icon, null, tint = Theme.text, modifier = Modifier.size(side * 0.3f))
+    }
+}
+
+@Composable
+private fun PadKey(vm: RemoteViewModel, key: Key, label: String, tag: String, side: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        Modifier.size(side).clip(CircleShape)
+            .background(Color.White.copy(alpha = if (pressed) 0.18f else 0.07f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+            .pressable({ vm.press(key) }) { pressed = it }
+            .semantics { contentDescription = label }
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 private fun statusColor(vm: RemoteViewModel) = when (vm.status) {
