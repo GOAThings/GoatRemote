@@ -55,9 +55,7 @@ Android 8 or newer.
 
 ### iPhone
 
-Latest version: https://github.com/GOAThings/GoatRemote/releases/latest/download/GoatRemote.ipa
-
-The IPA is unsigned: sign it with your own certificate and sideload it (iOS 17 or newer).
+On TestFlight: https://testflight.apple.com/join/bTYXxVXs (iOS 17 or newer).
 
 ## Build
 
