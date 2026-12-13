@@ -25,9 +25,9 @@ struct RemoteView: View {
             }
             Group {
                 // A ligar (a abrir a app, a voltar de segundo plano) fica o comando escolhido, esbatido até a TV responder.
-                if live, model.layout == .dpad {
+                if live, model.shownLayout == .dpad {
                     DPad(ready: connected)
-                } else if live, model.layout == .numbers {
+                } else if live, model.shownLayout == .numbers {
                     NumberPad(ready: connected)
                 } else {
                     TouchSurface().overlay { SurfaceInfo() }
@@ -536,14 +536,16 @@ struct LayoutSwitch: View {
         HStack(spacing: 2) {
             option(.touch, "hand.point.up.left", Strings.touchSurface)
             option(.dpad, "dpad", Strings.arrows)
-            option(.numbers, "circle.grid.3x3", Strings.numbers)
+            if model.numbersAvailable {
+                option(.numbers, "circle.grid.3x3", Strings.numbers)
+            }
         }
         .padding(3)
         .background(Capsule().fill(Color.black.opacity(0.35)))
     }
 
     private func option(_ layout: RemoteLayout, _ symbol: String, _ label: String) -> some View {
-        let on = model.layout == layout
+        let on = model.shownLayout == layout
         return Button { model.layout = layout } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? Color.black : Theme.faint)
                 .frame(width: 38, height: 30)

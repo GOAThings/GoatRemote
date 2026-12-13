@@ -459,6 +459,16 @@ struct MoreSheet: View {
                         }
                         .padding(.vertical, 12)
                         Divider()
+                        Toggle(isOn: $model.numberKeys) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Strings.numberKeys)
+                                Text(Strings.showTheNumberPadOn)
+                                    .font(.footnote).foregroundStyle(Theme.dim)
+                            }
+                        }
+                        .accessibilityIdentifier("numberKeys")
+                        .padding(.vertical, 12)
+                        Divider()
                         // A versão do TestFlight atualiza-se pelo TestFlight: só mostra o número (sem a IPA do GitHub,
                         // que a Apple não aceita).
                         #if TESTFLIGHT

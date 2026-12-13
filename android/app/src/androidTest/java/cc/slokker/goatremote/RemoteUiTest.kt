@@ -105,6 +105,23 @@ class RemoteUiTest {
         rule.onNodeWithTag("layout:touch").performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("touchpad"), 5_000)
 
+        // Number keys: hidden until switched on in More → Options, then a third layout.
+        assertEquals(0, rule.onAllNodesWithTag("layout:numbers").fetchSemanticsNodes().size)
+        rule.onNodeWithTag("more").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("key:volumeUp"), 5_000)
+        rule.onNodeWithTag("more-grid").performScrollToNode(hasTestTag("opt:numberKeys"))
+        rule.onNodeWithTag("opt:numberKeys").performClick()
+        pause(0.4)
+        shot("number-keys-option")
+        androidx.test.espresso.Espresso.pressBack()
+        rule.waitUntilExactlyOneExists(hasTestTag("layout:numbers"), 5_000)
+        rule.onNodeWithTag("layout:numbers").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("numbers"), 5_000)
+        pause(0.4)
+        shot("numbers")
+        rule.onNodeWithTag("layout:touch").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("touchpad"), 5_000)
+
         // A lista vem do "GoatLauncher" da TV falsa (porta 6470): também tem apps que o comando nunca viu abertas.
         rule.onNodeWithTag("apps").performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("app:YouTube"), 8_000)

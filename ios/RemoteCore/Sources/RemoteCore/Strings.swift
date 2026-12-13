@@ -92,6 +92,7 @@ public enum Strings {
     public static var noTvPairedYetOpenGoatremote: String { pick("No TV paired yet. Open GoatRemote and add one", "Ainda não há TV emparelhada. Abre o GoatRemote e junta uma") }
     public static var notPaired: String { pick("Not paired", "Não emparelhada") }
     public static var nowPlaying: String { pick("Now playing", "A dar agora") }
+    public static var numberKeys: String { pick("Number keys", "Teclas numéricas") }
     public static var numbers: String { pick("Numbers", "Números") }
     public static var onThisNetwork: String { pick("On this network", "Nesta rede") }
     public static var openGoattv: String { pick("Open GoatTV", "Abrir o GoatTV") }
@@ -120,6 +121,7 @@ public enum Strings {
     public static var sendAReport: String { pick("Send a report", "Enviar relatório") }
     public static var sendReport: String { pick("Send report", "Enviar relatório") }
     public static var settings: String { pick("Settings", "Definições") }
+    public static var showTheNumberPadOn: String { pick("Adds the number pad to the remote (not on Apple TV)", "Junta o teclado numérico ao comando (não na Apple TV)") }
     public static var subtitles: String { pick("Subtitles", "Legendas") }
     public static var swipeLeftOnATvTo: String { pick("Swipe left on a TV to forget it.", "Desliza uma TV para a esquerda para a esquecer.") }
     public static var swipeToMoveTapToSelect: String { pick("Swipe to move · tap to select", "Desliza para andar · toca para escolher") }
@@ -254,6 +256,7 @@ public enum Strings {
         ("noTvPairedYetOpenGoatremote", { noTvPairedYetOpenGoatremote }),
         ("notPaired", { notPaired }),
         ("nowPlaying", { nowPlaying }),
+        ("numberKeys", { numberKeys }),
         ("numbers", { numbers }),
         ("onThisNetwork", { onThisNetwork }),
         ("openGoattv", { openGoattv }),
@@ -282,6 +285,7 @@ public enum Strings {
         ("sendAReport", { sendAReport }),
         ("sendReport", { sendReport }),
         ("settings", { settings }),
+        ("showTheNumberPadOn", { showTheNumberPadOn }),
         ("subtitles", { subtitles }),
         ("swipeLeftOnATvTo", { swipeLeftOnATvTo }),
         ("swipeToMoveTapToSelect", { swipeToMoveTapToSelect }),

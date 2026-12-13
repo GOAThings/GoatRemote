@@ -134,6 +134,7 @@ object Strings {
     val noPinOnTheTv: String get() = L("No PIN on the TV?", "Não aparece o PIN na TV?")
     val notPaired: String get() = L("Not paired", "Não emparelhada")
     val nowPlaying: String get() = L("Now playing", "A dar agora")
+    val numberKeys: String get() = L("Number keys", "Teclas numéricas")
     val numbers: String get() = L("Numbers", "Números")
     val onThisNetwork: String get() = L("On this network", "Nesta rede")
     val openGoattv: String get() = L("Open GoatTV", "Abrir o GoatTV")
@@ -162,6 +163,7 @@ object Strings {
     val sendReport: String get() = L("Send report", "Enviar relatório")
     val settings: String get() = L("Settings", "Definições")
     val share: String get() = L("Share", "Partilhar")
+    val showTheNumberPadOn: String get() = L("Adds the number pad to the remote (not on Apple TV)", "Junta o teclado numérico ao comando (não na Apple TV)")
     val subtitles: String get() = L("Subtitles", "Legendas")
     val swipeToMoveTapToSelect: String get() = L("Swipe to move · tap to select", "Desliza para andar · toca para escolher")
     val tapTheBinToForgetA: String get() = L("Tap the bin to forget a TV.", "Toca no caixote para esquecer uma TV.")
@@ -269,6 +271,7 @@ object Strings {
         "noPinOnTheTv" to { noPinOnTheTv },
         "notPaired" to { notPaired },
         "nowPlaying" to { nowPlaying },
+        "numberKeys" to { numberKeys },
         "numbers" to { numbers },
         "onThisNetwork" to { onThisNetwork },
         "openGoattv" to { openGoattv },
@@ -297,6 +300,7 @@ object Strings {
         "sendReport" to { sendReport },
         "settings" to { settings },
         "share" to { share },
+        "showTheNumberPadOn" to { showTheNumberPadOn },
         "subtitles" to { subtitles },
         "swipeToMoveTapToSelect" to { swipeToMoveTapToSelect },
         "tapTheBinToForgetA" to { tapTheBinToForgetA },

@@ -13,6 +13,11 @@ final class Options {
     var volumeButtons: Bool = UserDefaults.standard.object(forKey: StoreKeys.volumeButtons) as? Bool ?? true {
         didSet { UserDefaults.standard.set(volumeButtons, forKey: StoreKeys.volumeButtons) }
     }
+    /// The Numbers layout in the layout switch. Off by default; on for whoever was already using it.
+    var numberKeys: Bool = UserDefaults.standard.object(forKey: StoreKeys.numberKeys) as? Bool
+        ?? (UserDefaults.standard.string(forKey: StoreKeys.layout) == RemoteLayout.numbers.rawValue) {
+        didSet { UserDefaults.standard.set(numberKeys, forKey: StoreKeys.numberKeys) }
+    }
     /// Superfície de toque ou setas (D-pad). Quem tinha as "setas nas bordas" ligadas começa nas setas.
     var layout: RemoteLayout = RemoteLayout.saved(UserDefaults.standard.string(forKey: StoreKeys.layout),
                                                   dpadTaps: UserDefaults.standard.bool(forKey: StoreKeys.dpadTaps)) {

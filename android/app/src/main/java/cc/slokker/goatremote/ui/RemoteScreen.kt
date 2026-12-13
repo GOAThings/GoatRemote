@@ -156,9 +156,9 @@ fun RemoteScreen(vm: RemoteViewModel) {
             val connected = vm.status == Status.Connected
             // A ligar (a abrir a app, a voltar de segundo plano) fica o comando escolhido, esbatido até a TV responder.
             val live = connected || vm.status == Status.Connecting
-            if (live && vm.layout == RemoteLayout.DPAD) {
+            if (live && vm.shownLayout == RemoteLayout.DPAD) {
                 Dpad(vm, ready = connected)
-            } else if (live && vm.layout == RemoteLayout.NUMBERS) {
+            } else if (live && vm.shownLayout == RemoteLayout.NUMBERS) {
                 NumberPad(vm, ready = connected)
             } else {
                 TouchSurface(vm)
@@ -319,12 +319,12 @@ private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
 @Composable
 private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
     Row(modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.35f)).padding(3.dp)) {
-        for ((layout, icon, label) in listOf(
+        for ((layout, icon, label) in listOfNotNull(
             Triple(RemoteLayout.TOUCH, Icons.Rounded.TouchApp, Strings.touchSurface),
             Triple(RemoteLayout.DPAD, Icons.Rounded.Gamepad, Strings.arrows),
-            Triple(RemoteLayout.NUMBERS, Icons.Rounded.Dialpad, Strings.numbers),
+            Triple(RemoteLayout.NUMBERS, Icons.Rounded.Dialpad, Strings.numbers).takeIf { vm.numbersAvailable },
         )) {
-            val on = vm.layout == layout
+            val on = vm.shownLayout == layout
             Box(
                 Modifier.size(38.dp, 30.dp).clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent)
                     .clickable { vm.changeLayout(layout) }

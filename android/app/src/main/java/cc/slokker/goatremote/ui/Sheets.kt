@@ -589,6 +589,8 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                         Strings.changeTheTvsVolumeWhileThe,
                         vm.volumeButtons, vm::changeVolumeButtons)
                     HorizontalDivider(color = Theme.line)
+                    Option(Strings.numberKeys, Strings.showTheNumberPadOn, vm.numberKeys, vm::changeNumberKeys, tag = "opt:numberKeys")
+                    HorizontalDivider(color = Theme.line)
                     UpdateRow()
                     HorizontalDivider(color = Theme.line)
                     Row(Modifier.fillMaxWidth().clickable { diagnostics = true }.padding(vertical = 12.dp).testTag("opt:diagnostics"),

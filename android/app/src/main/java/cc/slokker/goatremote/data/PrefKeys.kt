@@ -14,6 +14,8 @@ object PrefKeys {
     const val OPTIONS_PREFS = "options"
     const val HAPTICS = "haptics"
     const val VOLUME_BUTTONS = "volumeButtons"
+    /** The Numbers layout: off by default, never on Apple TV (it has no number keys). */
+    const val NUMBER_KEYS = "numberKeys"
     const val LAYOUT = "layout"
     /** As "setas nas bordas" de antes: só se lê sem [LAYOUT], e sai na próxima mudança. */
     const val DPAD_TAPS = "dpadTaps"

@@ -108,6 +108,15 @@ final class RemoteModel {
         get { options.layout }
         set { options.layout = newValue }
     }
+    /// Number keys (Mais → Opções): the Numbers layout, off by default.
+    var numberKeys: Bool {
+        get { options.numberKeys }
+        set { options.numberKeys = newValue }
+    }
+    /// The Numbers layout is offered when switched on, and never for an Apple TV (it has no number keys).
+    var numbersAvailable: Bool { numberKeys && current?.kind != .apple }
+    /// The layout on screen: Numbers falls back to the arrows where it isn't offered (the choice stays saved).
+    var shownLayout: RemoteLayout { layout == .numbers && !numbersAvailable ? .dpad : layout }
 
     private var link: TVControl? {
         get { session.link }

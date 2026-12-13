@@ -625,6 +625,14 @@
         "ios"
       ]
     },
+    "numberKeys": {
+      "en": "Number keys",
+      "pt": "Teclas numéricas",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "numbers": {
       "en": "Numbers",
       "pt": "Números",
@@ -917,6 +925,14 @@
     "sleepTimer": {
       "en": "Sleep timer",
       "pt": "Temporizador",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "showTheNumberPadOn": {
+      "en": "Adds the number pad to the remote (not on Apple TV)",
+      "pt": "Junta o teclado numérico ao comando (não na Apple TV)",
       "platforms": [
         "android",
         "ios"

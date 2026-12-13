@@ -13,6 +13,7 @@
       "global": {
         "haptics": "bool, default true",
         "volumeButtons": "bool, default true",
+        "numberKeys": "bool, default false (true when 'layout' is NUMBERS): shows the Numbers layout, never on Apple TV",
         "layout": "TOUCH | DPAD | NUMBERS",
         "dpadTaps": "bool, legacy: read only when 'layout' is missing, removed on the next layout change",
         "companion.id": "string, 12 hex digits, the stable _i for Apple TV"
@@ -50,6 +51,7 @@
       "current": "string tv id",
       "haptics": "bool, default true",
       "volumeButtons": "bool, default true",
+      "numberKeys": "bool, default false (true when 'layout' is numbers)",
       "layout": "touch | dpad | numbers",
       "dpadTaps": "bool, legacy",
       "companion.id": "string"

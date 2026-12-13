@@ -181,8 +181,15 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     val volumeButtons: Boolean get() = options.volumeButtons
     /** Superfície de toque ou setas (D-pad). */
     val layout: RemoteLayout get() = options.layout
+    /** Number keys (Mais → Opções): the Numbers layout, off by default. */
+    val numberKeys: Boolean get() = options.numberKeys
+    /** The Numbers layout is offered when switched on, and never for an Apple TV (it has no number keys). */
+    val numbersAvailable: Boolean get() = numberKeys && current?.kind != TvKind.APPLE
+    /** The layout on screen: Numbers falls back to the arrows where it isn't offered (the choice stays saved). */
+    val shownLayout: RemoteLayout get() = if (layout == RemoteLayout.NUMBERS && !numbersAvailable) RemoteLayout.DPAD else layout
 
     fun changeHaptics(on: Boolean) = options.changeHaptics(on)
+    fun changeNumberKeys(on: Boolean) = options.changeNumberKeys(on)
     fun changeVolumeButtons(on: Boolean) = options.changeVolumeButtons(on)
     fun changeLayout(new: RemoteLayout) = options.changeLayout(new)
 

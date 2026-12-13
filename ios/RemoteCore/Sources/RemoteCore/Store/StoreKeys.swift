@@ -7,6 +7,8 @@ public enum StoreKeys {
     public static let current = "current"
     public static let haptics = "haptics"
     public static let volumeButtons = "volumeButtons"
+    /// The Numbers layout: off by default, never on Apple TV (it has no number keys).
+    public static let numberKeys = "numberKeys"
     public static let layout = "layout"
     /// As "setas nas bordas" de antes: só se lê sem `layout`, e sai na próxima mudança.
     public static let dpadTaps = "dpadTaps"
