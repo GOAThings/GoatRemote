@@ -832,7 +832,7 @@ struct SmallKey: View {
     var body: some View {
         PressArea(onTap: onTap, onHold: onHold) { pressed in
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.text)
+                Image(systemName: symbol).font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.text)
                     .frame(height: 22)
                 if model.keyNames {
                     Text(label).font(.goat(10, .medium)).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.8)

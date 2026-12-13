@@ -555,6 +555,7 @@ struct MoreSheet: View {
         PressArea(onTap: { model.press(key) }, onHold: { model.hold(key, down: $0) }) { pressed in
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.text)
+                    .frame(height: 26)
                 Text(title).font(.goat(12, .medium)).foregroundStyle(Theme.dim).lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 68)
