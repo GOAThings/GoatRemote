@@ -121,9 +121,7 @@ extension View {
 /// Adwaita Sans (a fonte do GoatTV, derivada do Inter, OFL), lida do ficheiro da app, com o peso pela variação da fonte.
 @MainActor
 enum GoatFont {
-    // Mockup branch: SF Pro (the system font) everywhere.
-    private static let descriptor: CTFontDescriptor? = nil
-    private static let unusedDescriptor: CTFontDescriptor? = {
+    private static let descriptor: CTFontDescriptor? = {
         guard let url = Bundle.main.url(forResource: "adwaita_sans", withExtension: "ttf"),
               let all = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] else { return nil }
         return all.first
@@ -137,7 +135,9 @@ enum GoatFont {
         if let font = cache[key] { return font }
         let font: Font
         if let descriptor {
-            let varied = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: weightAxis) as CFNumber, value(weight))
+            // Mockup branch: Inter 4, with its optical size following the text size (like SF Pro Text / Display).
+            let weighted = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: weightAxis) as CFNumber, value(weight))
+            let varied = CTFontDescriptorCreateCopyWithVariation(weighted, NSNumber(value: 0x6F70737A) as CFNumber, min(max(size, 14), 32))
             font = Font(CTFontCreateWithFontDescriptor(varied, size, nil))
         } else {
             font = .system(size: size, weight: weight)
