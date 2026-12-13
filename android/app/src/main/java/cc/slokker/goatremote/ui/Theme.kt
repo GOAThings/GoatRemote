@@ -146,12 +146,12 @@ private val KEY_SHADOW = Color(0x66141E3C)
 
 fun hexColor(value: Long) = Color(0xFF000000 or value)
 
-/** Adwaita Sans (a fonte do GoatTV, derivada do Inter, OFL), com o peso pela variação da fonte. */
-private fun adwaita(w: Int) = Font(R.font.adwaita_sans, weight = FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+/** Inter 4 (OFL), the font of every Goat app, with the weight set through the font's variation. */
+private fun inter(w: Int) = Font(R.font.inter, weight = FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 
-val GoatFont = FontFamily(adwaita(400), adwaita(500), adwaita(600), adwaita(700), adwaita(800))
+val GoatFont = FontFamily(inter(400), inter(500), inter(600), inter(700), inter(800))
 
-/** Material's styles in Adwaita Sans, with the font's own line height and no extra letter spacing (as in the mockups). */
+/** Material's styles in Inter, with the font's own line height and no extra letter spacing (as in the mockups). */
 private fun TextStyle.goat() = copy(fontFamily = GoatFont, letterSpacing = 0.sp, lineHeight = TextUnit.Unspecified)
 
 private val GoatType = Typography().let { t ->

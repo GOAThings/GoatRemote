@@ -34,7 +34,7 @@ struct ContentView: View {
             }
         }
         .tint(Theme.accent)
-        // Adwaita Sans (a fonte do GoatTV) em todo o texto que não escolhe outra.
+        // Inter in all text that does not pick another font.
         .font(.goat(.body))
         .sheet(item: $model.pairing) { pairing in
             PairingSheet(pairing: pairing)

@@ -118,24 +118,27 @@ extension View {
     }
 }
 
-/// Adwaita Sans (a fonte do GoatTV, derivada do Inter, OFL), lida do ficheiro da app, com o peso pela variação da fonte.
+/// Inter 4 (OFL), the font of every Goat app, read from the app's file: weight and optical size (like SF Pro Text / Display) set through the font's variations.
 @MainActor
 enum GoatFont {
     private static let descriptor: CTFontDescriptor? = {
-        guard let url = Bundle.main.url(forResource: "adwaita_sans", withExtension: "ttf"),
+        guard let url = Bundle.main.url(forResource: "inter", withExtension: "ttf"),
               let all = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] else { return nil }
         return all.first
     }()
     private static var cache: [String: Font] = [:]
     /// O eixo "wght" da fonte.
     private static let weightAxis = 0x77676874
+    /// The "opsz" axis: Inter's optical size, from 14 (text) to 32 (display).
+    private static let opticalSizeAxis = 0x6F70737A
 
     static func font(_ size: CGFloat, _ weight: Font.Weight) -> Font {
         let key = "\(size)/\(value(weight))"
         if let font = cache[key] { return font }
         let font: Font
         if let descriptor {
-            let varied = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: weightAxis) as CFNumber, value(weight))
+            let weighted = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: weightAxis) as CFNumber, value(weight))
+            let varied = CTFontDescriptorCreateCopyWithVariation(weighted, NSNumber(value: opticalSizeAxis) as CFNumber, min(max(size, 14), 32))
             font = Font(CTFontCreateWithFontDescriptor(varied, size, nil))
         } else {
             font = .system(size: size, weight: weight)
@@ -157,10 +160,10 @@ enum GoatFont {
 }
 
 extension Font {
-    /// Adwaita Sans num tamanho fixo.
+    /// Inter at a fixed size.
     @MainActor static func goat(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { GoatFont.font(size, weight) }
 
-    /// Adwaita Sans no tamanho de um estilo do iOS (cresce com o Texto Dinâmico).
+    /// Inter at the size of an iOS text style (grows with Dynamic Type).
     @MainActor static func goat(_ style: Font.TextStyle, _ weight: Font.Weight? = nil) -> Font {
         let (size, ui, base) = metrics(style)
         return GoatFont.font(UIFontMetrics(forTextStyle: ui).scaledValue(for: size).rounded(), weight ?? base)
