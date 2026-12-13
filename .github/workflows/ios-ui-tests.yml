@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      appearance:
+        description: light or dark
+        default: light
 
 permissions:
   contents: read
@@ -41,6 +45,7 @@ jobs:
           SIM=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]( Pro)? \(' | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           echo "SIM=$SIM" >> "$GITHUB_ENV"
           xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl ui "$SIM" appearance "${{ inputs.appearance || 'light' }}"
       - name: Testes
         working-directory: ios
         run: |

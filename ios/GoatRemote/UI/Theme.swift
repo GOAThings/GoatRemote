@@ -121,7 +121,9 @@ extension View {
 /// Adwaita Sans (a fonte do GoatTV, derivada do Inter, OFL), lida do ficheiro da app, com o peso pela variação da fonte.
 @MainActor
 enum GoatFont {
-    private static let descriptor: CTFontDescriptor? = {
+    // Mockup branch: SF Pro (the system font) everywhere.
+    private static let descriptor: CTFontDescriptor? = nil
+    private static let unusedDescriptor: CTFontDescriptor? = {
         guard let url = Bundle.main.url(forResource: "adwaita_sans", withExtension: "ttf"),
               let all = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] else { return nil }
         return all.first
