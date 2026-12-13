@@ -198,9 +198,32 @@ struct ChannelsSheet: View {
     @State private var clock = Date()
 
     var body: some View {
-        NavigationStack {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Strings.channels).font(.goat(26, .heavy)).foregroundStyle(Theme.text)
+                .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 12)
+                .accessibilityAddTraits(.isHeader)
+            // Search and groups stay at the top, so you can type or pick a group straight away; the list scrolls below.
+            if let list = model.channels, !list.channels.isEmpty {
+                searchField.padding(.horizontal, 18)
+                if !list.groups.isEmpty || !list.lists.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 7) {
+                            chip(Strings.all, selected: filter == nil, id: "group:*") { filter = nil }
+                            // As listas de favoritos primeiro, com a estrela, como no GoatTV (a seguir aos Favoritos).
+                            ForEach(list.lists) { l in
+                                chip("★ " + l.name, selected: filter == "l:" + l.id, id: "list:\(l.name)") { filter = "l:" + l.id }
+                            }
+                            ForEach(list.groups) { g in
+                                chip(g.name, selected: filter == "g:" + g.id, id: "group:\(g.name)") { filter = "g:" + g.id }
+                            }
+                        }
+                        .padding(.horizontal, 18)
+                    }
+                    .padding(.top, 10)
+                }
+            }
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     if let problem = model.playProblem {
                         Text(problem).font(.goat(.footnote)).foregroundStyle(.orange).padding(.bottom, 6)
                             .accessibilityIdentifier("channels-problem")
@@ -211,11 +234,9 @@ struct ChannelsSheet: View {
                         state
                     }
                 }
-                .padding(18)
+                .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(Strings.channels)
-            .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear { model.refreshChannels() }
         // O guia pede-se quando a lista chega e de minuto a minuto.
@@ -233,54 +254,61 @@ struct ChannelsSheet: View {
         }
     }
 
-    @ViewBuilder
-    private func content(_ list: ChannelList) -> some View {
-        let groupNames = Dictionary(list.groups.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        if let current = list.channels.first(where: { $0.key == list.current }) {
-            nowPlaying(current)
-        }
-        let favorites = list.channels.filter(\.favorite)
-        if !favorites.isEmpty {
-            section(Strings.favourites).padding(.top, 10)
-            ForEach(favorites) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }, programme: showing($0)) }
-        }
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Theme.dim)
+    private var now: Int64 { Int64(clock.timeIntervalSince1970 * 1000) }
+
+    /// The channel search: a flat field in the card colour, like the rest of the sheet.
+    private var searchField: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.dim)
             TextField(Strings.searchChannels, text: $query)
+                .font(.goat(16))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .accessibilityIdentifier("channels-search")
         }
-        .padding(12)
-        .liquidGlass(RoundedRectangle(cornerRadius: 14, style: .continuous), interactive: false)
-        .padding(.top, 10)
-        if !list.groups.isEmpty || !list.lists.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip(Strings.all, selected: filter == nil, id: "group:*") { filter = nil }
-                    // As listas de favoritos primeiro, com a estrela, como no GoatTV (a seguir aos Favoritos).
-                    ForEach(list.lists) { l in
-                        chip("★ " + l.name, selected: filter == "l:" + l.id, id: "list:\(l.name)") { filter = "l:" + l.id }
-                    }
-                    ForEach(list.groups) { g in
-                        chip(g.name, selected: filter == "g:" + g.id, id: "group:\(g.name)") { filter = "g:" + g.id }
-                    }
-                }
-            }
-            .padding(.vertical, 6)
+        .padding(.horizontal, 13)
+        .frame(height: 44)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+    }
+
+    @ViewBuilder
+    private func content(_ list: ChannelList) -> some View {
+        let groupNames = Dictionary(list.groups.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        // While searching or in a group, only the matching channels.
+        let browsing = query.trimmingCharacters(in: .whitespaces).isEmpty && filter == nil
+        if browsing, let current = list.channels.first(where: { $0.key == list.current }) {
+            nowPlaying(current, programme: showing(current))
         }
+        let favorites = list.channels.filter(\.favorite)
+        if browsing, !favorites.isEmpty {
+            section(Strings.favourites)
+            ForEach(Array(favorites.enumerated()), id: \.element.id) { i, ch in
+                row(ch, current: ch.key == list.current, group: ch.group.flatMap { groupNames[$0] }, programme: showing(ch), index: i, count: favorites.count)
+            }
+        }
+        section(heading(list, groupNames))
         let shown = filtered(list)
         if shown.isEmpty {
             Text(list.channels.isEmpty ? Strings.thereAreNoChannelsInGoattvs
                                        : Strings.noChannelsFound)
                 .font(.goat(.subheadline)).foregroundStyle(Theme.dim).padding(.vertical, 12)
         }
-        ForEach(shown) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }, programme: showing($0)) }
+        ForEach(Array(shown.enumerated()), id: \.element.id) { i, ch in
+            row(ch, current: ch.key == list.current, group: ch.group.flatMap { groupNames[$0] }, programme: showing(ch), index: i, count: shown.count)
+        }
         if list.truncated {
             Text(Strings.theListIsTooLongOnly)
                 .font(.goat(.caption)).foregroundStyle(Theme.dim).padding(.vertical, 8)
         }
+    }
+
+    /// The full list's heading: the chip that is picked (All, a list or a group).
+    private func heading(_ list: ChannelList, _ groupNames: [String: String]) -> String {
+        guard let filter else { return Strings.all }
+        let id = String(filter.dropFirst(2))
+        if filter.hasPrefix("l:") { return "★ " + (list.lists.first { $0.id == id }?.name ?? "") }
+        return groupNames[id] ?? Strings.all
     }
 
     private func filtered(_ list: ChannelList) -> [TVChannel] {
@@ -331,26 +359,32 @@ struct ChannelsSheet: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title.uppercased()).font(.goat(12, .bold)).tracking(0.7).foregroundStyle(Theme.faint)
+        Text(title.uppercased()).font(.goat(12, .bold)).tracking(0.8).foregroundStyle(Theme.dim)
+            .padding(.horizontal, 6).padding(.top, 18).padding(.bottom, 7)
     }
 
-    /// O canal que está a dar, em cartão no topo da lista.
-    private func nowPlaying(_ channel: TVChannel) -> some View {
+    /// What's on the TV, in its own panel at the top of the list: tap to play it again.
+    private func nowPlaying(_ channel: TVChannel, programme: Programme?) -> some View {
         Button {
             model.play(channel)
         } label: {
             HStack(spacing: 12) {
-                ChannelLogoView(channel: channel, size: CGSize(width: 56, height: 38), background: Theme.chip)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text((Strings.nowPlaying + (channel.num.map { " · \($0)" } ?? "")).uppercased())
-                        .font(.goat(11, .bold)).tracking(0.6).foregroundStyle(Theme.faint).lineLimit(1)
-                    Text(channel.name).font(.goat(17, .bold)).foregroundStyle(Theme.text).lineLimit(1)
+                ChannelLogoView(channel: channel, size: CGSize(width: 48, height: 34), background: Theme.surfaceHigh)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Strings.nowPlaying + (channel.num.map { " · \($0)" } ?? ""))
+                        .font(.goat(12.5, .semibold)).foregroundStyle(Theme.accent).lineLimit(1)
+                    Text(channel.name).font(.goat(16, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    if let programme {
+                        let left = max(1, (programme.endMs - now) / 60_000 + 1)
+                        Text(programme.title + " · " + Lf("{0} min left", "faltam {0} min", left))
+                            .font(.goat(13)).foregroundStyle(Theme.dim).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "play.fill").foregroundStyle(Theme.accent)
+                Image(systemName: "play.fill").font(.system(size: 17)).foregroundStyle(Theme.accent)
             }
-            .padding(12)
-            .background(HeroBackground(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)))
+            .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -359,51 +393,58 @@ struct ChannelsSheet: View {
 
     private func chip(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.goat(.subheadline, selected ? .bold : .regular)).lineLimit(1)
+            Text(title).font(.goat(14, .semibold)).lineLimit(1)
                 .foregroundStyle(selected ? Theme.onPrimary : Theme.dim)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(selected ? Theme.primary : Color.clear))
+                .frame(height: 32)
+                .background(Capsule().fill(selected ? Theme.primary : Theme.card))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(id)
     }
 
-    private func row(_ channel: TVChannel, current: Bool, group: String?, programme: Programme? = nil) -> some View {
-        Button {
+    /// One channel in a flat panel: rows [index] of [count] share it, with a line between them after the logo.
+    private func row(_ channel: TVChannel, current: Bool, group: String?, programme: Programme?, index: Int, count: Int) -> some View {
+        let top: CGFloat = index == 0 ? 16 : 0
+        let bottom: CGFloat = index == count - 1 ? 16 : 0
+        return Button {
             model.play(channel)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 0) {
                 Text(channel.num.map { String($0) } ?? "")
-                    .font(.footnote.monospacedDigit()).foregroundStyle(Theme.faint)
-                    .frame(width: 36, alignment: .leading)
-                ChannelLogoView(channel: channel)
+                    .font(.goat(13, .semibold).monospacedDigit()).foregroundStyle(Theme.faint)
+                    .frame(width: 26)
+                ChannelLogoView(channel: channel, size: CGSize(width: 44, height: 32), background: Theme.surfaceHigh)
+                    .padding(.leading, 6).padding(.trailing, 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(channel.name).font(.goat(16, .semibold)).foregroundStyle(current ? Theme.accent : Theme.text).lineLimit(1)
                     // Com guia, o programa que está a dar e quanto já passou; sem guia, o grupo.
                     if let programme {
-                        Text(programme.title).font(.goat(.footnote)).foregroundStyle(Theme.dim).lineLimit(1)
+                        Text(programme.title).font(.goat(13)).foregroundStyle(Theme.dim).lineLimit(1)
                             .accessibilityIdentifier("programme:\(channel.name)")
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.faint.opacity(0.25)).frame(width: 120, height: 3)
-                            Capsule().fill(current ? Theme.accent : Theme.dim)
-                                .frame(width: 120 * programme.progress(now: Int64(clock.timeIntervalSince1970 * 1000)), height: 3)
+                            Capsule().fill(Theme.line).frame(width: 110, height: 3)
+                            Capsule().fill(Theme.accent).frame(width: 110 * programme.progress(now: now), height: 3)
                         }
-                        .padding(.top, 3)
+                        .padding(.top, 4)
                     } else if let group {
-                        Text(group).font(.goat(.footnote)).foregroundStyle(Theme.faint).lineLimit(1)
+                        Text(group).font(.goat(13)).foregroundStyle(Theme.dim).lineLimit(1)
                     }
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 if current {
-                    Image(systemName: "play.fill").foregroundStyle(Theme.accent)
+                    Image(systemName: "play.fill").font(.system(size: 16)).foregroundStyle(Theme.accent)
                 } else if channel.favorite {
-                    Image(systemName: "star.fill").font(.goat(.footnote)).foregroundStyle(Theme.favorite)
+                    Image(systemName: "star.fill").font(.system(size: 15)).foregroundStyle(Theme.favorite)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(current ? Theme.accent.opacity(0.13) : .clear))
+            .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 9)
+            .background(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
+                                               topTrailingRadius: top, style: .continuous).fill(Theme.card))
+            .overlay(alignment: .top) {
+                if index > 0 { Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 88) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

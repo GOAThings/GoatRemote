@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "अभी तक कोई टीवी नहीं मिला",
+  "Still looking on this Wi-Fi…": "इस Wi-Fi पर अब भी खोज रहे हैं…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "टीवी चालू करें और देखें कि वह उसी Wi-Fi पर है जिस पर यह iPhone है।",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "टीवी चालू करें और देखें कि वह उसी Wi-Fi पर है जिस पर यह फ़ोन है।",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "गेस्ट Wi-Fi और कुछ मेश राउटर डिवाइस को एक-दूसरे से अलग रखते हैं। अपना मुख्य Wi-Fi आज़माएँ।",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "या नीचे टीवी का IP पता लिखें। यह टीवी की सेटिंग्स → नेटवर्क में मिलेगा।",
+  "Search again": "फिर से खोजें",
+  "Type the IP": "IP लिखें",
   "Add a TV": "टीवी जोड़ें",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "कई बार कोशिश करने के बाद Apple TV कुछ देर के लिए पेयरिंग रोक रहा है। {0} इंतज़ार करें (या Apple TV रीस्टार्ट करें) और Apple TV के चालू और स्क्रीन पर होने पर फिर से कोशिश करें।",
   "All": "सभी",

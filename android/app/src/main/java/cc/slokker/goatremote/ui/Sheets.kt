@@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -69,6 +72,8 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.TvOff
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
@@ -383,10 +388,28 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
     fun showing(channel: TvChannel) = guide?.items?.get(channel.key)?.showing(clock)
     GoatSheet(onDismiss, skipPartial = true) {
         SheetTitle(Strings.channels)
+        // Search and groups stay at the top, so you can type or pick a group straight away; the list scrolls below.
+        if (list != null && list.channels.isNotEmpty()) {
+            SearchField(query, { query = it.take(100) }, Modifier.padding(horizontal = 18.dp).fillMaxWidth().testTag("channels-search"))
+            if (list.groups.isNotEmpty() || list.lists.isNotEmpty()) {
+                LazyRow(
+                    Modifier.padding(top = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    item { GroupChip(Strings.all, filter == null, "group:*") { filter = null } }
+                    // As listas de favoritos primeiro, com a estrela, como no GoatTV (a seguir aos Favoritos).
+                    items(list.lists, key = { "l:" + it.id }) { l ->
+                        GroupChip("★ " + l.name, filter == "l:" + l.id, "list:" + l.name) { filter = "l:" + l.id }
+                    }
+                    items(list.groups, key = { "g:" + it.id }) { g -> GroupChip(g.name, filter == "g:" + g.id, "group:" + g.name) { filter = "g:" + g.id } }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
         LazyColumn(
             modifier = Modifier.testTag("channels-list"),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp),
         ) {
             vm.playProblem?.let { problem ->
                 item(key = "problem") {
@@ -397,39 +420,24 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                 item(key = "state") { ChannelsState(vm) }
                 return@LazyColumn
             }
-            val current = list.channels.firstOrNull { it.key == list.current }
-            if (current != null) item(key = "c:" + current.key) { NowPlayingRow(vm, current) }
             val groupNames = list.groups.associate { it.id to it.name }
+            // While searching or in a group, only the matching channels.
+            val browsing = query.isBlank() && filter == null
+            val current = list.channels.firstOrNull { it.key == list.current }
+            if (browsing && current != null) item(key = "c:" + current.key) { NowPlayingRow(vm, current, showing(current), clock) }
             val favorites = list.channels.filter { it.favorite }
-            if (favorites.isNotEmpty()) {
+            if (browsing && favorites.isNotEmpty()) {
                 item(key = "s:fav") { Section(Strings.favourites) }
-                items(favorites, key = { "f:" + it.key }) { ChannelRow(vm, it, it.key == list.current, groupNames[it.group], showing(it), clock) }
-            }
-            item(key = "search") {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it.take(100) },
-                    placeholder = { Text(Strings.searchChannels) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Theme.dim) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Theme.accent, unfocusedBorderColor = Theme.faint),
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("channels-search"),
-                )
-            }
-            if (list.groups.isNotEmpty() || list.lists.isNotEmpty()) {
-                item(key = "groups") {
-                    LazyRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item { GroupChip(Strings.all, filter == null, "group:*") { filter = null } }
-                        // As listas de favoritos primeiro, com a estrela, como no GoatTV (a seguir aos Favoritos).
-                        items(list.lists, key = { "l:" + it.id }) { l ->
-                            GroupChip("★ " + l.name, filter == "l:" + l.id, "list:" + l.name) { filter = "l:" + l.id }
-                        }
-                        items(list.groups, key = { "g:" + it.id }) { g -> GroupChip(g.name, filter == "g:" + g.id, "group:" + g.name) { filter = "g:" + g.id } }
-                    }
+                itemsIndexed(favorites, key = { _, it -> "f:" + it.key }) { i, it ->
+                    ChannelRow(vm, it, it.key == list.current, groupNames[it.group], showing(it), clock, i, favorites.size)
                 }
             }
+            val heading = when {
+                filter == null -> Strings.all
+                filter!!.startsWith("l:") -> "★ " + (list.lists.firstOrNull { it.id == filter!!.substring(2) }?.name ?: "")
+                else -> groupNames[filter!!.substring(2)] ?: Strings.all
+            }
+            item(key = "s:all") { Section(heading) }
             if (shown.isEmpty()) {
                 item(key = "empty") {
                     Text(
@@ -439,7 +447,9 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                     )
                 }
             }
-            items(shown, key = { "l:" + it.key }) { ChannelRow(vm, it, it.key == list.current, groupNames[it.group], showing(it), clock) }
+            itemsIndexed(shown, key = { _, it -> "l:" + it.key }) { i, it ->
+                ChannelRow(vm, it, it.key == list.current, groupNames[it.group], showing(it), clock, i, shown.size)
+            }
             if (list.truncated) {
                 item(key = "truncated") {
                     Text(Strings.theListIsTooLongOnly,
@@ -448,6 +458,33 @@ fun ChannelsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+/** The channel search: a flat field in the card colour, like the rest of the sheet. */
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier) {
+    androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+        textStyle = androidx.compose.ui.text.TextStyle(color = Theme.text, fontSize = 16.sp, fontFamily = GoatFont),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.accent),
+        modifier = modifier,
+        decorationBox = { field ->
+            Row(
+                Modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).background(Theme.card).padding(horizontal = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = Theme.dim, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(9.dp))
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(Strings.searchChannels, color = Theme.faint, fontSize = 16.sp, maxLines = 1)
+                    field()
+                }
+            }
+        },
+    )
 }
 
 /** Sem lista: a carregar, o GoatTV fechado (com "Abrir o GoatTV" se der para o abrir daqui) ou uma falha. */
@@ -480,62 +517,78 @@ private fun ChannelsState(vm: RemoteViewModel) {
 
 @Composable
 private fun GroupChip(title: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
     Box(
-        Modifier.clip(shape)
-            .background(if (selected) Theme.primary else Color.Transparent)
+        Modifier.height(32.dp).clip(RoundedCornerShape(50))
+            .background(if (selected) Theme.primary else Theme.card)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .padding(horizontal = 14.dp)
+            .semantics { this.selected = selected }
             .testTag(tag),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(title, color = if (selected) Theme.onPrimary else Theme.dim, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        Text(title, color = if (selected) Theme.onPrimary else Theme.dim, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** O canal que está a dar, em cartão no topo da lista. */
+/** What's on the TV, in its own panel at the top of the list: tap to play it again. */
 @Composable
-private fun NowPlayingRow(vm: RemoteViewModel, channel: TvChannel) {
+private fun NowPlayingRow(vm: RemoteViewModel, channel: TvChannel, programme: cc.slokker.goatremote.data.Programme?, now: Long) {
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 4.dp).hero(RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Theme.card)
             .clickable { vm.play(channel) }
-            .padding(12.dp)
+            .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
             .semantics { contentDescription = channel.name }
             .testTag("channel:" + channel.name),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChannelLogo(vm, channel, 56.dp, 38.dp, Theme.chip)
+        ChannelLogo(vm, channel, 48.dp, 34.dp, Theme.surfaceHigh)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text((Strings.nowPlaying + (channel.num?.let { " · $it" } ?: "")).uppercase(), color = Theme.faint, fontSize = 11.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, maxLines = 1)
-            Text(channel.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(Strings.nowPlaying + (channel.num?.let { " · $it" } ?: ""), color = Theme.accent, fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(channel.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (programme != null) {
+                val left = ((programme.endMs - now) / 60_000 + 1).toInt().coerceAtLeast(1)
+                Text(programme.title + " · " + Lf("{0} min left", "faltam {0} min", left), color = Theme.dim, fontSize = 13.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Icon(Icons.Rounded.PlayArrow, null, tint = Theme.accent, modifier = Modifier.size(20.dp))
+        Icon(Icons.Rounded.PlayArrow, null, tint = Theme.accent, modifier = Modifier.size(22.dp))
     }
 }
 
+/** One channel in a flat panel: rows [index] of [count] share it, with a line between them after the logo. */
 @Composable
 private fun ChannelRow(
     vm: RemoteViewModel,
     channel: TvChannel,
     current: Boolean,
     group: String?,
-    programme: cc.slokker.goatremote.data.Programme? = null,
-    now: Long = 0L,
+    programme: cc.slokker.goatremote.data.Programme?,
+    now: Long,
+    index: Int,
+    count: Int,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val top = if (index == 0) 16.dp else 0.dp
+    val bottom = if (index == count - 1) 16.dp else 0.dp
+    val line = Theme.line
     Row(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(if (current) Theme.accent.copy(alpha = 0.13f) else Color.Transparent)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Theme.card)
+            .drawBehind {
+                if (index > 0) drawRect(line, topLeft = androidx.compose.ui.geometry.Offset(88.dp.toPx(), 0f),
+                    size = androidx.compose.ui.geometry.Size(size.width - 88.dp.toPx(), 1.dp.toPx()))
+            }
             .clickable { vm.play(channel) }
-            .padding(horizontal = 8.dp, vertical = 7.dp)
+            .padding(start = 6.dp, end = 14.dp, top = 9.dp, bottom = 9.dp)
             .semantics { contentDescription = channel.name }
             .testTag("channel:" + channel.name),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(channel.num?.toString() ?: "", color = Theme.faint, fontSize = 13.sp, maxLines = 1, modifier = Modifier.width(40.dp))
-        ChannelLogo(vm, channel, 52.dp, 36.dp)
+        Text(channel.num?.toString() ?: "", color = Theme.faint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            textAlign = TextAlign.Center, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.width(26.dp))
+        Spacer(Modifier.width(6.dp))
+        ChannelLogo(vm, channel, 44.dp, 32.dp, Theme.surfaceHigh)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(channel.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -544,11 +597,11 @@ private fun ChannelRow(
             if (programme != null) {
                 Text(programme.title, color = Theme.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("programme:" + channel.name))
-                Box(Modifier.padding(top = 4.dp).width(120.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Theme.faint.copy(alpha = 0.25f))) {
-                    Box(Modifier.fillMaxWidth(programme.progress(now)).height(3.dp).background(if (current) Theme.accent else Theme.dim))
+                Box(Modifier.padding(top = 5.dp).width(110.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Theme.line)) {
+                    Box(Modifier.fillMaxWidth(programme.progress(now)).height(3.dp).background(Theme.accent))
                 }
             } else if (group != null) {
-                Text(group, color = Theme.faint, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(group, color = Theme.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (current) Icon(Icons.Rounded.PlayArrow, null, tint = Theme.accent, modifier = Modifier.size(20.dp))
@@ -1009,13 +1062,40 @@ fun AddTvScreen(vm: RemoteViewModel) {
 private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
     val found by vm.finder.found.collectAsState()
     var manualIp by remember { mutableStateOf("") }
+    // Each "Search again" starts a new round; after 10 s with nothing found, the spinner turns into the tips card.
+    var round by remember { mutableIntStateOf(0) }
+    var slow by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val ipFocus = remember { FocusRequester() }
     DisposableEffect(Unit) {
         vm.finder.start()
         onDispose { vm.finder.stop() }
     }
-    LazyColumn(modifier, contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
+    LaunchedEffect(round) {
+        slow = false
+        kotlinx.coroutines.delay(NO_TV_HINT_MS)
+        slow = true
+    }
+    LazyColumn(modifier, state = list, contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
         item { Section(Strings.onThisNetwork) }
-        if (found.isEmpty()) {
+        if (found.isEmpty() && slow) {
+            item {
+                NoTvFound(
+                    onSearchAgain = {
+                        vm.finder.stop()
+                        vm.finder.start()
+                        round++
+                    },
+                    onTypeIp = {
+                        scope.launch {
+                            list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1)
+                            runCatching { ipFocus.requestFocus() }
+                        }
+                    },
+                )
+            }
+        } else if (found.isEmpty()) {
             item {
                 Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(color = Theme.dim, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
@@ -1060,7 +1140,7 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Theme.accent, unfocusedBorderColor = Theme.faint),
-                    modifier = Modifier.weight(1f).testTag("manual-ip"),
+                    modifier = Modifier.weight(1f).focusRequester(ipFocus).testTag("manual-ip"),
                 )
                 Spacer(Modifier.width(10.dp))
                 // Só um endereço vai para a TV: um texto colado (o diagnóstico, por exemplo) deixa o botão desligado.
@@ -1070,5 +1150,51 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
                 }
             }
         }
+    }
+}
+
+/** How long the Add a TV list waits with nothing found before it shows the tips. */
+internal const val NO_TV_HINT_MS = 10_000L
+
+/** No TV has answered for a while: the likely reasons, a new search, and the way to type the IP. The search keeps going. */
+@Composable
+private fun NoTvFound(onSearchAgain: () -> Unit, onTypeIp: () -> Unit) {
+    Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(14.dp).testTag("add:no-tv")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OptionIcon(Icons.Rounded.TvOff, Theme.accent2)
+            Column {
+                Text(Strings.noTvFoundYet, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(Strings.stillLookingOnThisWifi, color = Theme.dim, fontSize = 13.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme.line))
+        Spacer(Modifier.height(10.dp))
+        listOf(Strings.turnTheTvOnSameWifi, Strings.guestWifiKeepsDevicesApart, Strings.orTypeTheTvsIpBelow).forEachIndexed { i, tip ->
+            Row(Modifier.padding(vertical = 4.dp)) {
+                Box(
+                    Modifier.padding(top = 1.dp).size(20.dp).clip(RoundedCornerShape(6.dp)).background(Theme.chip),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${i + 1}", color = Theme.dim, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.width(10.dp))
+                Text(tip, fontSize = 14.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HintButton(Strings.searchAgain, primary = false, tag = "add:search-again", onClick = onSearchAgain, modifier = Modifier.weight(1f))
+            HintButton(Strings.typeTheIp, primary = true, tag = "add:type-ip", onClick = onTypeIp, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HintButton(label: String, primary: Boolean, tag: String, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier.height(42.dp).clip(RoundedCornerShape(10.dp)).background(if (primary) Theme.primary else Theme.chip)
+            .clickable(role = Role.Button, onClick = onClick).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = if (primary) Theme.onPrimary else Theme.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }

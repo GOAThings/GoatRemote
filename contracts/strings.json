@@ -11,6 +11,62 @@
     }
   },
   "strings": {
+    "noTvFoundYet": {
+      "en": "No TV found yet",
+      "pt": "Ainda não encontrei nenhuma TV",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "stillLookingOnThisWifi": {
+      "en": "Still looking on this Wi-Fi…",
+      "pt": "Continuo à procura nesta rede Wi-Fi…",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "turnTheTvOnSameWifi": {
+      "en": "Turn the TV on and check it's on the same Wi-Fi as this {phone}.",
+      "pt": "Liga a TV e confirma que está na mesma rede Wi-Fi que este {phone}.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "guestWifiKeepsDevicesApart": {
+      "en": "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.",
+      "pt": "As redes de convidados e alguns routers mesh separam os aparelhos. Experimenta a rede Wi-Fi principal.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "orTypeTheTvsIpBelow": {
+      "en": "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.",
+      "pt": "Ou escreve o endereço IP da TV aqui em baixo. Está nas Definições da TV → Rede.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "searchAgain": {
+      "en": "Search again",
+      "pt": "Procurar outra vez",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "typeTheIp": {
+      "en": "Type the IP",
+      "pt": "Escrever o IP",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "keys": {
       "en": "Keys",
       "pt": "Teclas",

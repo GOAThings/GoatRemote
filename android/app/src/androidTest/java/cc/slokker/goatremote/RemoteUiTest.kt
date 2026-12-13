@@ -143,7 +143,7 @@ class RemoteUiTest {
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("logo", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         pause(0.5)
         shot("channels")
-        rule.onNodeWithTag("channels-list").performScrollToNode(hasTestTag("group:News"))
+        // Search and groups sit above the list (they do not scroll with it).
         rule.onNodeWithTag("group:News").performClick()
         rule.onNodeWithTag("channels-list").performScrollToNode(hasTestTag("channel:News 24"))
         rule.onAllNodesWithTag("channel:News 24")[0].performClick()

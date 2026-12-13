@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -151,7 +152,7 @@ fun RemoteScreen(vm: RemoteViewModel) {
         val now = vm.nowPlaying
         if (now != null) {
             Spacer(Modifier.height(14.dp))
-            NowCard(vm, now) { sheet = Sheet.CHANNELS }
+            NowCard(vm, now)
         }
         Spacer(Modifier.height(12.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -181,7 +182,7 @@ fun RemoteScreen(vm: RemoteViewModel) {
             SmallKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", names) { vm.showKeyboard = true }
             SmallKey(Icons.Rounded.Apps, "Apps", "apps", names) { sheet = Sheet.APPS }
             // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
-            if (vm.hasChannels && now == null) SmallKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", names) { sheet = Sheet.CHANNELS }
+            if (vm.hasChannels) SmallKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", names) { sheet = Sheet.CHANNELS }
             SmallKey(Icons.Rounded.FastRewind, Strings.rewind, "key:rewind", names, onHold = { vm.hold(Key.REWIND, it) }) { vm.press(Key.REWIND) }
             SmallKey(Icons.Rounded.FastForward, Strings.forward, "key:fastForward", names, onHold = { vm.hold(Key.FAST_FORWARD, it) }) {
                 vm.press(Key.FAST_FORWARD)
@@ -295,67 +296,57 @@ private val PANEL_SHAPE = RoundedCornerShape(12.dp)
 /** O tabuleiro liso da área das setas (sem o brilho de antes). */
 private fun Modifier.tray(): Modifier = clip(PANEL_SHAPE).background(Theme.card)
 
-/** O canal que o GoatTV está a dar: canal anterior/seguinte e a lista. */
+/**
+ * The channel GoatTV is playing, on one line: logo, programme (or channel), number · channel · time left, and the
+ * previous/next channel keys. The programme's progress runs as a thin line along the bottom edge. The list opens from
+ * the Channels key below.
+ */
 @Composable
-private fun NowCard(vm: RemoteViewModel, channel: TvChannel, onList: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().hero(PANEL_SHAPE).padding(14.dp).testTag("now-card"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ChannelLogo(vm, channel, 62.dp, 42.dp, Theme.chip)
-        Spacer(Modifier.width(12.dp))
-        // Com o /now do GoatTV: o programa, as horas, quanto falta e uma barra; sem ele, só o canal.
-        val now by produceState(System.currentTimeMillis()) {
-            while (true) {
-                delay(15_000)
-                value = System.currentTimeMillis()
-            }
+private fun NowCard(vm: RemoteViewModel, channel: TvChannel) {
+    // Com o /now do GoatTV: o programa, quanto falta e a barra; sem ele, só o canal.
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(15_000)
+            value = System.currentTimeMillis()
         }
-        val programme = vm.nowInfo?.takeIf { it.current == channel.key }?.now?.takeIf { it.startMs <= now && it.endMs > now }
-        Column(Modifier.weight(1f)) {
-            val caption = if (programme != null) listOfNotNull(channel.num?.toString(), channel.name).joinToString(" · ")
-            else "GoatTV" + (channel.num?.let { " · $it" } ?: "")
-            Text(caption.uppercase(), color = Theme.faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(programme?.title ?: channel.name, color = Theme.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            if (programme != null) {
-                Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(Theme.text.copy(alpha = 0.12f))) {
-                    Box(Modifier.fillMaxWidth(programme.progress(now)).height(3.dp).clip(CircleShape).background(Theme.gradient))
-                }
-                val left = ((programme.endMs - now) / 60_000 + 1).toInt()
-                Text("${clock(programme.startMs)} – ${clock(programme.endMs)} · " + Lf("{0} min left", "faltam {0} min", left),
-                    color = Theme.dim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 5.dp).testTag("now-programme"))
+    }
+    val programme = vm.nowInfo?.takeIf { it.current == channel.key }?.now?.takeIf { it.startMs <= now && it.endMs > now }
+    Box(Modifier.fillMaxWidth().tray().testTag("now-card")) {
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChannelLogo(vm, channel, 48.dp, 34.dp, Theme.surfaceHigh)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(programme?.title ?: channel.name, color = Theme.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val parts = if (programme != null) listOfNotNull(channel.num?.toString(), channel.name,
+                    Lf("{0} min left", "faltam {0} min", ((programme.endMs - now) / 60_000 + 1).toInt()))
+                else listOfNotNull("GoatTV", channel.num?.toString())
+                Text(parts.joinToString(" · "), color = Theme.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 1.dp).then(if (programme != null) Modifier.testTag("now-programme") else Modifier))
             }
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ZapKey(Icons.Rounded.KeyboardArrowUp, Strings.nextChannel, "zap:next") { vm.zap(1) }
+            Spacer(Modifier.width(8.dp))
             ZapKey(Icons.Rounded.KeyboardArrowDown, Strings.previousChannel, "zap:previous") { vm.zap(-1) }
+            Spacer(Modifier.width(6.dp))
+            ZapKey(Icons.Rounded.KeyboardArrowUp, Strings.nextChannel, "zap:next") { vm.zap(1) }
         }
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(Theme.primary).clickable(onClick = onList)
-                .semantics { contentDescription = Strings.channels }
-                .testTag("channels"),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Rounded.List, null, tint = Theme.onPrimary, modifier = Modifier.size(22.dp)) }
+        if (programme != null) {
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Theme.line)) {
+                Box(Modifier.fillMaxWidth(programme.progress(now)).fillMaxHeight().background(Theme.accent))
+            }
+        }
     }
 }
-
-/** Hora:minuto, como o telemóvel as mostra. */
-private fun clock(ms: Long): String = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(ms))
 
 @Composable
 private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tag: String, onTap: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     Box(
-        Modifier.size(34.dp, 30.dp).clip(RoundedCornerShape(8.dp)).background(Theme.text.copy(alpha = if (pressed) 0.18f else 0.08f))
+        Modifier.size(46.dp).glass(KEY_SHAPE, pressed)
             .pressable(onTap) { pressed = it }
             .semantics { contentDescription = label }
             .testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = Theme.text, modifier = Modifier.size(18.dp)) }
+    ) { Icon(icon, null, tint = Theme.text, modifier = Modifier.size(24.dp)) }
 }
 
 /** Superfície de toque, setas ou números; a escolha fica guardada. */

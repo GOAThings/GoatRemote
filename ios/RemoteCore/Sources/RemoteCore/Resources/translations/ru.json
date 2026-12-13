@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "Телевизор пока не найден",
+  "Still looking on this Wi-Fi…": "Продолжаем искать в этой сети Wi-Fi…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "Включи телевизор и проверь, что он в той же сети Wi-Fi, что и этот iPhone.",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "Включи телевизор и проверь, что он в той же сети Wi-Fi, что и этот телефон.",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "Гостевой Wi-Fi и некоторые mesh-роутеры изолируют устройства друг от друга. Попробуй основную сеть Wi-Fi.",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "Или введи IP-адрес телевизора ниже. Он есть в настройках телевизора → Сеть.",
+  "Search again": "Искать снова",
+  "Type the IP": "Ввести IP",
   "Add a TV": "Добавить телевизор",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "После нескольких попыток Apple TV на время блокирует сопряжение. Подожди {0} (или перезапусти Apple TV) и попробуй снова, когда Apple TV включена и видна на экране.",
   "All": "Все",

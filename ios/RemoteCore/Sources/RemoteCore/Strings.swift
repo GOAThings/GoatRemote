@@ -95,6 +95,13 @@ public enum Strings {
     public static var numberKeys: String { pick("Number keys", "Teclas numéricas") }
     public static var keys: String { pick("Keys", "Teclas") }
     public static var keyNames: String { pick("Key names", "Nomes das teclas") }
+    public static var noTvFoundYet: String { pick("No TV found yet", "Ainda não encontrei nenhuma TV") }
+    public static var stillLookingOnThisWifi: String { pick("Still looking on this Wi-Fi…", "Continuo à procura nesta rede Wi-Fi…") }
+    public static var turnTheTvOnSameWifi: String { pick("Turn the TV on and check it's on the same Wi-Fi as this iPhone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este iPhone.") }
+    public static var guestWifiKeepsDevicesApart: String { pick("Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.", "As redes de convidados e alguns routers mesh separam os aparelhos. Experimenta a rede Wi-Fi principal.") }
+    public static var orTypeTheTvsIpBelow: String { pick("Or type the TV's IP address below. You'll find it in the TV's Settings → Network.", "Ou escreve o endereço IP da TV aqui em baixo. Está nas Definições da TV → Rede.") }
+    public static var searchAgain: String { pick("Search again", "Procurar outra vez") }
+    public static var typeTheIp: String { pick("Type the IP", "Escrever o IP") }
     public static var showTheNamesUnderTheKeys: String { pick("Show the names under the keys at the bottom", "Mostra os nomes por baixo das teclas de baixo") }
     public static var theme: String { pick("Theme", "Tema") }
     public static var themeSystem: String { pick("System", "Sistema") }
@@ -266,6 +273,13 @@ public enum Strings {
         ("numberKeys", { numberKeys }),
         ("keys", { keys }),
         ("keyNames", { keyNames }),
+        ("noTvFoundYet", { noTvFoundYet }),
+        ("stillLookingOnThisWifi", { stillLookingOnThisWifi }),
+        ("turnTheTvOnSameWifi", { turnTheTvOnSameWifi }),
+        ("guestWifiKeepsDevicesApart", { guestWifiKeepsDevicesApart }),
+        ("orTypeTheTvsIpBelow", { orTypeTheTvsIpBelow }),
+        ("searchAgain", { searchAgain }),
+        ("typeTheIp", { typeTheIp }),
         ("showTheNamesUnderTheKeys", { showTheNamesUnderTheKeys }),
         ("theme", { theme }),
         ("themeSystem", { themeSystem }),

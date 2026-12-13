@@ -6,6 +6,10 @@ struct AddTVView: View {
     @Environment(RemoteModel.self) private var model
     @StateObject private var finder = TVFinder()
     @State private var manualIP = ""
+    /// Each "Search again" starts a new round; after 10 s with nothing found, the spinner turns into the tips card.
+    @State private var round = 0
+    @State private var slow = false
+    @FocusState private var ipFocused: Bool
     var onDone: (() -> Void)?
 
     init(onDone: (() -> Void)? = nil) {
@@ -14,6 +18,7 @@ struct AddTVView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 Section {
                     if finder.found.isEmpty, finder.blocked {
@@ -26,6 +31,15 @@ struct AddTVView: View {
                             }
                             .foregroundStyle(Theme.accent)
                             .accessibilityIdentifier("add:settings")
+                        }
+                    } else if finder.found.isEmpty, slow {
+                        NoTVFound {
+                            finder.stop()
+                            finder.start()
+                            round += 1
+                        } onTypeIP: {
+                            withAnimation { proxy.scrollTo("ip", anchor: .center) }
+                            ipFocused = true
                         }
                     } else if finder.found.isEmpty {
                         HStack(spacing: 12) {
@@ -57,6 +71,7 @@ struct AddTVView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("manual-ip")
+                            .focused($ipFocused)
                         // Só um endereço vai para a TV: um texto colado (o diagnóstico, por exemplo) deixa o botão desligado.
                         Button(Strings.pair) {
                             guard let ip = ManualHost.parse(manualIP) else { return }
@@ -64,7 +79,9 @@ struct AddTVView: View {
                         }
                         .disabled(ManualHost.parse(manualIP) == nil)
                     }
+                    .id("ip")
                 }
+            }
             }
             .navigationTitle(Strings.addATv)
             .toolbar {
@@ -80,9 +97,64 @@ struct AddTVView: View {
             }
         }
         .onAppear { finder.start() }
+        .task(id: round) {
+            slow = false
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled { slow = true }
+        }
         .onDisappear { finder.stop() }
         .onChange(of: finder.found) { _, found in model.relocate(found) }
         .onChange(of: model.current?.id) { _, _ in if model.pairing == nil { onDone?() } }
+    }
+}
+
+/// No TV has answered for a while: the likely reasons, a new search, and the way to type the IP. The search keeps going.
+struct NoTVFound: View {
+    let onSearchAgain: () -> Void
+    let onTypeIP: () -> Void
+    /// "tv.slash" where the iPhone has it, else a plain TV.
+    private static let symbol = UIImage(systemName: "tv.slash") != nil ? "tv.slash" : "tv"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                OptionIcon(symbol: Self.symbol, tint: Theme.accent2)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Strings.noTvFoundYet).font(.goat(16, .semibold)).foregroundStyle(Theme.text)
+                    Text(Strings.stillLookingOnThisWifi).font(.goat(13)).foregroundStyle(Theme.dim)
+                }
+            }
+            Rectangle().fill(Theme.line).frame(height: 1).padding(.top, 12).padding(.bottom, 10)
+            ForEach(Array([Strings.turnTheTvOnSameWifi, Strings.guestWifiKeepsDevicesApart, Strings.orTypeTheTvsIpBelow].enumerated()),
+                    id: \.offset) { i, tip in
+                HStack(alignment: .top, spacing: 10) {
+                    Text("\(i + 1)").font(.goat(12, .bold)).foregroundStyle(Theme.dim)
+                        .frame(width: 20, height: 20)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.chip))
+                        .padding(.top, 1)
+                    Text(tip).font(.goat(14)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 4)
+            }
+            HStack(spacing: 8) {
+                button(Strings.searchAgain, primary: false, id: "add:search-again", action: onSearchAgain)
+                button(Strings.typeTheIp, primary: true, id: "add:type-ip", action: onTypeIP)
+            }
+            .padding(.top, 12)
+        }
+        .padding(.vertical, 4)
+        .accessibilityIdentifier("add:no-tv")
+    }
+
+    private func button(_ title: String, primary: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.goat(15, .semibold))
+                .foregroundStyle(primary ? Theme.onPrimary : Theme.accent)
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(primary ? Theme.primary : Theme.chip))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 }
 

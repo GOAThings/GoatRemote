@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "テレビがまだ見つかりません",
+  "Still looking on this Wi-Fi…": "このWi-Fiで探し続けています…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "テレビの電源を入れ、このiPhoneと同じWi-Fiにつながっているか確認してください。",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "テレビの電源を入れ、このスマートフォンと同じWi-Fiにつながっているか確認してください。",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "ゲスト用Wi-Fiや一部のメッシュルーターでは、機器どうしが分離されます。メインのWi-Fiでお試しください。",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "または、下にテレビのIPアドレスを入力してください。テレビの設定 → ネットワークで確認できます。",
+  "Search again": "もう一度探す",
+  "Type the IP": "IPを入力",
   "Add a TV": "テレビを追加",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "何度か試したため、Apple TVがしばらくペアリングをブロックしています。{0}待ってから（またはApple TVを再起動してから）、Apple TVを起動して画面に表示した状態でもう一度お試しください。",
   "All": "すべて",

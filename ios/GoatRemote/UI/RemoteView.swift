@@ -20,7 +20,7 @@ struct RemoteView: View {
             header
                 .padding(.bottom, now == nil ? 12 : 14)
             if let now {
-                NowCard(channel: now) { sheet = .channels }
+                NowCard(channel: now)
                     .padding(.bottom, 12)
             }
             Group {
@@ -49,7 +49,7 @@ struct RemoteView: View {
                 SmallKey(symbol: "square.grid.3x3.fill", label: "Apps", id: "apps") { sheet = .apps }
                 Spacer(minLength: 0)
                 // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
-                if model.hasChannels, now == nil {
+                if model.hasChannels {
                     SmallKey(symbol: "text.line.first.and.arrowtriangle.forward", label: Strings.channels, id: "channels") { sheet = .channels }
                     Spacer(minLength: 0)
                 }
@@ -457,74 +457,60 @@ struct ChannelLogoView: View {
     }
 }
 
-/// O canal que o GoatTV está a dar: canal anterior/seguinte e a lista.
+/// The channel GoatTV is playing, on one line: logo, programme (or channel), number · channel · time left, and the
+/// previous/next channel keys. The programme's progress runs as a thin line along the bottom edge. The list opens from
+/// the Channels key below.
 struct NowCard: View {
     @Environment(RemoteModel.self) private var model
     let channel: TVChannel
-    let onList: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            ChannelLogoView(channel: channel, size: CGSize(width: 62, height: 42), background: Theme.chip)
-            // Com o /now do GoatTV: o programa, as horas, quanto falta e uma barra; sem ele, só o canal.
-            TimelineView(.periodic(from: .now, by: 15)) { context in
-                info(at: Int64(context.date.timeIntervalSince1970 * 1000))
-            }
-            Spacer(minLength: 4)
-            VStack(spacing: 6) {
-                zapKey("chevron.up", Strings.nextChannel, "zap:next") { model.zap(1) }
-                zapKey("chevron.down", Strings.previousChannel, "zap:previous") { model.zap(-1) }
-            }
-            Button(action: onList) {
-                Image(systemName: "list.bullet").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.onPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Theme.primary))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Strings.channels)
-            .accessibilityIdentifier("channels")
+        // Com o /now do GoatTV: o programa, quanto falta e a barra; sem ele, só o canal.
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            card(at: Int64(context.date.timeIntervalSince1970 * 1000))
         }
-        .padding(14)
-        .background(HeroBackground(shape: RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous)))
         .accessibilityIdentifier("now-card")
     }
 
-    private func info(at now: Int64) -> some View {
+    private func card(at now: Int64) -> some View {
         let programme = model.nowInfo.flatMap { $0.current == channel.key ? $0.now : nil }.flatMap { $0.startMs <= now && $0.endMs > now ? $0 : nil }
-        let caption = programme != nil ? [channel.num.map { String($0) }, channel.name].compactMap { $0 }.joined(separator: " · ")
-            : "GoatTV" + (channel.num.map { " · \($0)" } ?? "")
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(caption.uppercased())
-                .font(.goat(11, .bold)).tracking(0.6).foregroundStyle(Theme.faint).lineLimit(1)
-            Text(programme?.title ?? channel.name).font(.goat(17, .heavy)).foregroundStyle(Theme.text).lineLimit(1)
+        let parts: [String] = programme.map { p in
+            [channel.num.map { String($0) }, channel.name, Lf("{0} min left", "faltam {0} min", (p.endMs - now) / 60_000 + 1)].compactMap { $0 }
+        } ?? ["GoatTV", channel.num.map { String($0) }].compactMap { $0 }
+        return HStack(spacing: 0) {
+            ChannelLogoView(channel: channel, size: CGSize(width: 48, height: 34), background: Theme.surfaceHigh)
+                .padding(.trailing, 12)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(programme?.title ?? channel.name).font(.goat(16, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(parts.joined(separator: " · ")).font(.goat(13)).foregroundStyle(Theme.dim).lineLimit(1)
+                    .accessibilityIdentifier(programme != nil ? "now-programme" : "now-channel")
+            }
+            Spacer(minLength: 8)
+            zapKey("chevron.down", Strings.previousChannel, "zap:previous") { model.zap(-1) }
+            zapKey("chevron.up", Strings.nextChannel, "zap:next") { model.zap(1) }
+                .padding(.leading, 6)
+        }
+        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 13)
+        .background(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous).fill(Theme.card))
+        .overlay(alignment: .bottom) {
             if let programme {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.text.opacity(0.12))
-                        Capsule().fill(Theme.gradient).frame(width: geo.size.width * programme.progress(now: now))
+                        Rectangle().fill(Theme.line)
+                        Rectangle().fill(Theme.accent).frame(width: geo.size.width * programme.progress(now: now))
                     }
                 }
                 .frame(height: 3)
-                .padding(.top, 5)
-                let left = (programme.endMs - now) / 60_000 + 1
-                Text("\(Self.clock(programme.startMs)) – \(Self.clock(programme.endMs)) · " + Lf("{0} min left", "faltam {0} min", left))
-                    .font(.goat(.caption)).foregroundStyle(Theme.dim).lineLimit(1)
-                    .padding(.top, 3)
-                    .accessibilityIdentifier("now-programme")
             }
         }
-    }
-
-    /// Hora:minuto, como o telemóvel as mostra.
-    private static func clock(_ ms: Int64) -> String {
-        Date(timeIntervalSince1970: Double(ms) / 1000).formatted(date: .omitted, time: .shortened)
+        .clipShape(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous))
     }
 
     private func zapKey(_ symbol: String, _ label: String, _ id: String, action: @escaping () -> Void) -> some View {
         PressArea(onTap: action) { pressed in
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.text)
-                .frame(width: 34, height: 30)
-                .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(Theme.text.opacity(pressed ? 0.18 : 0.08)))
+            Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
+                .frame(width: 46, height: 46)
+                .liquidGlass(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous), pressed: pressed)
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)

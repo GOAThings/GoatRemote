@@ -137,6 +137,13 @@ object Strings {
     val numberKeys: String get() = L("Number keys", "Teclas numéricas")
     val keys: String get() = L("Keys", "Teclas")
     val keyNames: String get() = L("Key names", "Nomes das teclas")
+    val noTvFoundYet: String get() = L("No TV found yet", "Ainda não encontrei nenhuma TV")
+    val stillLookingOnThisWifi: String get() = L("Still looking on this Wi-Fi…", "Continuo à procura nesta rede Wi-Fi…")
+    val turnTheTvOnSameWifi: String get() = L("Turn the TV on and check it's on the same Wi-Fi as this phone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este telemóvel.")
+    val guestWifiKeepsDevicesApart: String get() = L("Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.", "As redes de convidados e alguns routers mesh separam os aparelhos. Experimenta a rede Wi-Fi principal.")
+    val orTypeTheTvsIpBelow: String get() = L("Or type the TV's IP address below. You'll find it in the TV's Settings → Network.", "Ou escreve o endereço IP da TV aqui em baixo. Está nas Definições da TV → Rede.")
+    val searchAgain: String get() = L("Search again", "Procurar outra vez")
+    val typeTheIp: String get() = L("Type the IP", "Escrever o IP")
     val showTheNamesUnderTheKeys: String get() = L("Show the names under the keys at the bottom", "Mostra os nomes por baixo das teclas de baixo")
     val theme: String get() = L("Theme", "Tema")
     val themeSystem: String get() = L("System", "Sistema")
@@ -281,6 +288,13 @@ object Strings {
         "numberKeys" to { numberKeys },
         "keys" to { keys },
         "keyNames" to { keyNames },
+        "noTvFoundYet" to { noTvFoundYet },
+        "stillLookingOnThisWifi" to { stillLookingOnThisWifi },
+        "turnTheTvOnSameWifi" to { turnTheTvOnSameWifi },
+        "guestWifiKeepsDevicesApart" to { guestWifiKeepsDevicesApart },
+        "orTypeTheTvsIpBelow" to { orTypeTheTvsIpBelow },
+        "searchAgain" to { searchAgain },
+        "typeTheIp" to { typeTheIp },
         "showTheNamesUnderTheKeys" to { showTheNamesUnderTheKeys },
         "theme" to { theme },
         "themeSystem" to { themeSystem },

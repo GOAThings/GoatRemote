@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "还没有找到电视",
+  "Still looking on this Wi-Fi…": "仍在此 Wi-Fi 中查找…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "请打开电视，并确认它和这台 iPhone 连接的是同一个 Wi-Fi。",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "请打开电视，并确认它和这部手机连接的是同一个 Wi-Fi。",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "访客 Wi-Fi 和部分 Mesh 路由器会把设备相互隔离。请试试主 Wi-Fi。",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "或者在下方输入电视的 IP 地址。可在电视的设置 → 网络中找到。",
+  "Search again": "重新查找",
+  "Type the IP": "输入 IP",
   "Add a TV": "添加电视",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "尝试次数过多，Apple TV 暂时阻止配对。请等{0}（或重启 Apple TV），然后在 Apple TV 已唤醒并显示在屏幕上时重试。",
   "All": "全部",

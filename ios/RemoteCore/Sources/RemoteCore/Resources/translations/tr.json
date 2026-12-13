@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "Henüz TV bulunamadı",
+  "Still looking on this Wi-Fi…": "Bu Wi-Fi ağında aramaya devam ediliyor…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "TV'yi aç ve bu iPhone ile aynı Wi-Fi ağında olduğunu kontrol et.",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "TV'yi aç ve bu telefonla aynı Wi-Fi ağında olduğunu kontrol et.",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "Misafir Wi-Fi ağları ve bazı mesh yönlendiriciler cihazları birbirinden ayırır. Ana Wi-Fi ağını dene.",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "Ya da TV'nin IP adresini aşağıya yaz. TV'nin Ayarlar → Ağ bölümünde bulabilirsin.",
+  "Search again": "Yeniden ara",
+  "Type the IP": "IP'yi yaz",
   "Add a TV": "TV ekle",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "Birkaç denemeden sonra Apple TV eşlemeyi bir süreliğine engelliyor. {0} bekle (ya da Apple TV'yi yeniden başlat) ve Apple TV açıkken ve ekrandayken tekrar dene.",
   "All": "Tümü",

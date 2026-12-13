@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "아직 TV를 찾지 못했어요",
+  "Still looking on this Wi-Fi…": "이 Wi-Fi에서 계속 찾는 중…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "TV를 켜고 이 iPhone과 같은 Wi-Fi에 연결되어 있는지 확인하세요.",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "TV를 켜고 이 휴대폰과 같은 Wi-Fi에 연결되어 있는지 확인하세요.",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "게스트 Wi-Fi와 일부 메시 라우터는 기기를 서로 분리해요. 기본 Wi-Fi로 시도해 보세요.",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "또는 아래에 TV의 IP 주소를 입력하세요. TV의 설정 → 네트워크에서 확인할 수 있어요.",
+  "Search again": "다시 찾기",
+  "Type the IP": "IP 입력",
   "Add a TV": "TV 추가",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "여러 번 시도해서 Apple TV가 잠시 페어링을 막고 있어요. {0} 기다리거나 Apple TV를 재시동한 다음, Apple TV가 켜져 화면에 나온 상태에서 다시 시도하세요.",
   "All": "전체",

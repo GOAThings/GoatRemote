@@ -1,4 +1,12 @@
 {
+  "No TV found yet": "Belum ada TV yang ditemukan",
+  "Still looking on this Wi-Fi…": "Masih mencari di Wi-Fi ini…",
+  "Turn the TV on and check it's on the same Wi-Fi as this iPhone.": "Nyalakan TV dan pastikan TV terhubung ke Wi-Fi yang sama dengan iPhone ini.",
+  "Turn the TV on and check it's on the same Wi-Fi as this phone.": "Nyalakan TV dan pastikan TV terhubung ke Wi-Fi yang sama dengan ponsel ini.",
+  "Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.": "Wi-Fi tamu dan beberapa router mesh memisahkan perangkat satu sama lain. Coba Wi-Fi utama Anda.",
+  "Or type the TV's IP address below. You'll find it in the TV's Settings → Network.": "Atau ketik alamat IP TV di bawah. Alamat ini ada di Pengaturan TV → Jaringan.",
+  "Search again": "Cari lagi",
+  "Type the IP": "Ketik IP",
   "Add a TV": "Tambah TV",
   "After several tries, the Apple TV is blocking pairing for a while. Wait {0} (or restart the Apple TV) and try again with the Apple TV awake and on screen.": "Setelah beberapa kali percobaan, Apple TV memblokir pemasangan untuk sementara. Tunggu {0} (atau mulai ulang Apple TV) lalu coba lagi dengan Apple TV menyala dan tampil di layar.",
   "All": "Semua",
