@@ -425,8 +425,8 @@ struct MoreSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     SegmentedTabs(labels: [(Strings.keys, "tab:keys"), (Strings.options, "tab:options")], selected: $tab, fill: true)
-                        .padding(.top, 26)
                         .frame(height: 44)
+                        .padding(.top, 26)
                     if tab == 0 {
                         LazyVGrid(columns: columns, spacing: 8) {
                             key(.volumeDown, "speaker.minus.fill", Strings.volDown)
