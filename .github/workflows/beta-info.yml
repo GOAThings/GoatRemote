@@ -101,6 +101,7 @@ jobs:
                     "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})
               if r.status_code >= 400 and "already" not in r.text.lower():
                   raise SystemExit(f"Submit: {r.status_code} {r.text[:600]}")
-              d = call("GET", f"/builds/{build['id']}/buildBetaDetail")["data"]["attributes"]
-              print(f"Beta review: {d.get('externalBuildState')}")
+
+          d = call("GET", f"/builds/{build['id']}/buildBetaDetail")["data"]["attributes"]
+          print(f"Build {build['attributes']['version']}: internal {d.get('internalBuildState')}, external {d.get('externalBuildState')}")
           PY
