@@ -98,7 +98,7 @@ struct RemoteView: View {
         .sheet(isPresented: $model.showKeyboard) { KeyboardSheet().presentationDetents([.height(250)]).presentationBackground(Theme.surface) }
         .sheet(isPresented: shown(.apps)) { AppsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
         .sheet(isPresented: shown(.channels)) { ChannelsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.more)) { MoreSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
+        .sheet(isPresented: shown(.more)) { MoreSheet().presentationDetents([.large]).presentationBackground(Theme.surface) }
         .sheet(isPresented: shown(.tvs)) { TVsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
     }
 
