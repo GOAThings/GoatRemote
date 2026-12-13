@@ -1,4 +1,5 @@
 # Sets GoatRemote's TestFlight texts: the app description testers see, and a build's "What to Test".
+# With "submit", also adds that build to the public group and submits it for beta review.
 # Empty inputs leave the current value unchanged. Run on demand from Actions → TestFlight texts.
 # Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (team key).
 name: TestFlight texts
@@ -18,6 +19,10 @@ on:
         description: "Build number for What to Test (empty = the newest)"
         type: string
         default: ""
+      submit:
+        description: "Add the build to the public group and submit it for beta review"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ permissions:
 jobs:
   texts:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - name: Update App Store Connect
         env:
@@ -36,6 +41,7 @@ jobs:
           IN_DESCRIPTION: ${{ inputs.description }}
           IN_WHATS_NEW: ${{ inputs.whats_new }}
           IN_BUILD: ${{ inputs.build }}
+          IN_SUBMIT: ${{ inputs.submit }}
         run: |
           pip install -q pyjwt cryptography requests
           python3 - <<'PY'
@@ -79,4 +85,22 @@ jobs:
                         "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})["data"]
               print(f"What to Test updated for build {build['attributes']['version']}.")
           print(f"What to Test (build {build['attributes']['version']}): {(bloc or {}).get('attributes', {}).get('whatsNew') or '-'}")
+
+          if os.environ["IN_SUBMIT"] == "true":
+              for _ in range(40):
+                  state = call("GET", f"/builds/{build['id']}")["data"]["attributes"]["processingState"]
+                  if state != "PROCESSING": break
+                  print("Waiting for Apple to finish processing..."); time.sleep(30)
+              if state != "VALID": raise SystemExit(f"Build is {state}, not VALID.")
+              groups = [g for g in call("GET", f"/apps/{app['id']}/betaGroups")["data"] if not g["attributes"]["isInternalGroup"]]
+              group = next((g for g in groups if g["attributes"]["name"].lower() == "public"), groups[0] if groups else None)
+              if not group: raise SystemExit("No external group.")
+              call("POST", f"/betaGroups/{group['id']}/relationships/builds", json={"data": [{"type": "builds", "id": build["id"]}]})
+              print(f"Build {build['attributes']['version']} added to group {group['attributes']['name']}.")
+              r = s.post(api + "/betaAppReviewSubmissions", json={"data": {"type": "betaAppReviewSubmissions",
+                    "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})
+              if r.status_code >= 400 and "already" not in r.text.lower():
+                  raise SystemExit(f"Submit: {r.status_code} {r.text[:600]}")
+              d = call("GET", f"/builds/{build['id']}/buildBetaDetail")["data"]["attributes"]
+              print(f"Beta review: {d.get('externalBuildState')}")
           PY
