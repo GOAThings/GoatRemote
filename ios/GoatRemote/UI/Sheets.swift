@@ -283,7 +283,10 @@ struct ChannelsSheet: View {
         let favorites = list.channels.filter(\.favorite)
         if browsing, !favorites.isEmpty {
             section(Strings.favourites)
-            ForEach(Array(favorites.enumerated()), id: \.element.id) { i, ch in
+            // Its own ids per section: a channel in Favourites and in the list would otherwise share one, and the lazy
+            // stack mixed their rows up (gaps, missing channels, two marked as playing).
+            ForEach(Array(favorites.enumerated()).map { Numbered(id: "f:" + $0.element.key, index: $0.offset, channel: $0.element) }) { item in
+                let ch = item.channel, i = item.index
                 row(ch, current: ch.key == list.current, group: ch.group.flatMap { groupNames[$0] }, programme: showing(ch), index: i, count: favorites.count)
             }
         }
@@ -294,7 +297,8 @@ struct ChannelsSheet: View {
                                        : Strings.noChannelsFound)
                 .font(.goat(.subheadline)).foregroundStyle(Theme.dim).padding(.vertical, 12)
         }
-        ForEach(Array(shown.enumerated()), id: \.element.id) { i, ch in
+        ForEach(Array(shown.enumerated()).map { Numbered(id: "l:" + $0.element.key, index: $0.offset, channel: $0.element) }) { item in
+            let ch = item.channel, i = item.index
             row(ch, current: ch.key == list.current, group: ch.group.flatMap { groupNames[$0] }, programme: showing(ch), index: i, count: shown.count)
         }
         if list.truncated {
@@ -873,4 +877,11 @@ struct IconTile: View {
             .frame(width: 38, height: 38)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.16)))
     }
+}
+
+/// A channel with its place in a section and an id of that section's own (see ChannelsSheet.content).
+private struct Numbered: Identifiable {
+    let id: String
+    let index: Int
+    let channel: TVChannel
 }

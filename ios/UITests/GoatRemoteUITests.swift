@@ -125,7 +125,7 @@ final class GoatRemoteUITests: XCTestCase {
         // Fechada a folha, o comando mostra o canal do GoatTV, com o programa do /now.
         app.swipeDown()
         pause(0.6)
-        if app.buttons["channel:News 24"].firstMatch.exists { app.swipeDown() }
+        for _ in 0..<2 where app.buttons["channel:News 24"].firstMatch.exists { app.swipeDown(); pause(0.6) }
         XCTAssertTrue(app.descendants(matching: .any)["now-card"].waitForExistence(timeout: 10), "O cartão do canal não apareceu")
         pause(1.5)
         shot("now-card")
