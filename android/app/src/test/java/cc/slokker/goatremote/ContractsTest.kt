@@ -316,7 +316,8 @@ class ContractsTest {
         assertEquals(setOf(PrefKeys.TVS, PrefKeys.CURRENT), android.getJSONObject("tvsPrefs").getJSONObject("keys").keyNames())
         val options = android.getJSONObject("optionsPrefs")
         assertEquals(PrefKeys.OPTIONS_PREFS, options.getString("name"))
-        assertEquals(setOf(PrefKeys.HAPTICS, PrefKeys.VOLUME_BUTTONS, PrefKeys.LAYOUT, PrefKeys.DPAD_TAPS, PrefKeys.COMPANION_ID, PrefKeys.NUMBER_KEYS),
+        assertEquals(setOf(PrefKeys.HAPTICS, PrefKeys.VOLUME_BUTTONS, PrefKeys.LAYOUT, PrefKeys.DPAD_TAPS, PrefKeys.COMPANION_ID, PrefKeys.NUMBER_KEYS,
+            PrefKeys.KEY_NAMES, PrefKeys.THEME),
             options.getJSONObject("global").keyNames())
         assertEquals(options.getJSONObject("perTv").keyNames(), PrefKeys.PER_TV.toSet())
         assertEquals(PrefKeys.COMPANION_PREFS, android.getJSONObject("companionPrefs").getString("name"))
@@ -386,5 +387,28 @@ class ContractsTest {
         assertEquals(alpha.getDouble("dim").toFloat(), Theme.dim.alpha, 0.01f)
         assertEquals(alpha.getDouble("faint").toFloat(), Theme.faint.alpha, 0.01f)
         assertEquals(alpha.getDouble("line").toFloat(), Theme.line.alpha, 0.01f)
+    }
+
+    @Test
+    fun lightThemeTokens() {
+        val theme = Contracts.obj("theme.json")
+        val light = theme.getJSONObject("light")
+        fun rgb(c: androidx.compose.ui.graphics.Color) = "%06X".format(c.toArgb() and 0xFFFFFF)
+        Theme.dark = false
+        try {
+            val mine = mapOf(
+                "background" to Theme.background, "surface" to Theme.surface, "card" to Theme.card, "surfaceHigh" to Theme.surfaceHigh,
+                "surfacePressed" to Theme.surfacePressed, "text" to Theme.text, "dim" to Theme.dim, "faint" to Theme.faint, "line" to Theme.line,
+                "heroTop" to Theme.heroTop, "heroBottom" to Theme.heroBottom, "primary" to Theme.primary,
+            )
+            assertEquals(light.keyNames(), mine.keys)
+            for ((name, c) in mine) assertEquals(name, light.getString(name), rgb(c))
+            val alpha = theme.getJSONObject("lightAlpha")
+            assertEquals(alpha.getDouble("dim").toFloat(), Theme.dim.alpha, 0.01f)
+            assertEquals(alpha.getDouble("faint").toFloat(), Theme.faint.alpha, 0.01f)
+            assertEquals(alpha.getDouble("line").toFloat(), Theme.line.alpha, 0.01f)
+        } finally {
+            Theme.dark = true
+        }
     }
 }

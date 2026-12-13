@@ -135,6 +135,13 @@ object Strings {
     val notPaired: String get() = L("Not paired", "Não emparelhada")
     val nowPlaying: String get() = L("Now playing", "A dar agora")
     val numberKeys: String get() = L("Number keys", "Teclas numéricas")
+    val keys: String get() = L("Keys", "Teclas")
+    val keyNames: String get() = L("Key names", "Nomes das teclas")
+    val showTheNamesUnderTheKeys: String get() = L("Show the names under the keys at the bottom", "Mostra os nomes por baixo das teclas de baixo")
+    val theme: String get() = L("Theme", "Tema")
+    val themeSystem: String get() = L("System", "Sistema")
+    val themeDark: String get() = L("Dark", "Escuro")
+    val themeLight: String get() = L("Light", "Claro")
     val numbers: String get() = L("Numbers", "Números")
     val onThisNetwork: String get() = L("On this network", "Nesta rede")
     val openGoattv: String get() = L("Open GoatTV", "Abrir o GoatTV")
@@ -272,6 +279,13 @@ object Strings {
         "notPaired" to { notPaired },
         "nowPlaying" to { nowPlaying },
         "numberKeys" to { numberKeys },
+        "keys" to { keys },
+        "keyNames" to { keyNames },
+        "showTheNamesUnderTheKeys" to { showTheNamesUnderTheKeys },
+        "theme" to { theme },
+        "themeSystem" to { themeSystem },
+        "themeDark" to { themeDark },
+        "themeLight" to { themeLight },
         "numbers" to { numbers },
         "onThisNetwork" to { onThisNetwork },
         "openGoattv" to { openGoattv },

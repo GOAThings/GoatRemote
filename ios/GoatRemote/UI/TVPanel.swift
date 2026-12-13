@@ -30,10 +30,11 @@ struct TVPanelRow: View {
             .navigationTitle(model.current?.name ?? Strings.onTheTv)
             .navigationBarTitleDisplayMode(.inline)
         } label: {
-            HStack {
+            HStack(spacing: 8) {
+                OptionIcon(symbol: "tv", tint: Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Strings.onTheTv).foregroundStyle(.white)
-                    Text(Strings.onTheTvWhy).font(.footnote).foregroundStyle(Theme.dim)
+                    Text(Strings.onTheTv).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                    Text(Strings.onTheTvWhy).font(.goat(12.5)).foregroundStyle(Theme.dim)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.dim)
@@ -65,10 +66,10 @@ struct TVPanel: View {
             if loading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(Strings.asking).font(.footnote).foregroundStyle(Theme.dim)
+                    Text(Strings.asking).font(.goat(.footnote)).foregroundStyle(Theme.dim)
                 }
             }
-            if let message { Text(message).font(.subheadline).foregroundStyle(Theme.power).accessibilityIdentifier("tv:message") }
+            if let message { Text(message).font(.goat(.subheadline)).foregroundStyle(Theme.power).accessibilityIdentifier("tv:message") }
             if let s = status { content(s) }
         }
         .task { await refresh(); loading = false }
@@ -86,9 +87,9 @@ struct TVPanel: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(s.label ?? Strings.homeScreen).font(.headline).foregroundStyle(.white).lineLimit(1).accessibilityIdentifier("tv:app")
+                Text(s.label ?? Strings.homeScreen).font(.goat(.headline)).foregroundStyle(Theme.text).lineLimit(1).accessibilityIdentifier("tv:app")
                 let detail = [s.channel, s.programme].compactMap { $0 }.joined(separator: " · ")
-                if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.dim).lineLimit(2) }
+                if !detail.isEmpty { Text(detail).font(.goat(.footnote)).foregroundStyle(Theme.dim).lineLimit(2) }
             }
             Spacer(minLength: 0)
         }
@@ -104,7 +105,7 @@ struct TVPanel: View {
 
         section(Strings.continueWatching)
         if items.isEmpty {
-            Text(Strings.nothingToContinue).font(.subheadline).foregroundStyle(Theme.dim)
+            Text(Strings.nothingToContinue).font(.goat(.subheadline)).foregroundStyle(Theme.dim)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 10) {
@@ -124,7 +125,7 @@ struct TVPanel: View {
                         status = next
                     }
                 } label: {
-                    Text(minutes == 0 ? Strings.timerOff : minutesText(minutes)).font(.footnote).lineLimit(1)
+                    Text(minutes == 0 ? Strings.timerOff : minutesText(minutes)).font(.goat(.footnote)).lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .foregroundStyle(minutes == 0 && s.sleepAt == nil ? Theme.accent : Theme.text)
                 }
@@ -134,17 +135,17 @@ struct TVPanel: View {
         if let at = s.sleepAt {
             Text(Lf("The TV sleeps at {0}", "A TV adormece às {0}",
                     Date(timeIntervalSince1970: TimeInterval(at) / 1000).formatted(date: .omitted, time: .shortened)))
-                .font(.footnote).foregroundStyle(Theme.accent).accessibilityIdentifier("tv:sleepsAt")
+                .font(.goat(.footnote)).foregroundStyle(Theme.accent).accessibilityIdentifier("tv:sleepsAt")
         }
 
         if let f = family {
             section(Strings.family)
             VStack(alignment: .leading, spacing: 6) {
-                Text(Strings.screenTimeToday).font(.footnote).foregroundStyle(Theme.dim)
+                Text(Strings.screenTimeToday).font(.goat(.footnote)).foregroundStyle(Theme.dim)
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text(minutesText(f.usedMin)).font(.title2).foregroundStyle(.white).accessibilityIdentifier("tv:screenTime")
+                    Text(minutesText(f.usedMin)).font(.goat(.title2)).foregroundStyle(Theme.text).accessibilityIdentifier("tv:screenTime")
                     if let limit = f.limitMin {
-                        Text(Lf("Limit {0}", "Limite {0}", minutesText(limit))).font(.footnote).foregroundStyle(f.timeUp ? Theme.power : Theme.dim)
+                        Text(Lf("Limit {0}", "Limite {0}", minutesText(limit))).font(.goat(.footnote)).foregroundStyle(f.timeUp ? Theme.power : Theme.dim)
                     }
                 }
                 if let limit = f.limitMin, limit > 0 {
@@ -155,9 +156,9 @@ struct TVPanel: View {
             .padding(14)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
             if !f.pin {
-                Text(Strings.setAParentalCodeFirst).font(.footnote).foregroundStyle(Theme.dim)
+                Text(Strings.setAParentalCodeFirst).font(.goat(.footnote)).foregroundStyle(Theme.dim)
             } else if f.lockedNow {
-                Text(Strings.tvLocked).font(.footnote).foregroundStyle(Theme.dim).accessibilityIdentifier("tv:locked")
+                Text(Strings.tvLocked).font(.goat(.footnote)).foregroundStyle(Theme.dim).accessibilityIdentifier("tv:locked")
             } else {
                 Button {
                     act("lock_now") { _ in
@@ -195,9 +196,9 @@ struct TVPanel: View {
                 }
                 .frame(width: 168, height: 94.5)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                Text(item.title).font(.subheadline).foregroundStyle(.white).lineLimit(1)
+                Text(item.title).font(.goat(.subheadline)).foregroundStyle(Theme.text).lineLimit(1)
                 if let line = item.subtitle ?? item.remainingMin.map({ Lf("{0} min left", "faltam {0} min", $0) }) ?? item.app {
-                    Text(line).font(.caption).foregroundStyle(Theme.dim).lineLimit(1)
+                    Text(line).font(.goat(.caption)).foregroundStyle(Theme.dim).lineLimit(1)
                 }
             }
             .frame(width: 168, alignment: .leading)
@@ -214,7 +215,7 @@ struct TVPanel: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title.uppercased()).font(.system(size: 12, weight: .bold)).tracking(0.7).foregroundStyle(Theme.faint).padding(.top, 8)
+        Text(title.uppercased()).font(.goat(12, .bold)).tracking(0.7).foregroundStyle(Theme.faint).padding(.top, 8)
     }
 
     private func refresh() async {

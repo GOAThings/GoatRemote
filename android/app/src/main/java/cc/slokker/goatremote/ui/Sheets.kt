@@ -95,6 +95,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.automirrored.rounded.Notes
+import cc.slokker.goatremote.ThemeChoice
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -138,7 +151,7 @@ internal fun GoatSheet(onDismiss: () -> Unit, skipPartial: Boolean = false, cont
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartial),
         containerColor = Theme.surface,
-        contentColor = Color.White,
+        contentColor = Theme.text,
         content = content,
     )
 }
@@ -264,7 +277,7 @@ fun AppsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                 item(span = { full }) {
                     Column(Modifier.padding(top = 4.dp).fillMaxWidth().card(RoundedCornerShape(18.dp)).padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Apps, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Apps, null, tint = Theme.text, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(Strings.allTheTvsAppsHere, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         }
@@ -297,6 +310,8 @@ fun AppsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
 private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onDismiss: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val tint = app.tint?.let(::hexColor) ?: Theme.surfaceHigh
+    // Na cor da app, o texto é branco; sem cor, o do tema.
+    val ink = if (app.tint != null) Color.White else Theme.text
     val image = rememberImage(if (remoteImage) vm.iconUrl(app.pkg) else null)
     Box(
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
@@ -314,13 +329,13 @@ private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onDis
             image != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(image, null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).testTag("image"))
                 Spacer(Modifier.height(6.dp))
-                Text(app.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(app.label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 8.dp))
             }
             else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.Apps, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                Icon(Icons.Rounded.Apps, null, tint = ink, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.height(6.dp))
-                Text(app.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(app.label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 8.dp))
             }
         }
@@ -468,12 +483,12 @@ private fun GroupChip(title: String, selected: Boolean, tag: String, onClick: ()
     val shape = RoundedCornerShape(50)
     Box(
         Modifier.clip(shape)
-            .background(if (selected) Color.White else Color.Transparent)
+            .background(if (selected) Theme.primary else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp)
             .testTag(tag),
     ) {
-        Text(title, color = if (selected) Color.Black else Theme.faint, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        Text(title, color = if (selected) Theme.onPrimary else Theme.dim, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -489,7 +504,7 @@ private fun NowPlayingRow(vm: RemoteViewModel, channel: TvChannel) {
             .testTag("channel:" + channel.name),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChannelLogo(vm, channel, 56.dp, 38.dp, Color.Black.copy(alpha = 0.35f))
+        ChannelLogo(vm, channel, 56.dp, 38.dp, Theme.chip)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text((Strings.nowPlaying + (channel.num?.let { " · $it" } ?: "")).uppercase(), color = Theme.faint, fontSize = 11.sp,
@@ -541,85 +556,142 @@ private fun ChannelRow(
     }
 }
 
-/** As teclas que não cabem no comando, os números e as opções. */
+/** As teclas que não cabem no comando e as opções, cada uma no seu separador. */
 @Composable
 fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
     var diagnostics by remember { mutableStateOf(false) }
     var tvPanel by remember { mutableStateOf(false) }
+    var tab by remember { mutableIntStateOf(0) }
     if (diagnostics) DiagnosticsSheet { diagnostics = false }
     if (tvPanel) TvPanelSheet(vm) { tvPanel = false }
-    GoatSheet(onDismiss) {
+    GoatSheet(onDismiss, skipPartial = true) {
         SheetTitle(Strings.more)
-        LazyVerticalGrid(
-            modifier = Modifier.testTag("more-grid"),
-            columns = GridCells.Fixed(20),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val keys = listOf(
-                Triple(Key.VOLUME_DOWN, Icons.Rounded.VolumeDown, Strings.volDown),
-                Triple(Key.VOLUME_UP, Icons.Rounded.VolumeUp, Strings.volUp),
-                Triple(Key.CHANNEL_DOWN, Icons.Rounded.KeyboardDoubleArrowDown, Strings.channelDown),
-                Triple(Key.CHANNEL_UP, Icons.Rounded.KeyboardDoubleArrowUp, Strings.channelUp),
-                Triple(Key.SEARCH, Icons.Rounded.Search, Strings.search),
-                Triple(Key.MENU, Icons.Rounded.Menu, "Menu"),
-                Triple(Key.GUIDE, Icons.Rounded.ListAlt, Strings.guide),
-                Triple(Key.INFO, Icons.Rounded.Info, "Info"),
-                Triple(Key.CAPTIONS, Icons.Rounded.ClosedCaption, Strings.subtitles),
-                Triple(Key.AUDIO_TRACK, Icons.Rounded.GraphicEq, Strings.audio),
-                Triple(Key.LAST_CHANNEL, Icons.Rounded.History, Strings.lastCh),
-                Triple(Key.INPUT, Icons.Rounded.Input, Strings.input),
-                Triple(Key.SETTINGS, Icons.Rounded.Settings, Strings.settings),
-                Triple(Key.STOP, Icons.Rounded.Stop, "Stop"),
-                Triple(Key.PREVIOUS, Icons.Rounded.SkipPrevious, Strings.previous),
-                Triple(Key.NEXT, Icons.Rounded.SkipNext, Strings.next),
-            )
-            items(keys, span = { GridItemSpan(5) }) { (key, icon, title) -> MoreKey(vm, key, icon, title) }
-            item(span = { GridItemSpan(20) }) { Section(Strings.options) }
-            item(span = { GridItemSpan(20) }) {
-                Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(horizontal = 16.dp)) {
-                    if (vm.tvHasLauncher) {
-                        TvPanelRow { tvPanel = true }
-                        HorizontalDivider(color = Theme.line)
-                    }
-                    Option(Strings.vibration, null, vm.haptics, vm::changeHaptics)
-                    HorizontalDivider(color = Theme.line)
-                    Option(Strings.phoneVolumeButtons,
-                        Strings.changeTheTvsVolumeWhileThe,
-                        vm.volumeButtons, vm::changeVolumeButtons)
-                    HorizontalDivider(color = Theme.line)
-                    Option(Strings.numberKeys, Strings.showTheNumberPadOn, vm.numberKeys, vm::changeNumberKeys, tag = "opt:numberKeys")
-                    HorizontalDivider(color = Theme.line)
-                    UpdateRow()
-                    HorizontalDivider(color = Theme.line)
-                    Row(Modifier.fillMaxWidth().clickable { diagnostics = true }.padding(vertical = 12.dp).testTag("opt:diagnostics"),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(Strings.diagnostics, fontSize = 16.sp)
-                            Text(Strings.whatTheAppDidToSend,
-                                color = Theme.dim, fontSize = 13.sp)
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Theme.dim)
-                    }
-                    HorizontalDivider(color = Theme.line)
-                    // A política de privacidade abre no browser do telemóvel (a app não tem conta).
-                    val context = LocalContext.current
-                    Row(Modifier.fillMaxWidth().clickable {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
-                                .onFailure { DebugLog.add("Privacy policy: no browser ($it)") }
-                        }.padding(vertical = 12.dp).testTag("opt:privacy"),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(Strings.privacyPolicy, fontSize = 16.sp)
-                            Text(Strings.whatTheAppKeepsAndSends,
-                                color = Theme.dim, fontSize = 13.sp)
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Theme.dim)
+        Segmented(listOf(Strings.keys to "tab:keys", Strings.options to "tab:options"), tab, { tab = it },
+            Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp), fill = true)
+        Spacer(Modifier.height(12.dp))
+        if (tab == 0) {
+            Column(
+                Modifier.padding(start = 18.dp, end = 18.dp, bottom = 24.dp).fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(8.dp)
+                    .testTag("more-keys"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (row in MORE_KEYS.chunked(4)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((key, icon, title) in row) Box(Modifier.weight(1f)) { MoreKey(vm, key, icon, title()) }
                     }
                 }
             }
+        } else {
+            val context = LocalContext.current
+            Column(
+                Modifier.padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).testTag("more-grid"),
+            ) {
+                Column(Modifier.fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(horizontal = 14.dp)) {
+                    if (vm.tvHasLauncher) {
+                        TvPanelRow({ OptionIcon(Icons.Rounded.Tv, Theme.accent) }) { tvPanel = true }
+                        HorizontalDivider(color = Theme.line)
+                    }
+                    Option(Icons.Rounded.Vibration, Theme.green, Strings.vibration, null, vm.haptics, vm::changeHaptics)
+                    HorizontalDivider(color = Theme.line)
+                    Option(Icons.Rounded.VolumeUp, Theme.accent2, Strings.phoneVolumeButtons, Strings.changeTheTvsVolumeWhileThe,
+                        vm.volumeButtons, vm::changeVolumeButtons)
+                    HorizontalDivider(color = Theme.line)
+                    // Number keys only for an Android TV: an Apple TV has no number keys.
+                    if (vm.numberKeysApply) {
+                        Option(Icons.Rounded.Dialpad, Theme.orange, Strings.numberKeys, Strings.showTheNumberPadOn, vm.numberKeys, vm::changeNumberKeys,
+                            tag = "opt:numberKeys")
+                        HorizontalDivider(color = Theme.line)
+                    }
+                    Option(Icons.Rounded.Subtitles, Theme.teal, Strings.keyNames, Strings.showTheNamesUnderTheKeys, vm.keyNames, vm::changeKeyNames,
+                        tag = "opt:keyNames")
+                    HorizontalDivider(color = Theme.line)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("opt:theme"), verticalAlignment = Alignment.CenterVertically) {
+                        OptionIcon(Icons.Rounded.Contrast, Theme.dim)
+                        Text(Strings.theme, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        val choices = ThemeChoice.entries
+                        Segmented(
+                            listOf(Strings.themeSystem to "theme:system", Strings.themeDark to "theme:dark", Strings.themeLight to "theme:light"),
+                            choices.indexOf(vm.theme), { vm.changeTheme(choices[it]) }, Modifier.height(36.dp),
+                        )
+                    }
+                    HorizontalDivider(color = Theme.line)
+                    UpdateRow { OptionIcon(Icons.Rounded.Download, Theme.accent) }
+                    HorizontalDivider(color = Theme.line)
+                    LinkRow(Icons.AutoMirrored.Rounded.Notes, Strings.diagnostics, Strings.whatTheAppDidToSend, "opt:diagnostics") { diagnostics = true }
+                    HorizontalDivider(color = Theme.line)
+                    // A política de privacidade abre no browser do telemóvel (a app não tem conta).
+                    LinkRow(Icons.Rounded.Shield, Strings.privacyPolicy, Strings.whatTheAppKeepsAndSends, "opt:privacy") {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+                            .onFailure { DebugLog.add("Privacy policy: no browser ($it)") }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
         }
+    }
+}
+
+/** As teclas do separador Teclas, quatro por linha. */
+private val MORE_KEYS: List<Triple<Key, ImageVector, () -> String>> = listOf(
+    Triple(Key.VOLUME_DOWN, Icons.Rounded.VolumeDown) { Strings.volDown },
+    Triple(Key.VOLUME_UP, Icons.Rounded.VolumeUp) { Strings.volUp },
+    Triple(Key.CHANNEL_DOWN, Icons.Rounded.KeyboardDoubleArrowDown) { Strings.channelDown },
+    Triple(Key.CHANNEL_UP, Icons.Rounded.KeyboardDoubleArrowUp) { Strings.channelUp },
+    Triple(Key.SEARCH, Icons.Rounded.Search) { Strings.search },
+    Triple(Key.MENU, Icons.Rounded.Menu) { "Menu" },
+    Triple(Key.GUIDE, Icons.Rounded.ListAlt) { Strings.guide },
+    Triple(Key.INFO, Icons.Rounded.Info) { "Info" },
+    Triple(Key.CAPTIONS, Icons.Rounded.ClosedCaption) { Strings.subtitles },
+    Triple(Key.AUDIO_TRACK, Icons.Rounded.GraphicEq) { Strings.audio },
+    Triple(Key.LAST_CHANNEL, Icons.Rounded.History) { Strings.lastCh },
+    Triple(Key.INPUT, Icons.Rounded.Input) { Strings.input },
+    Triple(Key.SETTINGS, Icons.Rounded.Settings) { Strings.settings },
+    Triple(Key.STOP, Icons.Rounded.Stop) { "Stop" },
+    Triple(Key.PREVIOUS, Icons.Rounded.SkipPrevious) { Strings.previous },
+    Triple(Key.NEXT, Icons.Rounded.SkipNext) { Strings.next },
+)
+
+/** O símbolo de uma opção, num quadrado da cor dele. */
+@Composable
+internal fun OptionIcon(icon: ImageVector, tint: Color) {
+    Box(
+        Modifier.padding(end = 12.dp).size(34.dp).clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = if (Theme.dark) 0.16f else 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp)) }
+}
+
+/** Escolher um de poucos: os separadores do Mais ([fill]: ocupam a largura toda) e o tema. */
+@Composable
+internal fun Segmented(labels: List<Pair<String, String>>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier, fill: Boolean = false) {
+    Row(modifier.clip(RoundedCornerShape(8.dp)).background(if (fill) Theme.card else Theme.chip).padding(3.dp)) {
+        labels.forEachIndexed { i, (label, tag) ->
+            val on = i == selected
+            Box(
+                (if (fill) Modifier.weight(1f) else Modifier).fillMaxHeight().clip(RoundedCornerShape(6.dp))
+                    .background(if (on) Theme.primary else Color.Transparent)
+                    .clickable { onSelect(i) }
+                    .padding(horizontal = if (fill) 0.dp else 11.dp)
+                    .semantics { this.selected = on; role = Role.Tab }
+                    .testTag(tag),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = if (on) Theme.onPrimary else Theme.dim, fontSize = if (fill) 15.sp else 14.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Uma opção que abre outra coisa (o diagnóstico, a política de privacidade). */
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, detail: String, tag: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        OptionIcon(icon, Theme.dim)
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(detail, color = Theme.dim, fontSize = 12.5.sp)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Theme.dim)
     }
 }
 
@@ -652,7 +724,7 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
     }
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = Theme.accent, unfocusedBorderColor = Theme.faint, cursorColor = Theme.accent,
-        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+        focusedTextColor = Theme.text, unfocusedTextColor = Theme.text,
     )
     GoatSheet(onDismiss, skipPartial = true) {
         SheetTitle(Strings.diagnostics)
@@ -710,8 +782,8 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
                         .putExtra(Intent.EXTRA_SUBJECT, "GoatRemote diagnostics")
                         .putExtra(Intent.EXTRA_TEXT, text)
                     context.startActivity(Intent.createChooser(send, null))
-                }, Modifier.testTag("diagnostics:share")) { Text(Strings.share, color = Color.White) }
-                TextButton({ clipboard.setText(AnnotatedString(text)) }) { Text(Strings.copy, color = Color.White) }
+                }, Modifier.testTag("diagnostics:share")) { Text(Strings.share, color = Theme.text) }
+                TextButton({ clipboard.setText(AnnotatedString(text)) }) { Text(Strings.copy, color = Theme.text) }
                 TextButton({ confirmClear = true }, Modifier.testTag("diagnostics:clear")) { Text(Strings.clear, color = Theme.dim) }
             }
             Text(Strings.neverIncludesPinsCodesOrKeys, color = Theme.dim, fontSize = 13.sp)
@@ -727,28 +799,31 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
 private fun MoreKey(vm: RemoteViewModel, key: Key, icon: ImageVector, title: String) {
     var pressed by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).card(RoundedCornerShape(16.dp), pressed)
+        Modifier.fillMaxWidth().heightIn(min = 68.dp).glass(RoundedCornerShape(8.dp), pressed)
             .pressable({ vm.press(key) }, { vm.hold(key, it) }) { pressed = it }
-            .padding(vertical = 12.dp)
+            .padding(vertical = 11.dp)
             .semantics { contentDescription = title }
             .testTag("key:" + key.id),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = Theme.text, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(7.dp))
-        Text(title, color = Theme.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(icon, null, tint = Theme.text, modifier = Modifier.centreClock(icon, 22.dp).size(22.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(title, color = Theme.dim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun Option(title: String, detail: String?, value: Boolean, onChange: (Boolean) -> Unit, tag: String = title) {
+private fun Option(icon: ImageVector, tint: Color, title: String, detail: String?, value: Boolean, onChange: (Boolean) -> Unit, tag: String = title) {
     Row(Modifier.fillMaxWidth().clickable { onChange(!value) }.padding(vertical = 12.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp)
-            if (detail != null) Text(detail, color = Theme.dim, fontSize = 13.sp)
+        OptionIcon(icon, tint)
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            if (detail != null) Text(detail, color = Theme.dim, fontSize = 12.5.sp)
         }
-        Switch(value, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent))
+        Switch(value, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.White,
+            checkedBorderColor = Color.Transparent, uncheckedBorderColor = Color.Transparent, uncheckedTrackColor = Theme.surfacePressed,
+            uncheckedThumbColor = if (Theme.dark) Color(0xFFC9CED8) else Color.White))
     }
 }
 
@@ -820,7 +895,8 @@ fun ConfirmDialog(title: String, text: String?, action: String, onConfirm: () ->
         },
         dismissButton = { TextButton(onDismiss) { Text(Strings.cancel, color = Theme.text) } },
         containerColor = Theme.surface,
-        titleContentColor = Color.White,
+        titleContentColor = Theme.text,
+        textContentColor = Theme.dim,
     )
 }
 
@@ -895,8 +971,8 @@ private fun FoundTvRow(vm: RemoteViewModel, found: FoundTv) {
             Text(found.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(if (found.kind == TvKind.APPLE) "Apple TV" else "Android TV · Google TV", color = Theme.faint, fontSize = 13.sp)
         }
-        Text(Strings.pair, color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 14.dp, vertical = 7.dp))
+        Text(Strings.pair, color = Theme.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Theme.primary).padding(horizontal = 14.dp, vertical = 7.dp))
     }
 }
 

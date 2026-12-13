@@ -184,12 +184,20 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** Number keys (Mais → Opções): the Numbers layout, off by default. */
     val numberKeys: Boolean get() = options.numberKeys
     /** The Numbers layout is offered when switched on, and never for an Apple TV (it has no number keys). */
-    val numbersAvailable: Boolean get() = numberKeys && current?.kind != TvKind.APPLE
+    val numbersAvailable: Boolean get() = numberKeys && numberKeysApply
+    /** Number keys only means something for an Android TV: the option is hidden while an Apple TV is chosen. */
+    val numberKeysApply: Boolean get() = current?.kind != TvKind.APPLE
     /** The layout on screen: Numbers falls back to the arrows where it isn't offered (the choice stays saved). */
     val shownLayout: RemoteLayout get() = if (layout == RemoteLayout.NUMBERS && !numbersAvailable) RemoteLayout.DPAD else layout
 
     fun changeHaptics(on: Boolean) = options.changeHaptics(on)
     fun changeNumberKeys(on: Boolean) = options.changeNumberKeys(on)
+    /** Key names (Mais → Opções): the names under the keys at the bottom of the remote, on by default. */
+    val keyNames: Boolean get() = options.keyNames
+    fun changeKeyNames(on: Boolean) = options.changeKeyNames(on)
+    /** Dark, white or following the phone (Mais → Opções → Tema). */
+    val theme: ThemeChoice get() = options.theme
+    fun changeTheme(new: ThemeChoice) = options.changeTheme(new)
     fun changeVolumeButtons(on: Boolean) = options.changeVolumeButtons(on)
     fun changeLayout(new: RemoteLayout) = options.changeLayout(new)
 

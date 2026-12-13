@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * Se o download falhar, abre-se a página da versão no GitHub.
  */
 @Composable
-fun UpdateRow() {
+fun UpdateRow(leading: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var newer by remember { mutableStateOf<String?>(null) }
@@ -42,7 +42,7 @@ fun UpdateRow() {
         if (AppUpdater.enabled) newer = runCatching { AppUpdater.newer() }.getOrNull()
     }
     val version = newer
-    Column(
+    androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().clickable(enabled = !busy) {
             if (version == null) {
                 busy = true
@@ -88,12 +88,16 @@ fun UpdateRow() {
                 busy = false
             }
         }.padding(vertical = 12.dp).testTag("opt:update"),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
+        leading()
+        Column(Modifier.weight(1f)) {
         Text(
             if (version != null) Lf("Update to {0}", "Atualizar para {0}", version) else Strings.version,
             fontSize = 16.sp,
-            color = if (version != null) Theme.accent else androidx.compose.ui.graphics.Color.White,
+            color = if (version != null) Theme.accent else Theme.text,
         )
         Text(note ?: BuildConfig.VERSION_NAME, color = Theme.dim, fontSize = 13.sp, modifier = Modifier.testTag("opt:update-note"))
+        }
     }
 }

@@ -16,6 +16,10 @@ object PrefKeys {
     const val VOLUME_BUTTONS = "volumeButtons"
     /** The Numbers layout: off by default, never on Apple TV (it has no number keys). */
     const val NUMBER_KEYS = "numberKeys"
+    /** The names under the keys at the bottom of the remote: on by default. */
+    const val KEY_NAMES = "keyNames"
+    /** SYSTEM (follow the phone), DARK or LIGHT. */
+    const val THEME = "theme"
     const val LAYOUT = "layout"
     /** As "setas nas bordas" de antes: só se lê sem [LAYOUT], e sai na próxima mudança. */
     const val DPAD_TAPS = "dpadTaps"

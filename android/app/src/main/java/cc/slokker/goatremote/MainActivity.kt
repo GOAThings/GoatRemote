@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
 import cc.slokker.goatremote.tv.Key
 import cc.slokker.goatremote.ui.AddTvScreen
@@ -32,7 +34,19 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            GoatTheme {
+            val dark = when (vm.theme) {
+                ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+                ThemeChoice.DARK -> true
+                ThemeChoice.LIGHT -> false
+            }
+            // Os ícones da barra de estado e da de navegação: claros no escuro, escuros no branco.
+            DisposableEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            GoatTheme(dark) {
                 Box(
                     Modifier.fillMaxSize().background(Theme.background).safeDrawingPadding(),
                 ) {

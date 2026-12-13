@@ -21,6 +21,7 @@ extension CoreTests {
         ("optionKeys", optionKeys),
         ("layoutMigration", layoutMigration),
         ("themeTokens", themeTokens),
+        ("lightThemeTokens", lightThemeTokens),
     ]
 
     /// As mensagens de um bloco de tramas, sem o tamanho à frente.
@@ -274,7 +275,8 @@ extension CoreTests {
             throw Failed(description: "options-keys.json sem ios")
         }
         try expect(Set(defaults.keys), [StoreKeys.tvs, StoreKeys.current, StoreKeys.haptics, StoreKeys.volumeButtons, StoreKeys.layout,
-                                        StoreKeys.dpadTaps, StoreKeys.companionID, StoreKeys.numberKeys])
+                                        StoreKeys.dpadTaps, StoreKeys.companionID, StoreKeys.numberKeys, StoreKeys.keyNames,
+                                        StoreKeys.theme])
         try expect(Set(perTV.keys), Set(StoreKeys.perTV))
         try expect(StoreKeys.perTVKeys("x"), ["recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x", "mac.x"])
         try expect(ios["layoutValues"] as? [String] ?? [], RemoteLayout.allCases.map(\.rawValue))
@@ -315,5 +317,27 @@ extension CoreTests {
         try expect(alpha["dim"], ThemeTokens.dimAlpha)
         try expect(alpha["faint"], ThemeTokens.faintAlpha)
         try expect(alpha["line"], ThemeTokens.lineAlpha)
+    }
+
+    static func lightThemeTokens() throws {
+        let theme = try Contracts.object("theme.json")
+        guard let light = theme["light"] as? [String: String], let alpha = theme["lightAlpha"] as? [String: Double] else {
+            throw Failed(description: "theme.json light")
+        }
+        func hex(_ v: UInt32) -> String {
+            let s = String(v, radix: 16, uppercase: true)
+            return String(repeating: "0", count: max(0, 6 - s.count)) + s
+        }
+        typealias L = ThemeTokens.Light
+        let mine: [String: UInt32] = [
+            "background": L.background, "surface": L.surface, "card": L.card, "surfaceHigh": L.surfaceHigh,
+            "surfacePressed": L.surfacePressed, "text": L.text, "dim": L.dim, "faint": L.dim, "line": L.line,
+            "heroTop": L.heroTop, "heroBottom": L.heroBottom, "primary": L.primary,
+        ]
+        try expect(Set(mine.keys), Set(light.keys))
+        for (name, value) in mine { try expect("\(name)=\(hex(value))", "\(name)=\(light[name] ?? "")") }
+        try expect(alpha["dim"], L.dimAlpha)
+        try expect(alpha["faint"], L.faintAlpha)
+        try expect(alpha["line"], L.lineAlpha)
     }
 }

@@ -17,10 +17,10 @@ struct KeyboardSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(youtube ? "YouTube" : model.state.textLabel ?? Strings.typeOnTheTv).font(.headline)
+            Text(youtube ? "YouTube" : model.state.textLabel ?? Strings.typeOnTheTv).font(.goat(.headline))
             // A TV pergunta que app abre o link (ex. com o Downloader): as letras esperam pela escolha.
             if youtube, model.state.currentApp == YouTubeSearch.chooser {
-                Text(Strings.pickYouTubeOnTheTv).font(.subheadline).foregroundStyle(Theme.accent)
+                Text(Strings.pickYouTubeOnTheTv).font(.goat(.subheadline)).foregroundStyle(Theme.accent)
                     .accessibilityIdentifier("pick-youtube")
             }
             TextField(Strings.searchPassword, text: $text)
@@ -126,11 +126,11 @@ struct AppsSheet: View {
         }
         VStack(alignment: .leading, spacing: 8) {
             Label(Strings.allTheTvsAppsHere, systemImage: "square.grid.2x2")
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .font(.goat(16, .semibold))
             Text(model.recentApps.isEmpty
                  ? Strings.androidTvsDontShareTheirApp
                  : Strings.withGoatlauncherOnTheTvAll)
-                .font(.footnote)
+                .font(.goat(.footnote))
                 .foregroundStyle(Theme.dim)
         }
         .padding(16)
@@ -140,7 +140,7 @@ struct AppsSheet: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.dim)
+        Text(title).font(.goat(.subheadline, .semibold)).foregroundStyle(Theme.dim)
     }
 
     private func tile(_ app: TVApp, symbol: String = "app.fill", remoteImage: Bool = true) -> some View {
@@ -159,7 +159,7 @@ struct AppsSheet: View {
                             } else {
                                 VStack(spacing: 6) {
                                     image.resizable().scaledToFit().frame(width: 46, height: 46).accessibilityIdentifier("banner")
-                                    Text(app.label).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                                    Text(app.label).font(.goat(.caption, .semibold)).foregroundStyle(.white).lineLimit(1)
                                 }
                             }
                         } else {
@@ -180,7 +180,7 @@ struct AppsSheet: View {
     private func fallback(_ app: TVApp, symbol: String) -> some View {
         VStack(spacing: 6) {
             Image(systemName: symbol).font(.system(size: 24, weight: .semibold))
-            Text(app.label).font(.caption.weight(.semibold)).lineLimit(1)
+            Text(app.label).font(.goat(.caption, .semibold)).lineLimit(1)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
@@ -202,7 +202,7 @@ struct ChannelsSheet: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     if let problem = model.playProblem {
-                        Text(problem).font(.footnote).foregroundStyle(.orange).padding(.bottom, 6)
+                        Text(problem).font(.goat(.footnote)).foregroundStyle(.orange).padding(.bottom, 6)
                             .accessibilityIdentifier("channels-problem")
                     }
                     if let list = model.channels {
@@ -274,12 +274,12 @@ struct ChannelsSheet: View {
         if shown.isEmpty {
             Text(list.channels.isEmpty ? Strings.thereAreNoChannelsInGoattvs
                                        : Strings.noChannelsFound)
-                .font(.subheadline).foregroundStyle(Theme.dim).padding(.vertical, 12)
+                .font(.goat(.subheadline)).foregroundStyle(Theme.dim).padding(.vertical, 12)
         }
         ForEach(shown) { row($0, current: $0.key == list.current, group: $0.group.flatMap { groupNames[$0] }, programme: showing($0)) }
         if list.truncated {
             Text(Strings.theListIsTooLongOnly)
-                .font(.caption).foregroundStyle(Theme.dim).padding(.vertical, 8)
+                .font(.goat(.caption)).foregroundStyle(Theme.dim).padding(.vertical, 8)
         }
     }
 
@@ -311,17 +311,17 @@ struct ChannelsSheet: View {
                 ProgressView().tint(Theme.dim)
             } else if model.channelsStatus == .closed {
                 if model.goatTVApp != nil {
-                    Text(Strings.goattvIsntOpenOnTheTv).font(.subheadline).foregroundStyle(Theme.dim)
+                    Text(Strings.goattvIsntOpenOnTheTv).font(.goat(.subheadline)).foregroundStyle(Theme.dim)
                     Button(Strings.openGoattv) { model.openGoatTV() }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                         .accessibilityIdentifier("open-goattv")
                 } else {
-                    Text(model.goatTVClosedLine).font(.subheadline).foregroundStyle(Theme.dim)
+                    Text(model.goatTVClosedLine).font(.goat(.subheadline)).foregroundStyle(Theme.dim)
                         .accessibilityIdentifier("goattv-closed")
                 }
             } else {
-                Text(Strings.couldntGetTheChannelsFromGoattv).font(.subheadline).foregroundStyle(Theme.dim)
+                Text(Strings.couldntGetTheChannelsFromGoattv).font(.goat(.subheadline)).foregroundStyle(Theme.dim)
                 Button(Strings.tryAgain) { model.refreshChannels() }
             }
         }
@@ -331,7 +331,7 @@ struct ChannelsSheet: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title.uppercased()).font(.system(size: 12, weight: .bold)).tracking(0.7).foregroundStyle(Theme.faint)
+        Text(title.uppercased()).font(.goat(12, .bold)).tracking(0.7).foregroundStyle(Theme.faint)
     }
 
     /// O canal que está a dar, em cartão no topo da lista.
@@ -340,11 +340,11 @@ struct ChannelsSheet: View {
             model.play(channel)
         } label: {
             HStack(spacing: 12) {
-                ChannelLogoView(channel: channel, size: CGSize(width: 56, height: 38), background: .black.opacity(0.35))
+                ChannelLogoView(channel: channel, size: CGSize(width: 56, height: 38), background: Theme.chip)
                 VStack(alignment: .leading, spacing: 2) {
                     Text((Strings.nowPlaying + (channel.num.map { " · \($0)" } ?? "")).uppercased())
-                        .font(.system(size: 11, weight: .bold)).tracking(0.6).foregroundStyle(Theme.faint).lineLimit(1)
-                    Text(channel.name).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text).lineLimit(1)
+                        .font(.goat(11, .bold)).tracking(0.6).foregroundStyle(Theme.faint).lineLimit(1)
+                    Text(channel.name).font(.goat(17, .bold)).foregroundStyle(Theme.text).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "play.fill").foregroundStyle(Theme.accent)
@@ -359,11 +359,11 @@ struct ChannelsSheet: View {
 
     private func chip(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.subheadline.weight(selected ? .bold : .regular)).lineLimit(1)
-                .foregroundStyle(selected ? Color.black : Theme.faint)
+            Text(title).font(.goat(.subheadline, selected ? .bold : .regular)).lineLimit(1)
+                .foregroundStyle(selected ? Theme.onPrimary : Theme.dim)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(selected ? Color.white : Color.clear))
+                .background(Capsule().fill(selected ? Theme.primary : Color.clear))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
@@ -379,10 +379,10 @@ struct ChannelsSheet: View {
                     .frame(width: 36, alignment: .leading)
                 ChannelLogoView(channel: channel)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(channel.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(current ? Theme.accent : Theme.text).lineLimit(1)
+                    Text(channel.name).font(.goat(16, .semibold)).foregroundStyle(current ? Theme.accent : Theme.text).lineLimit(1)
                     // Com guia, o programa que está a dar e quanto já passou; sem guia, o grupo.
                     if let programme {
-                        Text(programme.title).font(.footnote).foregroundStyle(Theme.dim).lineLimit(1)
+                        Text(programme.title).font(.goat(.footnote)).foregroundStyle(Theme.dim).lineLimit(1)
                             .accessibilityIdentifier("programme:\(channel.name)")
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.faint.opacity(0.25)).frame(width: 120, height: 3)
@@ -391,14 +391,14 @@ struct ChannelsSheet: View {
                         }
                         .padding(.top, 3)
                     } else if let group {
-                        Text(group).font(.footnote).foregroundStyle(Theme.faint).lineLimit(1)
+                        Text(group).font(.goat(.footnote)).foregroundStyle(Theme.faint).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
                 if current {
                     Image(systemName: "play.fill").foregroundStyle(Theme.accent)
                 } else if channel.favorite {
-                    Image(systemName: "star.fill").font(.footnote).foregroundStyle(Theme.favorite)
+                    Image(systemName: "star.fill").font(.goat(.footnote)).foregroundStyle(Theme.favorite)
                 }
             }
             .padding(.horizontal, 8)
@@ -411,10 +411,11 @@ struct ChannelsSheet: View {
     }
 }
 
-/// As teclas que não cabem no comando, os números e as opções.
+/// As teclas que não cabem no comando e as opções, cada uma no seu separador.
 struct MoreSheet: View {
     @Environment(RemoteModel.self) private var model
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+    @State private var tab = 0
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
     /// A política de privacidade do GoatRemote (pública, no site).
     private static let privacyURL = URL(string: "https://thegoat.systems/privacy")!
 
@@ -422,126 +423,188 @@ struct MoreSheet: View {
         @Bindable var model = model
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        key(.volumeDown, "speaker.minus.fill", Strings.volDown)
-                        key(.volumeUp, "speaker.plus.fill", Strings.volUp)
-                        key(.channelDown, "chevron.down.2", Strings.channelDown)
-                        key(.channelUp, "chevron.up.2", Strings.channelUp)
-                        key(.search, "magnifyingglass", Strings.search)
-                        key(.menu, "line.3.horizontal", "Menu")
-                        key(.guide, "list.bullet.rectangle", Strings.guide)
-                        key(.info, "info.circle", "Info")
-                        key(.captions, "captions.bubble", Strings.subtitles)
-                        key(.audioTrack, "waveform", Strings.audio)
-                        key(.lastChannel, "arrow.uturn.backward.circle", Strings.lastCh)
-                        key(.input, "rectangle.connected.to.line.below", Strings.input)
-                        key(.settings, "gearshape", Strings.settings)
-                        key(.stop, "stop.fill", "Stop")
-                        key(.previous, "backward.end.fill", Strings.previous)
-                        key(.next, "forward.end.fill", Strings.next)
-                    }
-                    Text(Strings.options.uppercased()).font(.system(size: 12, weight: .bold)).tracking(0.7).foregroundStyle(Theme.faint)
-                    VStack(spacing: 0) {
-                        if model.tvHasLauncher {
-                            TVPanelRow()
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(Strings.more).font(.goat(24, .heavy)).foregroundStyle(Theme.text).padding(.top, 6)
+                    SegmentedTabs(labels: [(Strings.keys, "tab:keys"), (Strings.options, "tab:options")], selected: $tab, fill: true)
+                        .frame(height: 44)
+                    if tab == 0 {
+                        LazyVGrid(columns: columns, spacing: 8) {
+                            key(.volumeDown, "speaker.minus.fill", Strings.volDown)
+                            key(.volumeUp, "speaker.plus.fill", Strings.volUp)
+                            key(.channelDown, "chevron.down.2", Strings.channelDown)
+                            key(.channelUp, "chevron.up.2", Strings.channelUp)
+                            key(.search, "magnifyingglass", Strings.search)
+                            key(.menu, "line.3.horizontal", "Menu")
+                            key(.guide, "list.bullet.rectangle", Strings.guide)
+                            key(.info, "info.circle", "Info")
+                            key(.captions, "captions.bubble", Strings.subtitles)
+                            key(.audioTrack, "waveform", Strings.audio)
+                            key(.lastChannel, "arrow.uturn.backward.circle", Strings.lastCh)
+                            key(.input, "rectangle.connected.to.line.below", Strings.input)
+                            key(.settings, "gearshape", Strings.settings)
+                            key(.stop, "stop.fill", "Stop")
+                            key(.previous, "backward.end.fill", Strings.previous)
+                            key(.next, "forward.end.fill", Strings.next)
+                        }
+                        .padding(8)
+                        .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
+                    } else {
+                        VStack(spacing: 0) {
+                            if model.tvHasLauncher {
+                                TVPanelRow()
+                                Divider()
+                            }
+                            toggle("iphone.radiowaves.left.and.right", Theme.green, Strings.vibration, nil, $model.haptics, id: "opt:haptics")
                             Divider()
-                        }
-                        Toggle(Strings.vibration, isOn: $model.haptics)
-                            .padding(.vertical, 12)
-                        Divider()
-                        Toggle(isOn: $model.volumeButtons) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Strings.phoneVolumeButtons)
-                                Text(Strings.changeTheTvsVolumeWhileThe)
-                                    .font(.footnote).foregroundStyle(Theme.dim)
+                            toggle("speaker.wave.2.fill", Theme.accent2, Strings.phoneVolumeButtons, Strings.changeTheTvsVolumeWhileThe,
+                                   $model.volumeButtons, id: "opt:volumeButtons")
+                            Divider()
+                            // Number keys only for an Android TV: an Apple TV has no number keys.
+                            if model.numberKeysApply {
+                                toggle("circle.grid.3x3.fill", Theme.orange, Strings.numberKeys, Strings.showTheNumberPadOn, $model.numberKeys, id: "numberKeys")
+                                Divider()
                             }
-                        }
-                        .padding(.vertical, 12)
-                        Divider()
-                        Toggle(isOn: $model.numberKeys) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Strings.numberKeys)
-                                Text(Strings.showTheNumberPadOn)
-                                    .font(.footnote).foregroundStyle(Theme.dim)
+                            toggle("captions.bubble.fill", Theme.teal, Strings.keyNames, Strings.showTheNamesUnderTheKeys, $model.keyNames, id: "opt:keyNames")
+                            Divider()
+                            HStack(spacing: 8) {
+                                OptionIcon(symbol: "circle.lefthalf.filled", tint: Theme.dim)
+                                Text(Strings.theme).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                                Spacer(minLength: 4)
+                                SegmentedTabs(labels: [(Strings.themeSystem, "theme:system"), (Strings.themeDark, "theme:dark"),
+                                                       (Strings.themeLight, "theme:light")],
+                                              selected: Binding(get: { ThemeChoice.allCases.firstIndex(of: model.theme) ?? 0 },
+                                                                set: { model.theme = ThemeChoice.allCases[$0] }))
+                                    .frame(height: 36)
                             }
-                        }
-                        .accessibilityIdentifier("numberKeys")
-                        .padding(.vertical, 12)
-                        Divider()
-                        // A versão do TestFlight atualiza-se pelo TestFlight: só mostra o número (sem a IPA do GitHub,
-                        // que a Apple não aceita).
-                        #if TESTFLIGHT
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(Strings.version).foregroundStyle(.white)
-                            Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                                .font(.footnote).foregroundStyle(Theme.dim)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 12)
-                        #else
-                        UpdateRow()
-                        #endif
-                        Divider()
-                        NavigationLink {
-                            DiagnosticsView()
-                        } label: {
-                            HStack {
+                            .padding(.vertical, 10)
+                            .accessibilityIdentifier("opt:theme")
+                            Divider()
+                            // A versão do TestFlight atualiza-se pelo TestFlight: só mostra o número (sem a IPA do GitHub,
+                            // que a Apple não aceita).
+                            #if TESTFLIGHT
+                            HStack(spacing: 8) {
+                                OptionIcon(symbol: "arrow.down.circle", tint: Theme.accent)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(Strings.diagnostics).foregroundStyle(.white)
-                                    Text(Strings.whatTheAppDidToSend)
-                                        .font(.footnote).foregroundStyle(Theme.dim)
+                                    Text(Strings.version).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                                        .font(.goat(12.5)).foregroundStyle(Theme.dim)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.dim)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 12)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("opt:diagnostics")
-                        Divider()
-                        // A política de privacidade abre no Safari (a app não tem conta). Igual no Android (Sheets.kt).
-                        Link(destination: Self.privacyURL) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(Strings.privacyPolicy).foregroundStyle(.white)
-                                    Text(Strings.whatTheAppKeepsAndSends)
-                                        .font(.footnote).foregroundStyle(Theme.dim)
-                                }
-                                Spacer()
-                                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.dim)
+                            #else
+                            UpdateRow()
+                            #endif
+                            Divider()
+                            NavigationLink {
+                                DiagnosticsView()
+                            } label: {
+                                link("text.alignleft", Strings.diagnostics, Strings.whatTheAppDidToSend, arrow: "chevron.right")
                             }
-                            .padding(.vertical, 12)
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("opt:diagnostics")
+                            Divider()
+                            // A política de privacidade abre no Safari (a app não tem conta). Igual no Android (Sheets.kt).
+                            Link(destination: Self.privacyURL) {
+                                link("shield.fill", Strings.privacyPolicy, Strings.whatTheAppKeepsAndSends, arrow: "arrow.up.right")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("opt:privacy")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("opt:privacy")
+                        .padding(.horizontal, 14)
+                        .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
+                        .tint(Theme.accent)
                     }
-                    .padding(.horizontal, 16)
-                    .liquidGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: false)
-                    .tint(Theme.accent)
                 }
-                .padding(18)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
             }
-            .navigationTitle(Strings.more)
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    private func toggle(_ symbol: String, _ tint: Color, _ title: String, _ detail: String?, _ isOn: Binding<Bool>, id: String) -> some View {
+        Toggle(isOn: isOn) {
+            HStack(spacing: 8) {
+                OptionIcon(symbol: symbol, tint: tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                    if let detail { Text(detail).font(.goat(12.5)).foregroundStyle(Theme.dim) }
+                }
+            }
+        }
+        .padding(.vertical, 10)
+        .accessibilityIdentifier(id)
+    }
+
+    private func link(_ symbol: String, _ title: String, _ detail: String, arrow: String) -> some View {
+        HStack(spacing: 8) {
+            OptionIcon(symbol: symbol, tint: Theme.dim)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                Text(detail).font(.goat(12.5)).foregroundStyle(Theme.dim)
+            }
+            Spacer()
+            Image(systemName: arrow).font(.footnote.weight(.semibold)).foregroundStyle(Theme.dim)
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     private func key(_ key: Key, _ symbol: String, _ title: String) -> some View {
         PressArea(onTap: { model.press(key) }, onHold: { model.hold(key, down: $0) }) { pressed in
-            VStack(spacing: 7) {
+            VStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.text)
-                Text(title).font(.caption).foregroundStyle(Theme.dim).lineLimit(1)
+                Text(title).font(.goat(12, .medium)).foregroundStyle(Theme.dim).lineLimit(1)
             }
-            .frame(maxWidth: .infinity, minHeight: 72)
-            .liquidGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: false, pressed: pressed)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .liquidGlass(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous), pressed: pressed)
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("key:\(key)")
         .accessibilityLabel(title)
+    }
+}
+
+/// O símbolo de uma opção, num quadrado da cor dele.
+struct OptionIcon: View {
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint)
+            .frame(width: 34, height: 34)
+            .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(tint.opacity(0.16)))
+            .padding(.trailing, 4)
+    }
+}
+
+/// Escolher um de poucos: os separadores do Mais ([fill]: ocupam a largura toda) e o tema.
+struct SegmentedTabs: View {
+    let labels: [(String, String)]
+    @Binding var selected: Int
+    var fill = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(labels.indices, id: \.self) { i in
+                Button { selected = i } label: {
+                    Text(labels[i].0).font(.goat(fill ? 15 : 14, .semibold))
+                        .foregroundStyle(i == selected ? Theme.onPrimary : Theme.dim)
+                        .lineLimit(1)
+                        .padding(.horizontal, fill ? 0 : 11)
+                        .frame(maxWidth: fill ? .infinity : nil, maxHeight: .infinity)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(i == selected ? Theme.primary : Color.clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(i == selected ? .isSelected : [])
+                .accessibilityIdentifier(labels[i].1)
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(fill ? Theme.card : Theme.chip))
     }
 }
 
@@ -579,16 +642,16 @@ struct DiagnosticsView: View {
                     .disabled(sending)
                     .accessibilityIdentifier("diagnostics:send")
                     if let result {
-                        Text(result).font(.footnote).foregroundStyle(.white)
+                        Text(result).font(.goat(.footnote)).foregroundStyle(Theme.text)
                     }
                 }
                 .padding(16)
                 .liquidGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: false)
                 Text(Strings.neverIncludesPinsCodesOrKeys)
-                    .font(.footnote).foregroundStyle(Theme.dim)
+                    .font(.goat(.footnote)).foregroundStyle(Theme.dim)
                 Text(text)
                     .font(.system(.caption2, design: .monospaced))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("diagnostics:text")
@@ -664,8 +727,8 @@ struct TVsSheet: View {
                             HStack(spacing: 12) {
                                 IconTile(symbol: tv.kind.symbol, tint: tv.id == model.current?.id ? Theme.green : Theme.accent)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(tv.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
-                                    Text(subtitle(tv)).font(.footnote).foregroundStyle(Theme.faint).lineLimit(1)
+                                    Text(tv.name).font(.goat(16, .semibold)).foregroundStyle(Theme.text)
+                                    Text(subtitle(tv)).font(.goat(.footnote)).foregroundStyle(Theme.faint).lineLimit(1)
                                 }
                                 Spacer()
                                 if tv.id == model.current?.id { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
@@ -718,7 +781,7 @@ struct TVsSheet: View {
     private func actionLabel(_ title: String, _ symbol: String) -> some View {
         HStack(spacing: 12) {
             IconTile(symbol: symbol, tint: Theme.accent)
-            Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(title).font(.goat(16, .semibold)).foregroundStyle(Theme.text)
         }
     }
 
@@ -747,11 +810,11 @@ struct FoundTVRow: View {
             HStack(spacing: 12) {
                 IconTile(symbol: found.kind.symbol, tint: Theme.accent2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(found.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
-                    Text(found.kind == .apple ? "Apple TV" : "Android TV · Google TV").font(.footnote).foregroundStyle(Theme.faint)
+                    Text(found.name).font(.goat(16, .semibold)).foregroundStyle(Theme.text)
+                    Text(found.kind == .apple ? "Apple TV" : "Android TV · Google TV").font(.goat(.footnote)).foregroundStyle(Theme.faint)
                 }
                 Spacer()
-                Text(Strings.pair).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                Text(Strings.pair).font(.goat(.subheadline, .semibold)).foregroundStyle(Theme.accent)
             }
         }
         .accessibilityIdentifier("found:\(found.name)")

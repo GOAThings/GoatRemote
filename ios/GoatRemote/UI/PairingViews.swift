@@ -37,9 +37,9 @@ struct AddTVView: View {
                         if model.tvs.contains(where: { $0.id == tv.id }) {
                             HStack(spacing: 12) {
                                 Image(systemName: tv.kind.symbol).foregroundStyle(Theme.accent).frame(width: 28)
-                                Text(tv.name).foregroundStyle(.white)
+                                Text(tv.name).foregroundStyle(Theme.text)
                                 Spacer()
-                                Text(Strings.pairedF).font(.caption).foregroundStyle(Theme.dim)
+                                Text(Strings.pairedF).font(.goat(.caption)).foregroundStyle(Theme.dim)
                             }
                         } else {
                             FoundTVRow(found: tv)
@@ -101,7 +101,7 @@ struct PairingSheet: View {
     var body: some View {
         VStack(spacing: 22) {
             Image(systemName: "tv.and.mediabox").font(.system(size: 44)).foregroundStyle(Theme.gradient)
-            Text(pairing.name).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+            Text(pairing.name).font(.goat(.title2, .semibold)).multilineTextAlignment(.center)
             switch pairing.phase {
             case .connecting:
                 ProgressView(Strings.connectingToTheTv)
@@ -117,21 +117,21 @@ struct PairingSheet: View {
                 // Algumas Apple TV (tvOS 26/27) entram em modo de PIN mas não o mostram: tenta-se pelo AirPlay.
                 if pairing.kind == .apple, !pairing.usingAirPlay {
                     Button(Strings.noPinOnTheTv) { pairing.useAirPlay() }
-                        .font(.subheadline)
+                        .font(.goat(.subheadline))
                         .foregroundStyle(Theme.accent)
                         .accessibilityIdentifier("pairing:airplay")
                 }
             case .checking:
                 ProgressView(Strings.pairing)
             case .done:
-                Label(Strings.pairedM, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.title3)
+                Label(Strings.pairedM, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.goat(.title3))
             case .failed(let why):
                 Text(why).foregroundStyle(Theme.power).multilineTextAlignment(.center)
                 Button(Strings.tryAgain) { pairing.retry() }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
                 Button(Strings.sendAReport) { diagnostics = true }
-                    .font(.subheadline)
+                    .font(.goat(.subheadline))
                     .foregroundStyle(Theme.accent)
                     .accessibilityIdentifier("pairing:report")
             }
@@ -147,7 +147,7 @@ struct PairingSheet: View {
         .presentationDetents([.medium])
         .sheet(isPresented: $diagnostics) {
             NavigationStack { DiagnosticsView() }
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(model.theme.scheme)
         }
         .interactiveDismissDisabled(pairing.phase == .checking)
         .onDisappear {

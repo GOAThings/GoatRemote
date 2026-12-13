@@ -24,12 +24,16 @@ struct UpdateRow: View {
 
     var body: some View {
         Button(action: tap) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(newer.map { Lf("Update to {0}", "Atualizar para {0}", $0) } ?? Strings.version)
-                    .foregroundStyle(newer != nil ? Theme.accent : .white)
-                Text(note ?? current)
-                    .font(.footnote).foregroundStyle(Theme.dim)
-                    .accessibilityIdentifier("opt:update-note")
+            HStack(spacing: 8) {
+                OptionIcon(symbol: "arrow.down.circle", tint: Theme.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(newer.map { Lf("Update to {0}", "Atualizar para {0}", $0) } ?? Strings.version)
+                        .font(.goat(16, .medium))
+                        .foregroundStyle(newer != nil ? Theme.accent : Theme.text)
+                    Text(note ?? current)
+                        .font(.goat(12.5)).foregroundStyle(Theme.dim)
+                        .accessibilityIdentifier("opt:update-note")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 12)

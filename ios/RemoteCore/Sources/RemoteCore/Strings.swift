@@ -93,6 +93,13 @@ public enum Strings {
     public static var notPaired: String { pick("Not paired", "Não emparelhada") }
     public static var nowPlaying: String { pick("Now playing", "A dar agora") }
     public static var numberKeys: String { pick("Number keys", "Teclas numéricas") }
+    public static var keys: String { pick("Keys", "Teclas") }
+    public static var keyNames: String { pick("Key names", "Nomes das teclas") }
+    public static var showTheNamesUnderTheKeys: String { pick("Show the names under the keys at the bottom", "Mostra os nomes por baixo das teclas de baixo") }
+    public static var theme: String { pick("Theme", "Tema") }
+    public static var themeSystem: String { pick("System", "Sistema") }
+    public static var themeDark: String { pick("Dark", "Escuro") }
+    public static var themeLight: String { pick("Light", "Claro") }
     public static var numbers: String { pick("Numbers", "Números") }
     public static var onThisNetwork: String { pick("On this network", "Nesta rede") }
     public static var openGoattv: String { pick("Open GoatTV", "Abrir o GoatTV") }
@@ -257,6 +264,13 @@ public enum Strings {
         ("notPaired", { notPaired }),
         ("nowPlaying", { nowPlaying }),
         ("numberKeys", { numberKeys }),
+        ("keys", { keys }),
+        ("keyNames", { keyNames }),
+        ("showTheNamesUnderTheKeys", { showTheNamesUnderTheKeys }),
+        ("theme", { theme }),
+        ("themeSystem", { themeSystem }),
+        ("themeDark", { themeDark }),
+        ("themeLight", { themeLight }),
         ("numbers", { numbers }),
         ("onThisNetwork", { onThisNetwork }),
         ("openGoattv", { openGoattv }),

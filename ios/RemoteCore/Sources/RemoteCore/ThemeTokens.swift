@@ -19,4 +19,24 @@ public enum ThemeTokens {
     public static let heroBottom: UInt32 = 0x0E1018
     /// A estrela dos canais favoritos.
     public static let favorite: UInt32 = 0xF5C04A
+
+    /// O tema branco (contracts/theme.json "light"). O destaque, o vermelho, o verde e a estrela são os mesmos.
+    public enum Light {
+        public static let background: UInt32 = 0xF3F5F9
+        public static let surface: UInt32 = 0xF3F5F9
+        public static let card: UInt32 = 0xE3E8F1
+        public static let surfaceHigh: UInt32 = 0xFFFFFF
+        public static let surfacePressed: UInt32 = 0xD5DBE6
+        public static let text: UInt32 = 0x10131B
+        /// O dim e o faint são esta cor; o line é line com lineAlpha.
+        public static let dim: UInt32 = 0x6B7488
+        public static let line: UInt32 = 0x141E3C
+        public static let heroTop: UInt32 = 0xDDE4F0
+        public static let heroBottom: UInt32 = 0xE9EDF4
+        /// O botão principal (voltar) e o que está escolhido.
+        public static let primary: UInt32 = 0x1B2233
+        public static let dimAlpha = 1.0
+        public static let faintAlpha = 0.6
+        public static let lineAlpha = 0.1
+    }
 }

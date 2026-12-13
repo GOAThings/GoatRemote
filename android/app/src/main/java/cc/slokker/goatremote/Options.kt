@@ -19,6 +19,12 @@ class Options(private val prefs: SharedPreferences) {
         else prefs.getString(PrefKeys.LAYOUT, null) == RemoteLayout.NUMBERS.name,
     )
         private set
+    /** The names under the keys at the bottom of the remote (Options → Key names): on by default. */
+    var keyNames by mutableStateOf(prefs.getBoolean(PrefKeys.KEY_NAMES, true))
+        private set
+    /** Dark, white, or following the phone (the default). */
+    var theme by mutableStateOf(ThemeChoice.saved(prefs.getString(PrefKeys.THEME, null)))
+        private set
     /** Superfície de toque ou setas (D-pad). Quem tinha as "setas nas bordas" ligadas começa nas setas. */
     var layout by mutableStateOf(
         RemoteLayout.saved(prefs.getString(PrefKeys.LAYOUT, null), prefs.getBoolean(PrefKeys.DPAD_TAPS, false)),
@@ -28,5 +34,16 @@ class Options(private val prefs: SharedPreferences) {
     fun changeHaptics(on: Boolean) { haptics = on; prefs.edit().putBoolean(PrefKeys.HAPTICS, on).apply() }
     fun changeVolumeButtons(on: Boolean) { volumeButtons = on; prefs.edit().putBoolean(PrefKeys.VOLUME_BUTTONS, on).apply() }
     fun changeNumberKeys(on: Boolean) { numberKeys = on; prefs.edit().putBoolean(PrefKeys.NUMBER_KEYS, on).apply() }
+    fun changeKeyNames(on: Boolean) { keyNames = on; prefs.edit().putBoolean(PrefKeys.KEY_NAMES, on).apply() }
+    fun changeTheme(new: ThemeChoice) { theme = new; prefs.edit().putString(PrefKeys.THEME, new.name).apply() }
     fun changeLayout(new: RemoteLayout) { layout = new; prefs.edit().putString(PrefKeys.LAYOUT, new.name).remove(PrefKeys.DPAD_TAPS).apply() }
+}
+
+/** The remote's colours: follow the phone, or always dark or always white. */
+enum class ThemeChoice {
+    SYSTEM, DARK, LIGHT;
+
+    companion object {
+        fun saved(name: String?): ThemeChoice = entries.firstOrNull { it.name == name } ?: SYSTEM
+    }
 }

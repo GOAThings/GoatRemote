@@ -41,31 +41,32 @@ struct RemoteView: View {
                     VolumeHUD().padding(.top, 60).transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
-            .padding(.bottom, 18)
+            .padding(.bottom, 12)
+            // As teclas pequenas, com o nome por baixo (Mais → Opções → Nomes das teclas), direto no fundo.
             HStack {
-                GlassKey(symbol: "keyboard", size: 52, tint: Theme.dim, label: Strings.keyboard, id: "keyboard") { model.showKeyboard = true }
-                Spacer()
-                GlassKey(symbol: "square.grid.2x2", size: 52, tint: Theme.dim, label: "Apps", id: "apps") { sheet = .apps }
-                Spacer()
+                SmallKey(symbol: "keyboard", label: Strings.keyboard, id: "keyboard") { model.showKeyboard = true }
+                Spacer(minLength: 0)
+                SmallKey(symbol: "square.grid.3x3.fill", label: "Apps", id: "apps") { sheet = .apps }
+                Spacer(minLength: 0)
                 // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
                 if model.hasChannels, now == nil {
-                    GlassKey(symbol: "text.line.first.and.arrowtriangle.forward", size: 52, tint: Theme.dim, label: Strings.channels, id: "channels") { sheet = .channels }
-                    Spacer()
+                    SmallKey(symbol: "text.line.first.and.arrowtriangle.forward", label: Strings.channels, id: "channels") { sheet = .channels }
+                    Spacer(minLength: 0)
                 }
-                GlassKey(symbol: "backward.fill", size: 52, tint: Theme.dim, label: Strings.rewind, id: "key:rewind") { model.press(.rewind) } onHold: { model.hold(.rewind, down: $0) }
-                Spacer()
-                GlassKey(symbol: "forward.fill", size: 52, tint: Theme.dim, label: Strings.forward, id: "key:fastForward") { model.press(.fastForward) } onHold: { model.hold(.fastForward, down: $0) }
-                Spacer()
-                GlassKey(symbol: "ellipsis", size: 52, tint: Theme.dim, label: Strings.more, id: "more") { sheet = .more }
+                SmallKey(symbol: "backward.fill", label: Strings.rewind, id: "key:rewind") { model.press(.rewind) } onHold: { model.hold(.rewind, down: $0) }
+                Spacer(minLength: 0)
+                SmallKey(symbol: "forward.fill", label: Strings.forward, id: "key:fastForward") { model.press(.fastForward) } onHold: { model.hold(.fastForward, down: $0) }
+                Spacer(minLength: 0)
+                SmallKey(symbol: "ellipsis", label: Strings.more, id: "more") { sheet = .more }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 22)
+            .padding(.horizontal, 4)
+            .padding(.bottom, 10)
             HStack(alignment: .center) {
-                GlassKey(symbol: "playpause", size: 74, label: Strings.playPause, id: "key:playPause") { model.press(.playPause) }
+                GlassKey(symbol: "playpause", size: 70, cornerRadius: Shapes.key, label: Strings.playPause, id: "key:playPause") { model.press(.playPause) }
                 Spacer()
-                GlassKey(symbol: "chevron.left", size: 96, filled: true, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
+                GlassKey(symbol: "chevron.left", size: 91, filled: true, cornerRadius: Shapes.panel, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
                 Spacer()
-                GlassKey(symbol: "house", size: 74, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
+                GlassKey(symbol: "house", size: 70, cornerRadius: Shapes.key, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
             }
             .padding(.horizontal, 10)
         }
@@ -108,32 +109,36 @@ struct RemoteView: View {
         })
     }
 
-    /// O nome da TV em grande (tocar abre as TVs), com o estado por baixo; à direita, som e ligar.
+    /// Ao centro, o nome da TV (tocar abre as TVs) com o estado por baixo; o som à esquerda e ligar à direita.
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
+            GlassKey(symbol: model.state.muted == true ? "speaker.slash.fill" : "speaker.slash", size: 42,
+                     tint: model.state.muted == true ? Theme.accent : Theme.text, cornerRadius: Shapes.key, label: Strings.mute, id: "key:mute") {
+                model.press(.mute)
+            }
             Button { sheet = .tvs } label: {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(spacing: 2) {
                     HStack(spacing: 4) {
                         Text(model.current?.name ?? "GoatRemote")
-                            .font(.system(size: 30, weight: .heavy))
+                            .font(.goat(25, .bold))
+                            .tracking(-0.6)
                             .foregroundStyle(Theme.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Image(systemName: "chevron.down").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.faint)
+                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.dim)
                     }
                     HStack(spacing: 7) {
-                        Circle().fill(statusColor).frame(width: 7, height: 7)
-                        Text(subtitle).font(.footnote).foregroundStyle(Theme.dim).lineLimit(1)
+                        Circle().fill(statusColor).frame(width: 8, height: 8)
+                        Text(subtitle).font(.goat(15, .medium)).foregroundStyle(Theme.dim).lineLimit(1)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("tv-menu")
-            GlassKey(symbol: model.state.muted == true ? "speaker.slash.fill" : "speaker.slash", size: 42,
-                     tint: model.state.muted == true ? Theme.accent : Theme.dim, label: Strings.mute, id: "key:mute") { model.press(.mute) }
-            GlassKey(symbol: "power", size: 42, tint: model.state.isOn == false ? Theme.dim : Theme.power, label: Strings.power, id: "key:power") { model.press(.power) }
+            GlassKey(symbol: "power", size: 42, tint: model.state.isOn == false ? Theme.dim : Theme.power, cornerRadius: Shapes.key,
+                     label: Strings.power, id: "key:power") { model.press(.power) }
         }
     }
 
@@ -178,14 +183,14 @@ struct SurfaceInfo: View {
             VStack(spacing: 10) {
                 Spacer()
                 Image(systemName: symbol).font(.system(size: 46, weight: .light))
-                Text(title).font(.system(size: 19, weight: .semibold, design: .rounded))
+                Text(title).font(.goat(19, .semibold))
                 Spacer()
                 Text(Strings.swipeToMoveTapToSelect)
-                    .font(.caption)
+                    .font(.goat(.caption))
                     .foregroundStyle(Theme.faint.opacity(0.6))
                     .padding(.bottom, 16)
             }
-            .foregroundStyle(Color.white.opacity(0.13))
+            .foregroundStyle(Theme.text.opacity(0.16))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
             .allowsHitTesting(false)
@@ -194,7 +199,7 @@ struct SurfaceInfo: View {
         case .connecting:
             VStack(spacing: 12) {
                 ProgressView().tint(Theme.dim)
-                Text(Strings.connectingToTheTv).font(.footnote).foregroundStyle(Theme.dim)
+                Text(Strings.connectingToTheTv).font(.goat(.footnote)).foregroundStyle(Theme.dim)
             }
             .allowsHitTesting(false)
         case .notPaired:
@@ -224,8 +229,8 @@ struct SurfaceInfo: View {
     private func notice(symbol: String, title: String, detail: String, button: String, action: @escaping () -> Void) -> some View {
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Theme.gradient)
-            Text(title).font(.system(size: 17, weight: .semibold, design: .rounded))
-            Text(detail).font(.footnote).foregroundStyle(Theme.dim).multilineTextAlignment(.center).lineLimit(4)
+            Text(title).font(.goat(17, .semibold)).foregroundStyle(Theme.text)
+            Text(detail).font(.goat(.footnote)).foregroundStyle(Theme.dim).multilineTextAlignment(.center).lineLimit(4)
             Button(button, action: action)
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
@@ -242,8 +247,8 @@ struct VolumeHUD: View {
     var body: some View {
         if let problem = model.volumeProblem {
             Label(problem.text, systemImage: "exclamationmark.triangle.fill")
-                .font(.footnote)
-                .foregroundStyle(.white)
+                .font(.goat(.footnote))
+                .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
@@ -252,8 +257,8 @@ struct VolumeHUD: View {
                 .accessibilityIdentifier("volume-hud")
         } else if !model.state.volumeControl {
             Label(Strings.theAppleTvCantChangeThis, systemImage: "speaker.slash.fill")
-                .font(.footnote)
-                .foregroundStyle(.white)
+                .font(.goat(.footnote))
+                .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
@@ -263,8 +268,8 @@ struct VolumeHUD: View {
         } else if let key = model.volumePressed {
             // Sem valor para mostrar (HDMI-CEC): só o que se carregou.
             Image(systemName: key == .mute ? "speaker.slash.fill" : key == .volumeUp ? "speaker.wave.3.fill" : "speaker.wave.1.fill")
-                .font(.footnote)
-                .foregroundStyle(.white)
+                .font(.goat(.footnote))
+                .foregroundStyle(Theme.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
                 .liquidGlass(Capsule(), interactive: false)
@@ -280,7 +285,7 @@ struct VolumeHUD: View {
         let level = max > 0 ? Swift.min(Swift.max(Double(model.state.volume ?? 0) / max, 0), 1) : 0
         let muted = model.state.muted == true
         HStack(spacing: 10) {
-            Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.footnote)
+            Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.goat(.footnote))
             GeometryReader { geo in
                 Capsule().fill(Theme.faint)
                     .overlay(alignment: .leading) {
@@ -291,7 +296,7 @@ struct VolumeHUD: View {
             // O número da TV (o mesmo que ela mostra), não uma percentagem.
             Text("\(model.state.volume ?? 0)").font(.footnote.monospacedDigit()).frame(width: 28, alignment: .trailing)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(.horizontal, 14)
         .frame(height: 30)
         .liquidGlass(Capsule(), interactive: false)
@@ -319,13 +324,13 @@ struct TouchSurface: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                HeroBackground(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), glow: 0.16)
+                TrayBackground()
                 ForEach(ripples) { ripple in
                     RippleView(strong: ripple.strong).position(ripple.point)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous))
             .gesture(drag(in: geo.size))
         }
         .accessibilityElement(children: .ignore)
@@ -416,7 +421,7 @@ struct RippleView: View {
 
     var body: some View {
         Circle()
-            .fill(Color.white.opacity(strong ? 0.16 : 0.10))
+            .fill(Theme.text.opacity(strong ? 0.16 : 0.10))
             .frame(width: 96, height: 96)
             .scaleEffect(grown ? 1.25 : 0.35)
             .opacity(grown ? 0 : 1)
@@ -460,7 +465,7 @@ struct NowCard: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ChannelLogoView(channel: channel, size: CGSize(width: 62, height: 42), background: .black.opacity(0.35))
+            ChannelLogoView(channel: channel, size: CGSize(width: 62, height: 42), background: Theme.chip)
             // Com o /now do GoatTV: o programa, as horas, quanto falta e uma barra; sem ele, só o canal.
             TimelineView(.periodic(from: .now, by: 15)) { context in
                 info(at: Int64(context.date.timeIntervalSince1970 * 1000))
@@ -471,16 +476,16 @@ struct NowCard: View {
                 zapKey("chevron.down", Strings.previousChannel, "zap:previous") { model.zap(-1) }
             }
             Button(action: onList) {
-                Image(systemName: "list.bullet").font(.system(size: 18, weight: .semibold)).foregroundStyle(.black)
+                Image(systemName: "list.bullet").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.onPrimary)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(.white))
+                    .background(Circle().fill(Theme.primary))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Strings.channels)
             .accessibilityIdentifier("channels")
         }
         .padding(14)
-        .background(HeroBackground(shape: RoundedRectangle(cornerRadius: 20, style: .continuous)))
+        .background(HeroBackground(shape: RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous)))
         .accessibilityIdentifier("now-card")
     }
 
@@ -490,12 +495,12 @@ struct NowCard: View {
             : "GoatTV" + (channel.num.map { " · \($0)" } ?? "")
         return VStack(alignment: .leading, spacing: 2) {
             Text(caption.uppercased())
-                .font(.system(size: 11, weight: .bold)).tracking(0.6).foregroundStyle(Theme.faint).lineLimit(1)
-            Text(programme?.title ?? channel.name).font(.system(size: 17, weight: .heavy)).foregroundStyle(Theme.text).lineLimit(1)
+                .font(.goat(11, .bold)).tracking(0.6).foregroundStyle(Theme.faint).lineLimit(1)
+            Text(programme?.title ?? channel.name).font(.goat(17, .heavy)).foregroundStyle(Theme.text).lineLimit(1)
             if let programme {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.12))
+                        Capsule().fill(Theme.text.opacity(0.12))
                         Capsule().fill(Theme.gradient).frame(width: geo.size.width * programme.progress(now: now))
                     }
                 }
@@ -503,7 +508,7 @@ struct NowCard: View {
                 .padding(.top, 5)
                 let left = (programme.endMs - now) / 60_000 + 1
                 Text("\(Self.clock(programme.startMs)) – \(Self.clock(programme.endMs)) · " + Lf("{0} min left", "faltam {0} min", left))
-                    .font(.caption).foregroundStyle(Theme.dim).lineLimit(1)
+                    .font(.goat(.caption)).foregroundStyle(Theme.dim).lineLimit(1)
                     .padding(.top, 3)
                     .accessibilityIdentifier("now-programme")
             }
@@ -519,7 +524,7 @@ struct NowCard: View {
         PressArea(onTap: action) { pressed in
             Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.text)
                 .frame(width: 34, height: 30)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(pressed ? 0.18 : 0.08)))
+                .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(Theme.text.opacity(pressed ? 0.18 : 0.08)))
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
@@ -541,15 +546,15 @@ struct LayoutSwitch: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.black.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(Theme.chip))
     }
 
     private func option(_ layout: RemoteLayout, _ symbol: String, _ label: String) -> some View {
         let on = model.shownLayout == layout
         return Button { model.layout = layout } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? Color.black : Theme.faint)
+            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(on ? Theme.onPrimary : Theme.dim)
                 .frame(width: 38, height: 30)
-                .background(Capsule().fill(on ? Color.white : Color.clear))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Theme.primary : Color.clear))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -587,13 +592,13 @@ struct NumberPad: View {
         .padding(.horizontal, 20)
         .padding(.top, 60)
         .padding(.bottom, 12)
-        .background(HeroBackground(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), glow: 0.16))
+        .background(TrayBackground())
         .accessibilityIdentifier("numbers")
     }
 
     private func digit(_ n: Int, _ side: CGFloat) -> some View {
         Button { model.press(Key(rawValue: Key.num0.rawValue + n)!) } label: {
-            Text("\(n)").font(.system(size: side * 0.32, weight: .semibold)).foregroundStyle(Theme.text)
+            Text("\(n)").font(.goat(side * 0.32, .semibold)).foregroundStyle(Theme.text)
                 .frame(width: side, height: side)
         }
         .buttonStyle(PadKeyStyle())
@@ -616,8 +621,8 @@ struct NumberPad: View {
 private struct PadKeyStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(Circle().fill(Color.white.opacity(configuration.isPressed ? 0.18 : 0.07)))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+            .background(Circle().fill(configuration.isPressed ? Theme.surfacePressed : Theme.surfaceHigh))
+            .overlay(Circle().strokeBorder(Theme.wheel, lineWidth: 1))
             .contentShape(Circle())
     }
 }
@@ -639,15 +644,15 @@ struct DPad: View {
     /// O raio do OK, em fração do raio das setas.
     private static let inner = CGFloat(Gestures.Dpad.okRadius)
     /// O contorno da roda e as divisões entre as setas.
-    private static let line = Color.white.opacity(0.16)
+    private static let line = Theme.wheel
 
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height, 320)
             ZStack {
-                Circle().fill(.white.opacity(0.04))
+                Circle().fill(Theme.wheelFill)
                 if let start = sectorStart {
-                    Sector(start: .degrees(start), inner: Self.inner).fill(.white.opacity(0.14 * glow))
+                    Sector(start: .degrees(start), inner: Self.inner).fill(Theme.text.opacity(0.14 * glow))
                 }
                 ForEach([45.0, 135.0, 225.0, 315.0], id: \.self) { angle in
                     Path { p in
@@ -659,10 +664,10 @@ struct DPad: View {
                     .stroke(Self.line, lineWidth: 1.5)
                 }
                 Circle().strokeBorder(Self.line, lineWidth: 1.5)
-                Circle().fill(.white.opacity(0.05 + (lit == .center ? 0.10 * glow : 0)))
+                Circle().fill(Theme.surfaceHigh).overlay(Circle().fill(Theme.text.opacity(lit == .center ? 0.10 * glow : 0)))
                     .overlay(Circle().strokeBorder(Self.line, lineWidth: 1.5))
                     .frame(width: side * Self.inner, height: side * Self.inner)
-                Text("OK").font(.system(size: 19, weight: .bold)).foregroundStyle(Theme.text)
+                Text("OK").font(.goat(22, .bold)).tracking(0.5).foregroundStyle(Theme.text)
                 Group {
                     Image(systemName: "chevron.up").position(x: side / 2, y: side * 0.11)
                     Image(systemName: "chevron.down").position(x: side / 2, y: side * 0.89)
@@ -679,7 +684,7 @@ struct DPad: View {
             .position(x: geo.size.width / 2, y: geo.size.height / 2)
         }
         .padding(20)
-        .background(HeroBackground(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), glow: 0.16))
+        .background(TrayBackground())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Strings.arrows)
         // O VoiceOver não faz os gestos (U10): as mesmas teclas como ações.
@@ -812,4 +817,33 @@ enum RemoteSheet: Equatable {
 enum SheetHandoff {
     static let delayMs = 650
     static var nanoseconds: UInt64 { UInt64(delayMs) * 1_000_000 }
+}
+
+/// Uma tecla pequena por baixo da área das setas: o símbolo e, com os nomes ligados (Mais → Opções), o nome por baixo.
+/// Sem fundo, como nas maquetas; só acende ao carregar.
+struct SmallKey: View {
+    @Environment(RemoteModel.self) private var model
+    let symbol: String
+    let label: String
+    let id: String
+    let onTap: () -> Void
+    var onHold: ((Bool) -> Void)?
+
+    var body: some View {
+        PressArea(onTap: onTap, onHold: onHold) { pressed in
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.text)
+                    .frame(height: 22)
+                if model.keyNames {
+                    Text(label).font(.goat(10, .medium)).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .frame(width: 56, height: model.keyNames ? 52 : 48)
+            .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(pressed ? Theme.surfaceHigh : Color.clear))
+        }
+        .accessibilityElement()
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(id)
+        .accessibilityLabel(label)
+    }
 }

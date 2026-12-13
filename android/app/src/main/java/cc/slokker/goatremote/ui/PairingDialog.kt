@@ -68,7 +68,7 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
         onDismissRequest = { if (phase != Phase.Checking) cancel() },
         properties = DialogProperties(dismissOnClickOutside = false),
     ) {
-        Surface(shape = RoundedCornerShape(28.dp), color = Theme.surface, contentColor = Color.White) {
+        Surface(shape = RoundedCornerShape(28.dp), color = Theme.surface, contentColor = Theme.text) {
             Column(Modifier.padding(28.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.Tv, null, tint = Theme.accent, modifier = Modifier.size(44.dp))
                 Spacer(Modifier.height(14.dp))
@@ -146,7 +146,7 @@ private fun CodeField(pairing: PairingModel, phase: Any) {
         },
         singleLine = true,
         textStyle = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace,
-            textAlign = TextAlign.Center, color = Color.White),
+            textAlign = TextAlign.Center, color = Theme.text),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
             autoCorrectEnabled = false,

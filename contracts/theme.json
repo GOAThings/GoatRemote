@@ -1,5 +1,5 @@
 {
-  "_about": "Colour tokens (RRGGBB) of android/.../ui/Theme.kt and ios/GoatRemote/UI/Theme.swift (values in RemoteCore ThemeTokens). The glass styles are platform-specific and not listed. iOS 'orange' is the system colour, whose dark variant is FF9F0A.",
+  "_about": "Colour tokens (RRGGBB), dark (tokens) and white (light; accent, power, green and favorite are the same in both) of android/.../ui/Theme.kt and ios/GoatRemote/UI/Theme.swift (values in RemoteCore ThemeTokens). The glass styles are platform-specific and not listed. iOS 'orange' is the system colour, whose dark variant is FF9F0A.",
   "tokens": {
     "background": "05070D",
     "surface": "0B0D14",
@@ -21,6 +21,25 @@
     "dim": 0.6,
     "faint": 0.38,
     "line": 0.08
+  },
+  "light": {
+    "background": "F3F5F9",
+    "surface": "F3F5F9",
+    "card": "E3E8F1",
+    "surfaceHigh": "FFFFFF",
+    "surfacePressed": "D5DBE6",
+    "text": "10131B",
+    "dim": "6B7488",
+    "faint": "6B7488",
+    "line": "141E3C",
+    "heroTop": "DDE4F0",
+    "heroBottom": "E9EDF4",
+    "primary": "1B2233"
+  },
+  "lightAlpha": {
+    "dim": 1.0,
+    "faint": 0.6,
+    "line": 0.1
   },
   "androidOnly": {
     "orange": "FF9F0A"

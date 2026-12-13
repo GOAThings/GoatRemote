@@ -320,9 +320,10 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
 
 /** A row in Mais that opens the TV page (only for TVs that have, or may have, GoatLauncher). */
 @Composable
-fun TvPanelRow(onClick: () -> Unit) {
+fun TvPanelRow(leading: @Composable () -> Unit = {}, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp).testTag("opt:tv"),
         verticalAlignment = Alignment.CenterVertically) {
+        leading()
         Column(Modifier.weight(1f)) {
             Text(Strings.onTheTv, fontSize = 16.sp)
             Text(Strings.onTheTvWhy, color = Theme.dim, fontSize = 13.sp)

@@ -9,6 +9,10 @@ public enum StoreKeys {
     public static let volumeButtons = "volumeButtons"
     /// The Numbers layout: off by default, never on Apple TV (it has no number keys).
     public static let numberKeys = "numberKeys"
+    /// The names under the keys at the bottom of the remote: on by default.
+    public static let keyNames = "keyNames"
+    /// system (follow the iPhone), dark or light.
+    public static let theme = "theme"
     public static let layout = "layout"
     /// As "setas nas bordas" de antes: só se lê sem `layout`, e sai na próxima mudança.
     public static let dpadTaps = "dpadTaps"

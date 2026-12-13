@@ -11,6 +11,62 @@
     }
   },
   "strings": {
+    "keys": {
+      "en": "Keys",
+      "pt": "Teclas",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "keyNames": {
+      "en": "Key names",
+      "pt": "Nomes das teclas",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "showTheNamesUnderTheKeys": {
+      "en": "Show the names under the keys at the bottom",
+      "pt": "Mostra os nomes por baixo das teclas de baixo",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "theme": {
+      "en": "Theme",
+      "pt": "Tema",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "themeSystem": {
+      "en": "System",
+      "pt": "Sistema",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "themeDark": {
+      "en": "Dark",
+      "pt": "Escuro",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "themeLight": {
+      "en": "Light",
+      "pt": "Claro",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "aFewMinutes": {
       "en": "a few minutes",
       "pt": "uns minutos",

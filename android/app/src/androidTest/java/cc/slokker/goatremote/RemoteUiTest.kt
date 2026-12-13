@@ -109,6 +109,7 @@ class RemoteUiTest {
         assertEquals(0, rule.onAllNodesWithTag("layout:numbers").fetchSemanticsNodes().size)
         rule.onNodeWithTag("more").performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("key:volumeUp"), 5_000)
+        rule.onNodeWithTag("tab:options").performClick()
         rule.onNodeWithTag("more-grid").performScrollToNode(hasTestTag("opt:numberKeys"))
         rule.onNodeWithTag("opt:numberKeys").performClick()
         pause(0.4)

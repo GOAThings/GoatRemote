@@ -14,6 +14,8 @@
         "haptics": "bool, default true",
         "volumeButtons": "bool, default true",
         "numberKeys": "bool, default false (true when 'layout' is NUMBERS): shows the Numbers layout, never on Apple TV",
+        "keyNames": "bool, default true: the names under the keys at the bottom of the remote",
+        "theme": "SYSTEM | DARK | LIGHT, default SYSTEM (follows the phone)",
         "layout": "TOUCH | DPAD | NUMBERS",
         "dpadTaps": "bool, legacy: read only when 'layout' is missing, removed on the next layout change",
         "companion.id": "string, 12 hex digits, the stable _i for Apple TV"
@@ -52,6 +54,8 @@
       "haptics": "bool, default true",
       "volumeButtons": "bool, default true",
       "numberKeys": "bool, default false (true when 'layout' is numbers)",
+      "keyNames": "bool, default true",
+      "theme": "system | dark | light, default system",
       "layout": "touch | dpad | numbers",
       "dpadTaps": "bool, legacy",
       "companion.id": "string"

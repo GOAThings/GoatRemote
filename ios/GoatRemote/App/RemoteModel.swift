@@ -114,7 +114,19 @@ final class RemoteModel {
         set { options.numberKeys = newValue }
     }
     /// The Numbers layout is offered when switched on, and never for an Apple TV (it has no number keys).
-    var numbersAvailable: Bool { numberKeys && current?.kind != .apple }
+    var numbersAvailable: Bool { numberKeys && numberKeysApply }
+    /// Number keys only means something for an Android TV: the option is hidden while an Apple TV is chosen.
+    var numberKeysApply: Bool { current?.kind != .apple }
+    /// Key names (Mais → Opções): the names under the keys at the bottom of the remote, on by default.
+    var keyNames: Bool {
+        get { options.keyNames }
+        set { options.keyNames = newValue }
+    }
+    /// Dark, white or following the iPhone (Mais → Opções → Tema).
+    var theme: ThemeChoice {
+        get { options.theme }
+        set { options.theme = newValue }
+    }
     /// The layout on screen: Numbers falls back to the arrows where it isn't offered (the choice stays saved).
     var shownLayout: RemoteLayout { layout == .numbers && !numbersAvailable ? .dpad : layout }
 
