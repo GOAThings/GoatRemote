@@ -1,0 +1,82 @@
+# Sets GoatRemote's TestFlight texts: the app description testers see, and a build's "What to Test".
+# Empty inputs leave the current value unchanged. Run on demand from Actions → TestFlight texts.
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (team key).
+name: TestFlight texts
+
+on:
+  workflow_dispatch:
+    inputs:
+      description:
+        description: "App description"
+        type: string
+        default: ""
+      whats_new:
+        description: "What to Test"
+        type: string
+        default: ""
+      build:
+        description: "Build number for What to Test (empty = the newest)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  texts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Update App Store Connect
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: systems.thegoat.goatremote
+          IN_DESCRIPTION: ${{ inputs.description }}
+          IN_WHATS_NEW: ${{ inputs.whats_new }}
+          IN_BUILD: ${{ inputs.build }}
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 - <<'PY'
+          import os, time, jwt, requests
+          now = int(time.time())
+          token = jwt.encode({"iss": os.environ["ISSUER"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
+                             os.environ["KEY_P8"], algorithm="ES256", headers={"kid": os.environ["KEY_ID"], "typ": "JWT"})
+          s = requests.Session(); s.headers["Authorization"] = f"Bearer {token}"
+          api = "https://api.appstoreconnect.apple.com/v1"
+          def call(method, path, **kw):
+              r = s.request(method, api + path, **kw)
+              if r.status_code >= 400: raise SystemExit(f"{method} {path}: {r.status_code} {r.text[:600]}")
+              return r.json() if r.content else {}
+          app = call("GET", "/apps", params={"filter[bundleId]": os.environ["BUNDLE_ID"]})["data"][0]
+          locale = app["attributes"]["primaryLocale"]
+
+          desc = os.environ["IN_DESCRIPTION"].strip()
+          locs = call("GET", f"/apps/{app['id']}/betaAppLocalizations")["data"]
+          loc = next((l for l in locs if l["attributes"]["locale"] == locale), None)
+          if desc and loc:
+              loc = call("PATCH", f"/betaAppLocalizations/{loc['id']}", json={"data": {"type": "betaAppLocalizations",
+                    "id": loc["id"], "attributes": {"description": desc}}})["data"]
+              print(f"Description updated ({locale}).")
+          print(f"Description: {(loc or {}).get('attributes', {}).get('description') or '-'}")
+
+          new = os.environ["IN_WHATS_NEW"].strip()
+          params = {"filter[app]": app["id"], "sort": "-uploadedDate", "limit": 1}
+          if os.environ["IN_BUILD"].strip(): params["filter[version]"] = os.environ["IN_BUILD"].strip()
+          builds = call("GET", "/builds", params=params)["data"]
+          if not builds: raise SystemExit("No such build.")
+          build = builds[0]
+          bl = call("GET", f"/builds/{build['id']}/betaBuildLocalizations")["data"]
+          bloc = next((l for l in bl if l["attributes"]["locale"] == locale), None)
+          if new:
+              if bloc:
+                  bloc = call("PATCH", f"/betaBuildLocalizations/{bloc['id']}", json={"data": {"type": "betaBuildLocalizations",
+                        "id": bloc["id"], "attributes": {"whatsNew": new}}})["data"]
+              else:
+                  bloc = call("POST", "/betaBuildLocalizations", json={"data": {"type": "betaBuildLocalizations",
+                        "attributes": {"locale": locale, "whatsNew": new},
+                        "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})["data"]
+              print(f"What to Test updated for build {build['attributes']['version']}.")
+          print(f"What to Test (build {build['attributes']['version']}): {(bloc or {}).get('attributes', {}).get('whatsNew') or '-'}")
+          PY
