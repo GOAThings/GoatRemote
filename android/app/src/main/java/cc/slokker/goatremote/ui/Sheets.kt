@@ -565,7 +565,8 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
     if (diagnostics) DiagnosticsSheet { diagnostics = false }
     if (tvPanel) TvPanelSheet(vm) { tvPanel = false }
     GoatSheet(onDismiss, skipPartial = true) {
-        SheetTitle(Strings.more)
+        // No title: the tabs say what is here.
+        Spacer(Modifier.height(4.dp))
         Segmented(listOf(Strings.keys to "tab:keys", Strings.options to "tab:options"), tab, { tab = it },
             Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(44.dp), fill = true)
         Spacer(Modifier.height(12.dp))

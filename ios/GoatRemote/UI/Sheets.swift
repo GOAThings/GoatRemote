@@ -424,8 +424,8 @@ struct MoreSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(Strings.more).font(.goat(24, .heavy)).foregroundStyle(Theme.text).padding(.top, 28)
                     SegmentedTabs(labels: [(Strings.keys, "tab:keys"), (Strings.options, "tab:options")], selected: $tab, fill: true)
+                        .padding(.top, 26)
                         .frame(height: 44)
                     if tab == 0 {
                         LazyVGrid(columns: columns, spacing: 8) {
