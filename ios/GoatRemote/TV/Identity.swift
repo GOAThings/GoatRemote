@@ -9,6 +9,8 @@ enum Identity {
         let identity: SecIdentity
         let certificate: [UInt8]
         let key: RSAKey
+        /// O nome do certificado ("GoatRemote 3f9a1c2e"; só "GoatRemote" nas de antes da 1.0.1).
+        var name: String? = nil
     }
 
     enum Failure: Error {
@@ -26,9 +28,30 @@ enum Identity {
         lock.lock()
         defer { lock.unlock() }
         if let cached { return cached }
-        let loaded = try existing() ?? create()
+        var loaded = try existing() ?? create()
+        // Até à 1.0.0 todos os telemóveis tinham o certificado com o mesmo nome, e a TV (o serviço do comando da
+        // Google) guarda um emparelhamento por nome: emparelhar um segundo telemóvel apagava o primeiro ("Deleting
+        // entry … (CN=GoatRemote)" no registo da SHIELD), que passava a ser "unknown device". Troca-se uma vez por um
+        // nome só deste iPhone; as TVs pedem para o emparelhar uma última vez.
+        if loaded.name == label {
+            DebugLog.add("Phone identity \(id(of: loaded.certificate)) has the shared name: replacing it")
+            remove(loaded)
+            loaded = try create()
+        }
         cached = loaded
         return loaded
+    }
+
+    /// Apaga do Keychain o certificado e a chave desta identidade.
+    private static func remove(_ old: Loaded) {
+        var cert: SecCertificate?
+        if SecIdentityCopyCertificate(old.identity, &cert) == errSecSuccess, let cert {
+            SecItemDelete([kSecClass: kSecClassCertificate, kSecValueRef: cert] as CFDictionary)
+        }
+        var key: SecKey?
+        if SecIdentityCopyPrivateKey(old.identity, &key) == errSecSuccess, let key {
+            SecItemDelete([kSecClass: kSecClassKey, kSecValueRef: key] as CFDictionary)
+        }
     }
 
     private static func existing() throws -> Loaded? {
@@ -41,16 +64,37 @@ enum Identity {
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let items = result as? [SecIdentity] else { throw Failure.keychain(status) }
+        // A deste iPhone é a da chave com a etiqueta `tag`; as que vieram de outros telemóveis pela conta (0.3.0) têm
+        // "…identity.<id>" (e a lista delas, nas preferências, perde-se se a app for instalada outra vez).
+        var tagged: [Loaded] = []
+        var untagged: [Loaded] = []
         for identity in items {
             var cert: SecCertificate?
             guard SecIdentityCopyCertificate(identity, &cert) == errSecSuccess, let cert,
-                  SecCertificateCopySubjectSummary(cert) as String? == label else { continue }
+                  let name = SecCertificateCopySubjectSummary(cert) as String?,
+                  name == label || name.hasPrefix(label + " ") else { continue }
             let der = Array(SecCertificateCopyData(cert) as Data)
-            // As de outros telemóveis (TVs partilhadas pela conta) também se chamam GoatRemote: não são a deste.
-            if importedIDs.contains(id(of: der)) { continue }
-            if let key = RSAKey(certificate: der) { return Loaded(identity: identity, certificate: der, key: key) }
+            guard let key = RSAKey(certificate: der) else { continue }
+            let loaded = Loaded(identity: identity, certificate: der, key: key, name: name)
+            if hasOwnTag(identity) {
+                tagged.append(loaded)
+            } else if !importedIDs.contains(id(of: der)) {
+                untagged.append(loaded)
+            }
         }
-        return nil
+        // Com o nome só deste iPhone primeiro (se apagar a antiga falhou, não se volta a ela).
+        let mine = (tagged + untagged).sorted { ($0.name != label ? 0 : 1) < ($1.name != label ? 0 : 1) }
+        let chosen = mine.first
+        DebugLog.add("Phone identity: \(chosen.map { "\(id(of: $0.certificate)) \"\($0.name ?? "?")\"" } ?? "none") (\(mine.count) found)")
+        return chosen
+    }
+
+    /// A chave privada desta identidade tem a etiqueta deste iPhone (`tag`)?
+    private static func hasOwnTag(_ identity: SecIdentity) -> Bool {
+        var key: SecKey?
+        guard SecIdentityCopyPrivateKey(identity, &key) == errSecSuccess, let key,
+              let attributes = SecKeyCopyAttributes(key) as? [CFString: Any] else { return false }
+        return attributes[kSecAttrApplicationTag] as? Data == tag
     }
 
     private static func create() throws -> Loaded {
@@ -75,7 +119,11 @@ enum Identity {
         _ = SecRandomCopyBytes(kSecRandomDefault, serial.count, &serial)
         serial[0] &= 0x7F
         let now = Date()
-        let tbs = Certificate.tbs(publicKey: Array(pkcs1), commonName: label, serial: serial,
+        // Um nome só deste iPhone (a TV guarda um emparelhamento por nome): "GoatRemote 3f9a1c2e".
+        var suffix = [UInt8](repeating: 0, count: 4)
+        _ = SecRandomCopyBytes(kSecRandomDefault, suffix.count, &suffix)
+        let name = label + " " + suffix.map { String(format: "%02x", $0) }.joined()
+        let tbs = Certificate.tbs(publicKey: Array(pkcs1), commonName: name, serial: serial,
                                   notBefore: now.addingTimeInterval(-86_400), notAfter: now.addingTimeInterval(20 * 365 * 86_400))
         guard let signature = SecKeyCreateSignature(privateKey, .rsaSignatureMessagePKCS1v15SHA256, Data(tbs) as CFData, &error) as Data? else {
             throw Failure.keyGeneration(error.map { String(describing: $0.takeRetainedValue()) } ?? "assinatura")

@@ -22,6 +22,7 @@ import cc.slokker.goatremote.data.PrefKeys
 import cc.slokker.goatremote.data.Programme
 import cc.slokker.goatremote.data.SavedTv
 import cc.slokker.goatremote.data.TvKind
+import cc.slokker.goatremote.tv.Identity
 import cc.slokker.goatremote.tv.IdentityStore
 import cc.slokker.goatremote.tv.Key
 import cc.slokker.goatremote.tv.KeyDirection
@@ -32,6 +33,7 @@ import cc.slokker.goatremote.tv.RsaKey
 import cc.slokker.goatremote.ui.Theme
 import androidx.compose.ui.graphics.toArgb
 import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.math.BigInteger
 import java.nio.file.Files
 import org.json.JSONObject
@@ -357,6 +359,32 @@ class ContractsTest {
             val again = IdentityStore(file).get()
             assertArrayEquals(first.privateKey.encoded, again.privateKey.encoded)
             assertArrayEquals(first.certificate.encoded, again.certificate.encoded)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun identityNameIsPerPhone() {
+        // A TV guarda um emparelhamento por nome de certificado: dois telemóveis não podem ter o mesmo.
+        val a = Identity.generate()
+        val b = Identity.generate()
+        assertTrue(a.certificate.subjectX500Principal.name.startsWith("CN=GoatRemote "))
+        assertTrue(a.certificate.subjectX500Principal.name != b.certificate.subjectX500Principal.name)
+        assertTrue(!Identity.hasSharedName(a))
+        // Uma guardada com o nome antigo (partilhado) é trocada por uma nova, que fica guardada.
+        val dir = Files.createTempDirectory("identity").toFile()
+        try {
+            val file = java.io.File(dir, "identity")
+            val old = Identity.generate(Identity.SHARED_NAME)
+            assertTrue(Identity.hasSharedName(old))
+            DataOutputStream(file.outputStream()).use { out ->
+                out.writeInt(old.privateKey.encoded.size); out.write(old.privateKey.encoded)
+                out.writeInt(old.certificate.encoded.size); out.write(old.certificate.encoded)
+            }
+            val fresh = IdentityStore(file).get()
+            assertTrue(!Identity.hasSharedName(fresh))
+            assertArrayEquals(fresh.certificate.encoded, IdentityStore(file).get().certificate.encoded)
         } finally {
             dir.deleteRecursively()
         }

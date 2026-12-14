@@ -26,8 +26,21 @@ import java.util.TimeZone
  */
 class Identity(val privateKey: PrivateKey, val certificate: X509Certificate) {
     companion object {
+        /**
+         * O nome que todos os telemóveis usavam até à 1.0.0. A TV (o serviço do comando da Google) guarda um
+         * emparelhamento por nome de certificado: emparelhar um segundo telemóvel apagava o primeiro ("Deleting entry …
+         * (CN=GoatRemote)" no registo da SHIELD), que passava a ser "unknown device".
+         */
+        const val SHARED_NAME = "GoatRemote"
+
+        /** Um nome só deste telemóvel: "GoatRemote 3f9a1c2e". */
+        fun uniqueName(): String = SHARED_NAME + " " + "%08x".format(SecureRandom().nextInt())
+
+        /** Se o certificado ainda tem o nome partilhado (de antes da 1.0.1): troca-se por um só deste telemóvel. */
+        fun hasSharedName(identity: Identity): Boolean = identity.certificate.subjectX500Principal.name == "CN=$SHARED_NAME"
+
         /** Cria uma identidade nova (chave RSA de 2048 bits, certificado válido por 20 anos). */
-        fun generate(commonName: String = "GoatRemote"): Identity {
+        fun generate(commonName: String = uniqueName()): Identity {
             val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048, SecureRandom()) }.generateKeyPair()
             val now = System.currentTimeMillis()
             val name = der(0x30, der(0x31, der(0x30, oid(OID_COMMON_NAME) + der(0x0C, commonName.toByteArray()))))
@@ -67,7 +80,8 @@ class IdentityStore(private val file: File) {
     @Synchronized
     fun get(): Identity {
         cached?.let { return it }
-        val identity = runCatching { load() }.getOrNull() ?: Identity.generate().also(::save)
+        // Uma com o nome partilhado é trocada por uma nova (as TVs pedem para emparelhar este telemóvel uma última vez).
+        val identity = runCatching { load() }.getOrNull()?.takeUnless(Identity::hasSharedName) ?: Identity.generate().also(::save)
         cached = identity
         return identity
     }

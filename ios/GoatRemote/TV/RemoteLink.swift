@@ -25,6 +25,13 @@ final class RemoteLink: @unchecked Sendable {
     private var watchdog: Task<Void, Never>?
     /// A última vez que a TV disse alguma coisa (manda um ping a cada 5 s).
     private var heardAt = Date()
+    /// Quantas mensagens a TV já mandou nesta ligação (para o registo, quando fecha antes de ficar pronta).
+    private var heard = 0
+    private var messagesHeard: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return heard
+    }
     /// A última vez que uma tecla (ou texto) chegou a sair. Enquanto se lhe mandam teclas, a TV não manda pings.
     private var sentAt = Date.distantPast
     /// Depois de close() esta ligação não faz mais nada, mesmo que ainda estivesse a abrir.
@@ -61,6 +68,7 @@ final class RemoteLink: @unchecked Sendable {
     /// Liga e espera que a TV aceite teclas.
     func connect() async throws {
         let identity = try Identity.load(for: tv.identity)
+        DebugLog.add("Android TV: certificate \(Identity.id(of: identity.certificate)) (paired with \(tv.identity ?? "this phone's"))")
         let connection = TVConnection(host: tv.host, port: RemoteProtocol.port, identity: identity.identity)
         do {
             try await connection.open()
@@ -83,27 +91,31 @@ final class RemoteLink: @unchecked Sendable {
             throw Failure.unreachable("closed")
         }
         // Até a TV mandar set_active (com um limite: se fechar antes, não estamos emparelhados).
-        let ready: Bool = await withTaskGroup(of: Bool.self) { group in
+        // nil = pronta; senão, porque não ficou (o erro de verdade: com TLS 1.3 uma TV que recusa o certificado só o
+        // diz na primeira leitura, e "fechou" e "recusou" eram o mesmo no registo).
+        let opened = Date()
+        let failure: String? = await withTaskGroup(of: String?.self) { group in
             group.addTask { [self] in
                 do {
                     while !isReady, !isClosed { try await handle(try await connection.receive()) }
-                    return !isClosed
+                    return isClosed ? "closed by the app" : nil
                 } catch {
-                    return false
+                    return "\(error)"
                 }
             }
             group.addTask {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
-                return false
+                return "nothing from the TV in 6 s"
             }
-            let first = await group.next() ?? false
+            let first: String? = await group.next() ?? "?"
             group.cancelAll()
             // A leitura à espera só acaba com a ligação fechada, e o grupo espera por ela.
-            if !first { connection.close() }
+            if first != nil { connection.close() }
             return first
         }
-        guard ready else {
-            DebugLog.add("Android TV: no set_active from the TV (not paired?)")
+        if let failure {
+            let ms = Int(Date().timeIntervalSince(opened) * 1000)
+            DebugLog.add("Android TV: no set_active from the TV (\(failure), \(ms) ms after TLS, \(messagesHeard) messages before)")
             connection.close()
             throw Failure.notPaired
         }
@@ -167,6 +179,7 @@ final class RemoteLink: @unchecked Sendable {
         guard !isClosed else { return }
         lock.lock()
         heardAt = Date()
+        heard += 1
         lock.unlock()
         if let refused = RemoteProtocol.reportedError(frame) { DebugLog.add("Android TV: the TV reported an error about \(refused)") }
         lock.lock()

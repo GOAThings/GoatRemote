@@ -68,6 +68,11 @@ final class TVConnection: @unchecked Sendable {
                         self.lock.lock()
                         self._serverCertificate = self.box.der
                         self.lock.unlock()
+                        // Com TLS 1.3 o "pronto" chega antes de a TV ver o certificado deste iPhone.
+                        if let tls = self.connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata {
+                            let version = sec_protocol_metadata_get_negotiated_tls_protocol_version(tls.securityProtocolMetadata)
+                            DebugLog.add("TLS \(self.connection.endpoint) ready (\(version == .TLSv13 ? "TLS 1.3" : version == .TLSv12 ? "TLS 1.2" : "TLS \(version.rawValue)"))")
+                        }
                     }
                     cont.resume()
                 case .failed(let error):
@@ -110,10 +115,18 @@ final class TVConnection: @unchecked Sendable {
         while true {
             if let frame = try reader.next() { return frame }
             let chunk: Data = try await withCheckedThrowingContinuation { cont in
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { data, _, complete, error in
-                    if let error { cont.resume(throwing: Self.classify(error)) }
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [connection = self.connection] data, _, complete, error in
+                    // O erro em bruto fica no registo: classify() junta um alerta TLS (certificado recusado) e um
+                    // fecho normal no mesmo "closed".
+                    if let error {
+                        DebugLog.add("TLS \(connection.endpoint) receive: \(error)")
+                        cont.resume(throwing: Self.classify(error))
+                    }
                     else if let data, !data.isEmpty { cont.resume(returning: data) }
-                    else if complete { cont.resume(throwing: Failure.closed) }
+                    else if complete {
+                        DebugLog.add("TLS \(connection.endpoint) closed by the TV (end of stream)")
+                        cont.resume(throwing: Failure.closed)
+                    }
                     else { cont.resume(returning: Data()) }
                 }
             }
