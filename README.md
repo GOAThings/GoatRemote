@@ -12,6 +12,12 @@ the TVs at home show up in one list, so switching between them is one tap.
 | ![Remote](docs/screenshots/remote.jpg) | ![GoatTV channel](docs/screenshots/channel.jpg) | ![Arrows](docs/screenshots/dpad.jpg) | ![Channels](docs/screenshots/channels.jpg) |
 | ![Apps](docs/screenshots/apps.jpg) | ![More](docs/screenshots/more.jpg) | ![Keyboard](docs/screenshots/keyboard.jpg) | ![Add a TV](docs/screenshots/add-tv.jpg) |
 
+White theme:
+
+| | | |
+|---|---|---|
+| ![Remote, white](docs/screenshots/light-remote.jpg) | ![Apps, white](docs/screenshots/light-apps.jpg) | ![More, white](docs/screenshots/light-more.jpg) |
+
 Android screenshots against the fake TV used in the tests. The iPhone app looks the same.
 
 ## Features
