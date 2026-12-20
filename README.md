@@ -24,7 +24,7 @@ Android screenshots against the fake TV used in the tests. The iPhone app looks 
 
 - **Finds the TVs** on your home network (Android TV and Google TV) and pairs with the code shown on the TV, with
   the same protocol as the Google TV app. It works with any app on the TV, not only ours.
-- **Other TV brands** (from the next version): Roku, Samsung, LG, VIZIO, Philips, Panasonic, older Xiaomi TVs and
+- **Other TV brands**: Roku, Samsung, LG, VIZIO, Philips, Panasonic, older Xiaomi TVs and
   Fire TV, each over its own network remote. Samsung and LG ask you to accept the phone on the TV; VIZIO, Philips,
   Panasonic and Fire TV show a PIN; Roku and Xiaomi need nothing. They are found on the home network like the others.
   Some features depend on the brand: typing works on Roku, Samsung, LG, Fire TV and Xiaomi, and the app list on all
