@@ -168,7 +168,7 @@ internal fun SheetTitle(title: String) {
 
 @Composable
 internal fun Section(title: String) {
-    Text(title.uppercase(), color = Theme.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+    Text(title.uppercase(java.util.Locale.getDefault()), color = Theme.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
         modifier = Modifier.padding(start = 2.dp, top = 14.dp, bottom = 6.dp))
 }
 
@@ -764,6 +764,40 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmSend by remember { mutableStateOf(false) }
+    // Havia quem enviasse relatórios sem querer: pergunta sempre antes.
+    if (confirmSend) {
+        ConfirmDialog(
+            Strings.sendThisReport,
+            Strings.sendThisReportWhy,
+            Strings.sendReport,
+            onConfirm = {
+                sending = true
+                scope.launch {
+                    result = try {
+                        val id = DebugLog.send(message, contact)
+                        message = ""
+                        Lf("Sent. Report {0}.", "Enviado. Relatório {0}.", id)
+                    } catch (e: DebugLog.TooManyReports) {
+                        Strings.tooManyReportsFromThisNetwork
+                    } catch (e: DebugLog.ReportFailed) {
+                        Lf("Couldn't send (HTTP {0}). Use Share instead.", "Não deu para enviar (HTTP {0}). Usa Partilhar.", e.status)
+                    } catch (e: java.net.UnknownHostException) {
+                        // O DNS da rede (filtro no router ou no fornecedor) pode não encontrar o servidor.
+                        Strings.thisNetworkCantFindTheGoat
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Lf("Couldn't send: {0}", "Não deu para enviar: {0}", e.message)
+                    }
+                    text = DebugLog.text
+                    sending = false
+                }
+            },
+            onDismiss = { confirmSend = false },
+            actionColor = Theme.accent,
+        )
+    }
     if (confirmClear) {
         ConfirmDialog(
             Strings.clearTheDiagnosticsLog,
@@ -799,29 +833,7 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             Button(
-                onClick = {
-                    sending = true
-                    scope.launch {
-                        result = try {
-                            val id = DebugLog.send(message, contact)
-                            message = ""
-                            Lf("Sent. Report {0}.", "Enviado. Relatório {0}.", id)
-                        } catch (e: DebugLog.TooManyReports) {
-                            Strings.tooManyReportsFromThisNetwork
-                        } catch (e: DebugLog.ReportFailed) {
-                            Lf("Couldn't send (HTTP {0}). Use Share instead.", "Não deu para enviar (HTTP {0}). Usa Partilhar.", e.status)
-                        } catch (e: java.net.UnknownHostException) {
-                            // O DNS da rede (filtro no router ou no fornecedor) pode não encontrar o servidor.
-                            Strings.thisNetworkCantFindTheGoat
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Lf("Couldn't send: {0}", "Não deu para enviar: {0}", e.message)
-                        }
-                        text = DebugLog.text
-                        sending = false
-                    }
-                },
+                onClick = { confirmSend = true },
                 enabled = !sending,
                 colors = ButtonDefaults.buttonColors(containerColor = Theme.accent, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("diagnostics:send"),
@@ -939,13 +951,13 @@ private fun RowDivider() = HorizontalDivider(color = Theme.line, modifier = Modi
 
 /** Uma pergunta antes de algo que não se desfaz: [action] a vermelho confirma, Cancelar não faz nada. */
 @Composable
-fun ConfirmDialog(title: String, text: String?, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDialog(title: String, text: String?, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit, actionColor: Color = Theme.power) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = text?.let { { Text(it, color = Theme.dim) } },
         confirmButton = {
-            TextButton({ onDismiss(); onConfirm() }, Modifier.testTag("confirm")) { Text(action, color = Theme.power) }
+            TextButton({ onDismiss(); onConfirm() }, Modifier.testTag("confirm")) { Text(action, color = actionColor) }
         },
         dismissButton = { TextButton(onDismiss) { Text(Strings.cancel, color = Theme.text) } },
         containerColor = Theme.surface,

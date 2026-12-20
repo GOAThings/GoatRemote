@@ -127,6 +127,8 @@
   "Send": "Отправить",
   "Send a report": "Отправить отчёт",
   "Send report": "Отправить отчёт",
+  "Send this report?": "Отправить этот отчёт?",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "Отправляйте, только если что-то не работает. Команда GoatRemote получит данные о том, что делало приложение.",
   "Sent to the TV": "Отправлено на телевизор",
   "Sent. Report {0}.": "Отправлено. Отчёт {0}.",
   "Set a parental code in GoatLauncher's settings on the TV first.": "Сначала задайте код родительского контроля в настройках GoatLauncher на телевизоре.",

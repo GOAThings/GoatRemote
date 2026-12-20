@@ -4,7 +4,7 @@ import Foundation
 /// As traduções (Resources/translations, as mesmas que o Android lê): todas as línguas com todos os textos. O mesmo que
 /// o TranslationsTest do Android.
 extension CoreTests {
-    static let translationCodes = ["ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ru", "tr", "zh-Hans"]
+    static let translationCodes = ["ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ru", "tr", "zh-Hans", "pl", "nl", "ro", "uk", "el", "sv"]
 
     static func placeholders(_ text: String) -> [String] {
         var out: [String] = []

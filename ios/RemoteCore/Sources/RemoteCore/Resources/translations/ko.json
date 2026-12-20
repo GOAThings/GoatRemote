@@ -127,6 +127,8 @@
   "Send": "보내기",
   "Send a report": "보고서 보내기",
   "Send report": "보고서 보내기",
+  "Send this report?": "이 보고서를 보낼까요?",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "문제가 있을 때만 보내 주세요. 지금까지 앱이 한 작업이 GoatRemote 팀에 전송됩니다.",
   "Sent to the TV": "TV로 보냈어요",
   "Sent. Report {0}.": "보냈어요. 보고서 {0}.",
   "Set a parental code in GoatLauncher's settings on the TV first.": "먼저 TV의 GoatLauncher 설정에서 자녀 보호 코드를 정하세요.",

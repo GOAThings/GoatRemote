@@ -127,6 +127,8 @@
   "Send": "Kirim",
   "Send a report": "Kirim laporan",
   "Send report": "Kirim laporan",
+  "Send this report?": "Kirim laporan ini?",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "Kirim hanya jika ada yang tidak berfungsi. Yang dilakukan aplikasi sejauh ini akan dikirim ke tim GoatRemote.",
   "Sent to the TV": "Terkirim ke TV",
   "Sent. Report {0}.": "Terkirim. Laporan {0}.",
   "Set a parental code in GoatLauncher's settings on the TV first.": "Atur kode orang tua dulu di pengaturan GoatLauncher di TV.",

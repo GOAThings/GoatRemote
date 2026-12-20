@@ -127,6 +127,8 @@
   "Send": "Gönder",
   "Send a report": "Rapor gönder",
   "Send report": "Raporu gönder",
+  "Send this report?": "Bu rapor gönderilsin mi?",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "Yalnızca bir şey çalışmıyorsa gönderin. Uygulamanın şimdiye kadar yaptıkları GoatRemote ekibine gönderilir.",
   "Sent to the TV": "TV'ye gönderildi",
   "Sent. Report {0}.": "Gönderildi. Rapor {0}.",
   "Set a parental code in GoatLauncher's settings on the TV first.": "Önce TV'deki GoatLauncher ayarlarından bir ebeveyn kodu belirle.",

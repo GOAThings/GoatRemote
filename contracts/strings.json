@@ -1003,6 +1003,22 @@
         "ios"
       ]
     },
+    "sendThisReport": {
+      "en": "Send this report?",
+      "pt": "Enviar este relatório?",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "sendThisReportWhy": {
+      "en": "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.",
+      "pt": "Envia só se alguma coisa não estiver a funcionar. Segue para a equipa do GoatRemote o que a app fez até agora.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "sentToTheTv": {
       "en": "Sent to the TV",
       "pt": "Enviado para a TV",

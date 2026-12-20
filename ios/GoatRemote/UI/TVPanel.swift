@@ -215,7 +215,7 @@ struct TVPanel: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title.uppercased()).font(.goat(12, .bold)).tracking(0.7).foregroundStyle(Theme.faint).padding(.top, 8)
+        Text(title.uppercased(with: Locale(identifier: Locale.preferredLanguages.first ?? "en"))).font(.goat(12, .bold)).tracking(0.7).foregroundStyle(Theme.faint).padding(.top, 8)
     }
 
     private func refresh() async {

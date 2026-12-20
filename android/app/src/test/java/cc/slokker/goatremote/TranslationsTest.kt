@@ -10,7 +10,7 @@ import org.junit.Test
 /** As traduções (ios/RemoteCore/.../Resources/translations, as mesmas no iPhone): todas as línguas com todos os textos. */
 class TranslationsTest {
     private val dir = File(Contracts.dir, "../ios/RemoteCore/Sources/RemoteCore/Resources/translations")
-    private val languages = listOf("ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ru", "tr", "zh-Hans")
+    private val languages = listOf("ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ru", "tr", "zh-Hans", "pl", "nl", "ro", "uk", "el", "sv")
 
     private fun table(language: String): Map<String, String> {
         val json = JSONObject(File(dir, "$language.json").readText())

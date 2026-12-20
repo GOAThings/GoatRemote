@@ -127,6 +127,8 @@
   "Send": "भेजें",
   "Send a report": "रिपोर्ट भेजें",
   "Send report": "रिपोर्ट भेजें",
+  "Send this report?": "यह रिपोर्ट भेजें?",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "इसे तभी भेजें जब कुछ काम न कर रहा हो। ऐप ने अब तक जो किया, वह GoatRemote टीम को भेजा जाएगा।",
   "Sent to the TV": "टीवी पर भेजा गया",
   "Sent. Report {0}.": "भेज दी गई। रिपोर्ट {0}।",
   "Set a parental code in GoatLauncher's settings on the TV first.": "पहले टीवी पर GoatLauncher की सेटिंग में पैरेंटल कोड सेट करें।",

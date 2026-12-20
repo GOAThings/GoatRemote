@@ -363,7 +363,7 @@ struct ChannelsSheet: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title.uppercased()).font(.goat(12, .bold)).tracking(0.8).foregroundStyle(Theme.dim)
+        Text(title.uppercased(with: Locale(identifier: Locale.preferredLanguages.first ?? "en"))).font(.goat(12, .bold)).tracking(0.8).foregroundStyle(Theme.dim)
             .padding(.horizontal, 6).padding(.top, 18).padding(.bottom, 7)
     }
 
@@ -662,6 +662,7 @@ struct DiagnosticsView: View {
     @State private var sending = false
     @State private var result: String?
     @State private var confirmClear = false
+    @State private var confirmSend = false
 
     var body: some View {
         ScrollView {
@@ -675,7 +676,7 @@ struct DiagnosticsView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     Button {
-                        Task { await send() }
+                        confirmSend = true
                     } label: {
                         HStack {
                             if sending { ProgressView().tint(.white) }
@@ -718,6 +719,14 @@ struct DiagnosticsView: View {
                 Button(Strings.clear, role: .destructive) { confirmClear = true }
                     .accessibilityIdentifier("diagnostics:clear")
             }
+        }
+        // Havia quem enviasse relatórios sem querer: pergunta sempre antes.
+        .alert(Strings.sendThisReport, isPresented: $confirmSend) {
+            Button(Strings.sendReport) { Task { await send() } }
+                .accessibilityIdentifier("confirm")
+            Button(Strings.cancel, role: .cancel) {}
+        } message: {
+            Text(Strings.sendThisReportWhy)
         }
         .alert(Strings.clearTheDiagnosticsLog, isPresented: $confirmClear) {
             Button(Strings.clear, role: .destructive) {

@@ -127,6 +127,8 @@
   "Send": "Enviar",
   "Send a report": "Enviar un informe",
   "Send report": "Enviar informe",
+  "Send this report?": "¿Enviar este informe?",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "Envíalo solo si algo no funciona. El equipo de GoatRemote recibirá lo que la app ha hecho hasta ahora.",
   "Sent to the TV": "Enviado a la TV",
   "Sent. Report {0}.": "Enviado. Informe {0}.",
   "Set a parental code in GoatLauncher's settings on the TV first.": "Primero elige un código parental en los ajustes de GoatLauncher en la TV.",

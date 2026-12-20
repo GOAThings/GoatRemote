@@ -127,6 +127,8 @@
   "Send": "送信",
   "Send a report": "レポートを送信",
   "Send report": "レポートを送信",
+  "Send this report?": "このレポートを送信しますか？",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "うまく動かないときだけ送信してください。アプリのこれまでの動作がGoatRemoteチームに送られます。",
   "Sent to the TV": "テレビに送信しました",
   "Sent. Report {0}.": "送信しました。レポート{0}。",
   "Set a parental code in GoatLauncher's settings on the TV first.": "まずテレビのGoatLauncherの設定でペアレンタルコードを設定してください。",

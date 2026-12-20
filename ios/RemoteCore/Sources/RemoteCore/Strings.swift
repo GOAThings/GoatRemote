@@ -134,6 +134,8 @@ public enum Strings {
     public static var send: String { pick("Send", "Enviar") }
     public static var sendAReport: String { pick("Send a report", "Enviar relatório") }
     public static var sendReport: String { pick("Send report", "Enviar relatório") }
+    public static var sendThisReport: String { pick("Send this report?", "Enviar este relatório?") }
+    public static var sendThisReportWhy: String { pick("Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.", "Envia só se alguma coisa não estiver a funcionar. Segue para a equipa do GoatRemote o que a app fez até agora.") }
     public static var settings: String { pick("Settings", "Definições") }
     public static var showTheNumberPadOn: String { pick("Adds the number pad to the remote (not on Apple TV)", "Junta o teclado numérico ao comando (não na Apple TV)") }
     public static var subtitles: String { pick("Subtitles", "Legendas") }
@@ -312,6 +314,8 @@ public enum Strings {
         ("send", { send }),
         ("sendAReport", { sendAReport }),
         ("sendReport", { sendReport }),
+        ("sendThisReport", { sendThisReport }),
+        ("sendThisReportWhy", { sendThisReportWhy }),
         ("settings", { settings }),
         ("showTheNumberPadOn", { showTheNumberPadOn }),
         ("subtitles", { subtitles }),

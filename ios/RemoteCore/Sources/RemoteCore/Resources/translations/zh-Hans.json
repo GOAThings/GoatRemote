@@ -127,6 +127,8 @@
   "Send": "发送",
   "Send a report": "发送报告",
   "Send report": "发送报告",
+  "Send this report?": "发送此报告？",
+  "Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.": "仅在出现问题时发送。应用到目前为止的操作记录会发送给 GoatRemote 团队。",
   "Sent to the TV": "已发送到电视",
   "Sent. Report {0}.": "已发送。报告 {0}。",
   "Set a parental code in GoatLauncher's settings on the TV first.": "请先在电视上的 GoatLauncher 设置中设置家长密码。",

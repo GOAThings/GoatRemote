@@ -175,6 +175,8 @@ object Strings {
     val send: String get() = L("Send", "Enviar")
     val sendAReport: String get() = L("Send a report", "Enviar relatório")
     val sendReport: String get() = L("Send report", "Enviar relatório")
+    val sendThisReport: String get() = L("Send this report?", "Enviar este relatório?")
+    val sendThisReportWhy: String get() = L("Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.", "Envia só se alguma coisa não estiver a funcionar. Segue para a equipa do GoatRemote o que a app fez até agora.")
     val settings: String get() = L("Settings", "Definições")
     val share: String get() = L("Share", "Partilhar")
     val showTheNumberPadOn: String get() = L("Adds the number pad to the remote (not on Apple TV)", "Junta o teclado numérico ao comando (não na Apple TV)")
@@ -326,6 +328,8 @@ object Strings {
         "send" to { send },
         "sendAReport" to { sendAReport },
         "sendReport" to { sendReport },
+        "sendThisReport" to { sendThisReport },
+        "sendThisReportWhy" to { sendThisReportWhy },
         "settings" to { settings },
         "share" to { share },
         "showTheNumberPadOn" to { showTheNumberPadOn },
