@@ -24,6 +24,11 @@ Android screenshots against the fake TV used in the tests. The iPhone app looks 
 
 - **Finds the TVs** on your home network (Android TV and Google TV) and pairs with the code shown on the TV, with
   the same protocol as the Google TV app. It works with any app on the TV, not only ours.
+- **Other TV brands** (from the next version): Roku, Samsung, LG, VIZIO, Philips, Panasonic, older Xiaomi TVs and
+  Fire TV, each over its own network remote. Samsung and LG ask you to accept the phone on the TV; VIZIO, Philips,
+  Panasonic and Fire TV show a PIN; Roku and Xiaomi need nothing. They are found on the home network like the others.
+  Some features depend on the brand: typing works on Roku, Samsung, LG, Fire TV and Xiaomi, and the app list on all
+  but VIZIO, which gets a list of common apps.
 - **Touch surface or arrows**: swipe to move, tap to select, hold for a long press; or switch to a ring of arrows
   with OK in the middle, like a physical remote (holding an arrow repeats it). The app remembers your choice.
 - **Buttons**: play/pause, back, home, power, mute, rewind and fast forward; under More, volume, channels, search,
@@ -76,6 +81,7 @@ On TestFlight: https://testflight.apple.com/join/bTYXxVXs (iOS 17 or newer).
   Release builds are signed with a key that is not part of this repository (without it, with the debug key).
 - `tools/AtvTool.java`: the Android TV protocol from both sides, as a fake TV for the tests or a client for a real
   TV.
+- `tools/BrandTvTool.java`: fake TVs of the other brands, to try the app without the real ones.
 
 GitHub Actions runs the protocol tests and both apps against the fake TV (iPhone simulator, Android emulator).
 
