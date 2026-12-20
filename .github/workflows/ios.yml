@@ -1,6 +1,6 @@
 name: iOS
 
-# O núcleo (protocolo) testa-se em Linux; a app compila no macOS e sai como IPA sem assinatura (assina-se depois).
+# O núcleo (protocolo) testa-se em Linux; a app só se compila no macOS. O IPA não se guarda: a app sai pelo TestFlight.
 on:
   push:
     branches: [main]
@@ -45,7 +45,7 @@ jobs:
           # Os testes copiados para /tmp/run não acham contracts/ pelo caminho deles.
           CONTRACTS="$GITHUB_WORKSPACE/contracts" REMOTECORE_TRANSLATIONS="$GITHUB_WORKSPACE/ios/RemoteCore/Sources/RemoteCore/Resources/translations" /tmp/run/tests
 
-  ipa:
+  build:
     needs: core-tests
     runs-on: macos-26
     defaults:
@@ -72,14 +72,3 @@ jobs:
       - name: Erros de compilação
         if: failure()
         run: grep -E "error:" -A3 build/xcodebuild.log | head -150 || tail -100 build/xcodebuild.log
-      - name: IPA
-        run: |
-          mkdir -p build/ipa/Payload
-          cp -R build/dd/Build/Products/Release-iphoneos/GoatRemote.app build/ipa/Payload/
-          cd build/ipa && zip -qry ../GoatRemote.ipa Payload
-          ls -la ../GoatRemote.ipa
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GoatRemote-ipa
-          path: ios/build/GoatRemote.ipa
-          retention-days: 30
