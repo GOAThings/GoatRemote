@@ -200,5 +200,9 @@
   "{0} min": "{0} min",
   "{0} min left": "încă {0} min",
   "{0} minutes": "{0} min",
-  "{0} seconds": "{0} s"
+  "{0} seconds": "{0} s",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "Televizorul întreabă dacă să lase GoatRemote să se conecteze. Acceptă cu telecomanda televizorului.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "Televizorul nu a lăsat GoatRemote să se conecteze. Încearcă din nou și acceptă pe televizor.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku a refuzat. Pe Roku, activează Setări → Sistem → Setări avansate de sistem → Control prin aplicații mobile.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "De asemenea Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi și Fire TV."
 }

@@ -10,6 +10,14 @@ import cc.slokker.goatremote.apple.AppleTvPairing
 import cc.slokker.goatremote.apple.CompanionConnection
 import cc.slokker.goatremote.apple.CompanionCredentials
 import cc.slokker.goatremote.apple.RawHttp
+import cc.slokker.goatremote.brands.BrandLink
+import cc.slokker.goatremote.brands.BrandLinks
+import cc.slokker.goatremote.brands.PinPairing
+import cc.slokker.goatremote.brands.WrongPinException
+import cc.slokker.goatremote.brands.BrandTokens
+import cc.slokker.goatremote.brands.LgLink
+import cc.slokker.goatremote.brands.RokuLink
+import cc.slokker.goatremote.brands.SamsungLink
 import cc.slokker.goatremote.data.SavedTv
 import cc.slokker.goatremote.data.TvKind
 import cc.slokker.goatremote.tv.IdentityStore
@@ -33,6 +41,8 @@ sealed interface Phase {
     data object Connecting : Phase
     data class WaitingCode(val retry: Boolean) : Phase
     data object Checking : Phase
+    /** Other brands: the TV asks its owner to accept the phone, on screen. */
+    data object WaitingApproval : Phase
     data object Done : Phase
     data class Failed(val why: String) : Phase
 }
@@ -65,8 +75,8 @@ class PairingModel(
             phaseValue = value
         }
 
-    /** O código que a TV mostra: 6 caracteres hexadecimais (Android TV) ou um PIN de 4 algarismos (Apple TV). */
-    val codeLength: Int get() = if (kind == TvKind.APPLE) 4 else Pairing.CODE_LENGTH
+    /** O código que a TV mostra: 6 caracteres hexadecimais (Android TV) ou um PIN de 4 algarismos (Apple TV e outras marcas). */
+    val codeLength: Int get() = if (kind.usesPin) 4 else Pairing.CODE_LENGTH
 
     /** A emparelhar pelo AirPlay (depois de "Não aparece o PIN?"). */
     var usingAirPlay by mutableStateOf(false)
@@ -79,7 +89,13 @@ class PairingModel(
 
     fun start() {
         DebugLog.add("Pairing $name ($kind) started")
-        job = scope.launch { if (kind == TvKind.APPLE) runApple() else runAndroid() }
+        job = scope.launch {
+            when {
+                kind == TvKind.APPLE -> runApple()
+                kind.isBrand -> runBrand()
+                else -> runAndroid()
+            }
+        }
     }
 
     private suspend fun runAndroid() {
@@ -112,6 +128,61 @@ class PairingModel(
             DebugLog.add("Pairing failed: $e")
             socket?.close()
             if (currentCoroutineContext().isActive) phase = Phase.Failed(explain(e))
+        }
+    }
+
+    /**
+     * Other brands. Roku and Xiaomi let any phone in; Samsung and LG ask their owner on the TV; the others show a PIN. The
+     * connection made here only pairs: the remote then connects as usual.
+     */
+    private suspend fun runBrand() {
+        var link: BrandLink? = null
+        try {
+            val host = host ?: throw UnreachableException(Strings.couldntFindTheTvOnThe)
+            DebugLog.add("Pairing: $kind at $host")
+            val tokens = BrandTokens.of(context)
+            when (kind) {
+                TvKind.ROKU -> {
+                    link = RokuLink(host)
+                    link.connect()
+                }
+                TvKind.SAMSUNG -> {
+                    phase = Phase.WaitingApproval
+                    val samsung = SamsungLink(host, tokens.get(tvId), answerMs = SamsungLink.APPROVAL_MS).also { link = it }
+                    samsung.connect()
+                    samsung.token?.let { tokens.put(tvId, it) }
+                }
+                TvKind.LG -> {
+                    phase = Phase.WaitingApproval
+                    val lg = LgLink(host, tokens.get(tvId), answerMs = LgLink.APPROVAL_MS).also { link = it }
+                    lg.connect()
+                    lg.clientKey?.let { tokens.put(tvId, it) }
+                }
+                else -> {
+                    // VIZIO, Philips, Panasonic and Fire TV show a PIN (some older sets need none); Xiaomi lets any
+                    // phone in.
+                    val made = BrandLinks.make(kind, host, port, null).also { link = it }
+                    if (made is PinPairing) {
+                        if (made.showPin()) made.sendPin(askCode(false))
+                        phase = Phase.Checking
+                        tokens.put(tvId, made.keep.orEmpty())
+                    }
+                    made.connect()
+                }
+            }
+            link?.close()
+            phase = Phase.Done
+            onPaired(SavedTv(tvId, name, host, kind, port))
+            delay(DONE_SHOWN_MS)
+            onDone(this)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            link?.close()
+        } catch (e: Exception) {
+            DebugLog.add("Pairing failed: $e")
+            link?.close()
+            if (currentCoroutineContext().isActive) {
+                phase = Phase.Failed(if (e is NotPairedException) Strings.theTvDidntLetThePhoneIn else explain(e))
+            }
         }
     }
 
@@ -212,7 +283,7 @@ class PairingModel(
         is Pairing.Rejected -> Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", e.status)
         is NotPairedException, is java.io.EOFException ->
             Strings.theTvClosedTheConnectionTry
-        is AppleTvPairing.WrongPin -> Strings.wrongPinTryAgainTheTv
+        is AppleTvPairing.WrongPin, is WrongPinException -> Strings.wrongPinTryAgainTheTv
         is AppleTvPairing.Refused -> appleRefusal(e.code, e.retryAfter)
         is AirPlayPairing.NotForRemote ->
             Strings.thePinWorkedOverAirplayBut

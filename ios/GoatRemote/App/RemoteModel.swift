@@ -198,6 +198,10 @@ final class RemoteModel {
             self.update(state)
         }
         (link as? AppleTVLink)?.onApps = { [weak self] apps in self?.appleApps(apps, for: tv) }
+        (link as? BrandLink)?.onApps = { [weak self] apps in
+            guard let self, self.current?.id == tv.id else { return }
+            self.installedApps = apps
+        }
         link.onClose = { [weak self, weak link] in
             guard let self, let link, self.link === link else { return }
             self.link = nil
@@ -400,7 +404,7 @@ final class RemoteModel {
     func launch(_ app: TVApp, haptic: Bool = true) {
         guard let tv = current, tv.kind == .android, Self.hasLauncher(tv.id) != false,
               LanHttp.url(tv.host, LauncherApps.port, "open/\(app.package)") != nil else {
-            return open(current?.kind == .apple ? app.package : app.link, haptic: haptic)
+            return open(current?.kind == .apple || current?.kind.isBrand == true ? app.package : app.link, haptic: haptic)
         }
         // Pelo GoatLauncher: a SHIELD recusa o link do comando e fecha a ligação. A dormir, a TV não deixa as apps usar
         // a rede (o launcher não responde): acorda-se primeiro. Um 409 é o launcher sem poder abrir apps a partir do
@@ -444,7 +448,8 @@ final class RemoteModel {
 
     /// Pede a lista de apps ao GoatLauncher da TV (porta 6470). Sem ele, fica vazia e usam-se as apps vistas.
     func refreshApps() {
-        guard current?.kind != .apple else { return }
+        // The Apple TV and the other brands give their own list (onApps), when connected.
+        guard current?.kind == .android else { return }
         guard let tv = current, LanHttp.url(tv.host, LauncherApps.port, "apps") != nil else { return }
         Task {
             guard let apps = await LauncherApi(host: tv.host).apps() else { return }
@@ -460,7 +465,7 @@ final class RemoteModel {
     /// Asks the launcher of the TV in use: status, continue, sleep_timer, family…
     func askTV(_ name: String, _ args: [String: String] = [:]) async -> TVReply {
         guard let tv = current else { return .failed("no_tv") }
-        guard tv.kind != .apple else { return .failed("no_launcher") }
+        guard tv.kind == .android else { return .failed("no_launcher") }
         let reply = await LauncherApi(host: tv.host).command(name, args)
         if name == "status", case .json(let json) = reply { MacMemory.set(tv.id, TVStatus(json).mac) }
         return reply
@@ -468,7 +473,7 @@ final class RemoteModel {
 
     /// True when the TV in use has GoatLauncher (or might: not known yet).
     var tvHasLauncher: Bool {
-        guard let tv = current, tv.kind != .apple else { return false }
+        guard let tv = current, tv.kind == .android else { return false }
         return Self.hasLauncher(tv.id) != false
     }
 
@@ -476,7 +481,7 @@ final class RemoteModel {
 
     /// The TV didn't answer: if its address is known, wakes it over the network (at most once every 20 s).
     private func wakeIfAsleep(_ tv: SavedTV, force: Bool = false) {
-        guard tv.kind != .apple, force || Date().timeIntervalSince(lastWake) > 20 else { return }
+        guard tv.kind == .android, force || Date().timeIntervalSince(lastWake) > 20 else { return }
         lastWake = Date()
         MacMemory.wake(tv.id, host: tv.host)
     }
@@ -485,6 +490,7 @@ final class RemoteModel {
     func iconURL(_ package: String) -> URL? {
         guard let tv = current else { return nil }
         if tv.kind == .apple { return appleArtwork[package] }
+        if tv.kind.isBrand { return (link as? BrandLink)?.iconURL(package) }
         return LauncherApi(host: tv.host).iconURL(package)
     }
 
@@ -506,7 +512,8 @@ final class RemoteModel {
 
     /// Pede a lista ao GoatTV da TV. Ao ligar e ao abrir a folha.
     func refreshChannels() {
-        guard let tv = current else { return }
+        // GoatTV runs on Android TV and Apple TV only.
+        guard let tv = current, !tv.kind.isBrand else { return }
         let session = session
         if session.channelsTask != nil { return }
         let id = UUID()
@@ -617,6 +624,8 @@ final class RemoteModel {
         case .apple:
             let apps = Dictionary(installedApps.map { ($0.package, $0.label) }, uniquingKeysWith: { a, _ in a })
             return GoatTVChannels.appleApp(apps).map { TVApp(package: $0, label: "GoatTV", banner: false, color: nil) }
+        default:
+            return nil
         }
     }
 
@@ -745,6 +754,7 @@ final class RemoteModel {
 
     func forget(_ tv: SavedTV) {
         if tv.kind == .apple { CompanionCredentials.delete(tv.id) }
+        if tv.kind.isBrand { BrandTokens.delete(tv.id) }
         TVStore.remove(tv.id)
         for key in StoreKeys.perTVKeys(tv.id) { UserDefaults.standard.removeObject(forKey: key) }
         tvs = TVStore.all
@@ -757,7 +767,25 @@ final class RemoteModel {
 
     /// Emparelhar uma TV encontrada na rede.
     func startPairing(_ found: FoundTV) {
-        startPairing(name: found.name, id: found.id, host: nil, endpoint: found.endpoint, kind: found.kind)
+        startPairing(name: found.name, id: found.id, host: found.host, endpoint: found.host == nil ? found.endpoint : nil, kind: found.kind,
+                     port: found.brandPort)
+    }
+
+    /// An address typed by hand: an Android TV if its pairing port answers (as before), else whichever other brand
+    /// answers there; with nothing answering it goes on as an Android TV, which then says it can't reach it. The same
+    /// as on Android.
+    func pairAddress(_ ip: String) {
+        Task {
+            let android = await BrandScan.isOpen(ip, Int(Pairing.port), 1.5)
+            var brand: FoundTV?
+            if !android { brand = await BrandScan.probe(ip) }
+            DebugLog.add("Address typed: \(brand.map { "\($0.kind)" } ?? (android ? "Android TV" : "nothing answered"))")
+            if let brand {
+                startPairing(name: brand.name, id: brand.id, host: ip, endpoint: nil, kind: brand.kind, port: brand.brandPort)
+            } else {
+                startPairing(name: ip, id: ip, host: ip, endpoint: nil)
+            }
+        }
     }
 
     /// Emparelhar uma TV encontrada na rede ou escrita à mão (IP).
@@ -792,7 +820,10 @@ final class RemoteModel {
                   Date().timeIntervalSince(relocated[tv.id] ?? .distantPast) > 60 else { continue }
             relocated[tv.id] = Date()
             Task {
-                guard let resolved = await TVFinder.resolveHostPort(tv.endpoint),
+                // The other brands were found at an address already; the others are resolved from Bonjour.
+                var resolved: (host: String, port: UInt16)? = tv.host.map { ($0, 0) }
+                if resolved == nil { resolved = await TVFinder.resolveHostPort(tv.endpoint) }
+                guard let resolved,
                       let saved = TVStore.all.first(where: { $0.id == tv.id }),
                       let moved = SavedTV.moved(saved, host: resolved.host, port: resolved.port) else { return }
                 DebugLog.add("\(saved.name) moved to \(moved.host)\(moved.port.map { ":\($0)" } ?? "")")

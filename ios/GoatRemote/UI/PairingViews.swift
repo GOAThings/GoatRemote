@@ -62,7 +62,7 @@ struct AddTVView: View {
                 } header: {
                     Text(Strings.onThisNetwork)
                 } footer: {
-                    Text(Strings.androidTvGoogleTvShieldSony)
+                    Text(Strings.androidTvGoogleTvShieldSony + " " + Strings.alsoOtherBrands)
                 }
                 Section(Strings.orByIpAddress) {
                     HStack {
@@ -75,7 +75,7 @@ struct AddTVView: View {
                         // Só um endereço vai para a TV: um texto colado (o diagnóstico, por exemplo) deixa o botão desligado.
                         Button(Strings.pair) {
                             guard let ip = ManualHost.parse(manualIP) else { return }
-                            model.startPairing(name: ip, id: ip, host: ip, endpoint: nil)
+                            model.pairAddress(ip)
                         }
                         .disabled(ManualHost.parse(manualIP) == nil)
                     }
@@ -180,7 +180,7 @@ struct PairingSheet: View {
             case .waitingCode(let retry):
                 Text(retry
                      ? Strings.thatCodeDoesntMatchCheckThe
-                     : pairing.kind == .apple
+                     : pairing.kind.usesPin
                         ? Strings.typeThePinShownOnThe
                         : Strings.typeTheCodeShownOnThe)
                     .foregroundStyle(retry ? Theme.power : Theme.dim)
@@ -195,6 +195,11 @@ struct PairingSheet: View {
                 }
             case .checking:
                 ProgressView(Strings.pairing)
+            case .waitingApproval:
+                Text(Strings.acceptGoatRemoteOnTheTv)
+                    .foregroundStyle(Theme.dim)
+                    .multilineTextAlignment(.center)
+                ProgressView()
             case .done:
                 Label(Strings.pairedM, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.goat(.title3))
             case .failed(let why):
@@ -236,18 +241,18 @@ struct PairingSheet: View {
     }
 
     private var codeField: some View {
-        TextField(pairing.kind == .apple ? "1234" : "A1B2C3", text: $code)
+        TextField(pairing.kind.usesPin ? "1234" : "A1B2C3", text: $code)
             .font(.system(size: 34, weight: .semibold, design: .monospaced))
             .multilineTextAlignment(.center)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
-            .keyboardType(pairing.kind == .apple ? .numberPad : .asciiCapable)
+            .keyboardType(pairing.kind.usesPin ? .numberPad : .asciiCapable)
             .focused($focused)
             .padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
             .onAppear { focused = true }
             .onChange(of: code) { _, new in
-                let allowed: (Character) -> Bool = pairing.kind == .apple ? { $0.isNumber } : { $0.isHexDigit }
+                let allowed: (Character) -> Bool = pairing.kind.usesPin ? { $0.isNumber } : { $0.isHexDigit }
                 let clean = String(new.uppercased().filter(allowed).prefix(pairing.codeLength))
                 if clean != new { code = clean }
                 if clean.count == pairing.codeLength { pairing.submit(clean) }

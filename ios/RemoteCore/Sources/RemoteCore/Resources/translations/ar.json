@@ -200,5 +200,9 @@
   "{0} min": "{0} د",
   "{0} min left": "متبقٍ {0} دقيقة",
   "{0} minutes": "{0} دقيقة",
-  "{0} seconds": "{0} ثانية"
+  "{0} seconds": "{0} ثانية",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "يطلب التلفاز السماح لـ GoatRemote بالاتصال. اقبل الطلب باستخدام جهاز التحكم الخاص بالتلفاز.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "لم يسمح التلفاز لـ GoatRemote بالاتصال. حاول مرة أخرى واقبل الطلب على التلفاز.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "رفض جهاز Roku الاتصال. على جهاز Roku، فعّل الإعدادات ← النظام ← إعدادات النظام المتقدمة ← التحكم بواسطة تطبيقات الجوال.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "وأيضًا Roku وSamsung وLG وVIZIO وPhilips وPanasonic وXiaomi وFire TV."
 }

@@ -74,7 +74,7 @@ struct SendLinkToTV: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let found = ShareLinks.find(link.absoluteString) else { return .result(dialog: "\(Strings.noLinkToSend)") }
-        guard let tv = TVStore.current, tv.kind != .apple else { return .result(dialog: "\(Strings.connectToATvToSendLinks)") }
+        guard let tv = TVStore.current, tv.kind == .android else { return .result(dialog: "\(Strings.connectToATvToSendLinks)") }
         DebugLog.add("Send to TV: a link to \(tv.name)")
         switch await LauncherApi(host: tv.host).command("open_url", ["url": found]) {
         case .failed(let reason):

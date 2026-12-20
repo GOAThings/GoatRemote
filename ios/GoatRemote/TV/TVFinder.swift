@@ -9,9 +9,25 @@ struct FoundTV: Identifiable, Hashable {
     var kind: TVKind
     /// O modelo, quando a TV o diz (Apple TV: "AppleTV11,1").
     var model: String?
+    /// Other brands: the address the scan found it at, and the id the TV gives (serial, uuid), see BrandScan.
+    var host: String?
+    var brandID: String?
+    /// Other brands: the port it answered on, when it can be another than the brand's usual one (VIZIO's older 9000).
+    var brandPort: UInt16?
 
     /// O mesmo id com que fica guardada depois de emparelhada.
-    var id: String { kind == .apple ? "apple:" + name : name }
+    var id: String {
+        if kind.isBrand { return "\(kind.rawValue):\(brandID ?? host ?? name)" }
+        return kind == .apple ? "apple:" + name : name
+    }
+}
+
+extension FoundTV {
+    /// A TV of another brand, found by the scan at [host].
+    init(name: String, kind: TVKind, host: String, model: String? = nil, brandID: String? = nil, port: Int? = nil) {
+        self.init(name: name, endpoint: .hostPort(host: NWEndpoint.Host(host), port: 0), kind: kind, model: model,
+                  host: host, brandID: brandID, brandPort: port.flatMap { UInt16(exactly: $0) })
+    }
 }
 
 /// Procura TVs na rede de casa enquanto está ligado.
@@ -24,9 +40,23 @@ final class TVFinder: ObservableObject {
     private var browsers: [NWBrowser] = []
     private var android: [FoundTV] = []
     private var apple: [FoundTV] = []
+    private var brands: [FoundTV] = []
+    private var scan: Task<Void, Never>?
 
     func start() {
         guard browsers.isEmpty else { return }
+        if scan == nil {
+            scan = Task { [weak self] in
+                await BrandScan.scan { tv in
+                    await MainActor.run {
+                        guard let self else { return }
+                        self.brands.removeAll { $0.id == tv.id }
+                        self.brands.append(tv)
+                        self.merge()
+                    }
+                }
+            }
+        }
         let params = NWParameters()
         params.includePeerToPeer = false
         let androidBrowser = NWBrowser(for: .bonjour(type: RemoteCore.Discovery.serviceType, domain: nil), using: params)
@@ -77,7 +107,7 @@ final class TVFinder: ObservableObject {
     }
 
     private func merge() {
-        found = (android + apple).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        found = (android + apple + brands).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     private var restarting = false
@@ -100,6 +130,8 @@ final class TVFinder: ObservableObject {
     func stop() {
         browsers.forEach { $0.cancel() }
         browsers = []
+        scan?.cancel()
+        scan = nil
     }
 
     static let appleService = "_companion-link._tcp"

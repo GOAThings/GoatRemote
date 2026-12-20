@@ -200,5 +200,9 @@
   "{0} min": "{0} mnt",
   "{0} min left": "{0} mnt lagi",
   "{0} minutes": "{0} menit",
-  "{0} seconds": "{0} detik"
+  "{0} seconds": "{0} detik",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "TV menanyakan apakah GoatRemote boleh tersambung. Terima dengan remote TV.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "TV tidak mengizinkan GoatRemote tersambung. Coba lagi dan terima di TV.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku menolak. Di Roku, aktifkan Pengaturan → Sistem → Pengaturan sistem lanjutan → Kontrol oleh aplikasi seluler.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Juga Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi, dan Fire TV."
 }

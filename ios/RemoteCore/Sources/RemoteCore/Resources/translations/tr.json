@@ -200,5 +200,9 @@
   "{0} min": "{0} dk",
   "{0} min left": "{0} dk kaldı",
   "{0} minutes": "{0} dakika",
-  "{0} seconds": "{0} saniye"
+  "{0} seconds": "{0} saniye",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "TV, GoatRemote'un bağlanmasına izin verilip verilmeyeceğini soruyor. TV'nin kumandasıyla onaylayın.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "TV, GoatRemote'un bağlanmasına izin vermedi. Tekrar deneyin ve TV'de onaylayın.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku reddetti. Roku'da Ayarlar → Sistem → Gelişmiş sistem ayarları → Mobil uygulamalarla kontrol seçeneğini açın.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Ayrıca Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi ve Fire TV."
 }

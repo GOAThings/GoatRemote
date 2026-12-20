@@ -200,5 +200,9 @@
   "{0} min": "{0} min",
   "{0} min left": "{0} min kvar",
   "{0} minutes": "{0} minuter",
-  "{0} seconds": "{0} sekunder"
+  "{0} seconds": "{0} sekunder",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "Tv:n frågar om GoatRemote får ansluta. Godkänn med tv:ns fjärrkontroll.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "Tv:n släppte inte in GoatRemote. Försök igen och godkänn på tv:n.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Rokun nekade. Slå på Inställningar → System → Avancerade systeminställningar → Styrning via mobilappar på Rokun.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Även Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi och Fire TV."
 }

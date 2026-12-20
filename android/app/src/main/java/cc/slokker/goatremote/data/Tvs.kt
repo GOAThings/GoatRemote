@@ -9,13 +9,48 @@ import cc.slokker.goatremote.apple.AppleTvLink
 import cc.slokker.goatremote.tv.RemoteProtocol
 import java.net.Inet4Address
 import java.util.concurrent.Executors
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Android TV / Google TV (protocolo da app Google TV) ou Apple TV (protocolo Companion). */
-enum class TvKind { ANDROID, APPLE }
+/**
+ * Android TV / Google TV (protocolo da app Google TV), Apple TV (protocolo Companion), or a TV of another brand, each
+ * with its own protocol on the home network (see the brands package).
+ */
+enum class TvKind {
+    ANDROID, APPLE, ROKU, SAMSUNG, LG, VIZIO, PHILIPS, PANASONIC, XIAOMI, FIRE_TV;
+
+    /** The name saved with the TV (contracts/persisted): "android", "apple", "roku"… "firetv". */
+    val saved: String get() = name.lowercase().replace("_", "")
+
+    /** A TV of another brand (not Android TV, not Apple TV): no GoatLauncher, GoatTV or app links. */
+    val isBrand: Boolean get() = this != ANDROID && this != APPLE
+
+    /** The TV shows a 4-digit PIN to type on the phone (Android TV shows a 6-character code). */
+    val usesPin: Boolean get() = this == APPLE || this == VIZIO || this == PHILIPS || this == PANASONIC || this == FIRE_TV
+
+    /** The brand's name, shown under the TV in the lists. */
+    val label: String
+        get() = when (this) {
+            ANDROID -> "Android TV · Google TV"
+            APPLE -> "Apple TV"
+            ROKU -> "Roku"
+            SAMSUNG -> "Samsung"
+            LG -> "LG webOS"
+            VIZIO -> "VIZIO SmartCast"
+            PHILIPS -> "Philips"
+            PANASONIC -> "Panasonic VIERA"
+            XIAOMI -> "Xiaomi"
+            FIRE_TV -> "Fire TV"
+        }
+
+    companion object {
+        /** TVs saved before there were other kinds have no "kind": they are Android TVs. */
+        fun fromSaved(value: String?): TvKind = entries.firstOrNull { it.saved == value } ?: ANDROID
+    }
+}
 
 /**
  * Uma TV guardada (emparelhada). [id] é o nome com que se anuncia na rede ("apple:" + nome nas Apple TV), ou o IP
@@ -34,7 +69,7 @@ data class SavedTv(
     val identity: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("host", host)
-        .put("kind", kind.name.lowercase()).apply {
+        .put("kind", kind.saved).apply {
             port?.let { put("port", it) }
             certSha256?.let { put("cert", it) }
             identity?.let { put("identity", it) }
@@ -57,7 +92,7 @@ data class SavedTv(
             id = o.getString("id"),
             name = o.getString("name"),
             host = o.getString("host"),
-            kind = if (o.optString("kind") == "apple") TvKind.APPLE else TvKind.ANDROID,
+            kind = TvKind.fromSaved(o.optString("kind").ifEmpty { null }),
             port = if (o.has("port")) o.getInt("port") else null,
             certSha256 = o.optString("cert").ifEmpty { null },
             identity = o.optString("identity").ifEmpty { null },
@@ -115,9 +150,16 @@ data class FoundTv(
     val port: Int?,
     /** O modelo, quando a TV o diz (Apple TV: "AppleTV11,1"). */
     val model: String? = null,
+    /** Other brands: the id the TV gives (serial, uuid) or its address, see BrandScan. */
+    val brandId: String? = null,
 ) {
     /** O mesmo id com que fica guardada depois de emparelhada. */
-    val id: String get() = if (kind == TvKind.APPLE) "apple:$name" else name
+    val id: String
+        get() = when {
+            kind.isBrand -> "${kind.saved}:${brandId ?: host ?: name}"
+            kind == TvKind.APPLE -> "apple:$name"
+            else -> name
+        }
 }
 
 /**
@@ -133,9 +175,29 @@ class TvFinder(context: Context) {
     /** Antes do Android 14 só se resolve um serviço de cada vez. */
     private val resolver = Executors.newSingleThreadExecutor()
 
+    private val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+    private var scan: kotlinx.coroutines.Job? = null
+
+    /** The other brands: the phone asks the addresses of its own network (see BrandScan). */
+    private fun scanBrands() {
+        val network = connectivity?.activeNetwork ?: return
+        val address = connectivity.getLinkProperties(network)?.linkAddresses
+            ?.firstOrNull { it.address is Inet4Address && !it.address.isLoopbackAddress } ?: return
+        val ip = address.address.hostAddress ?: return
+        scan = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            cc.slokker.goatremote.brands.BrandScan.scan(ip, address.prefixLength, onFound = { tv ->
+                synchronized(tvs) {
+                    tvs[tv.id] = tv
+                    _found.value = tvs.values.sortedBy { it.name.lowercase() }
+                }
+            })
+        }
+    }
+
     @Synchronized
     fun start() {
         if (listeners.isNotEmpty()) return
+        scanBrands()
         for ((type, kind) in listOf(RemoteProtocol.SERVICE to TvKind.ANDROID, AppleTvLink.SERVICE to TvKind.APPLE)) {
             val listener = object : NsdManager.DiscoveryListener {
                 override fun onServiceFound(info: NsdServiceInfo) = resolve(info, kind)
@@ -155,6 +217,8 @@ class TvFinder(context: Context) {
     fun stop() {
         listeners.forEach { runCatching { nsd.stopServiceDiscovery(it) } }
         listeners.clear()
+        scan?.cancel()
+        scan = null
         // Como no iPhone: a próxima procura começa do zero, sem TVs (e endereços) de antes.
         synchronized(tvs) {
             tvs.clear()

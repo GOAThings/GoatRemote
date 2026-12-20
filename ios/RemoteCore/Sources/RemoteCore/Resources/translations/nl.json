@@ -200,5 +200,9 @@
   "{0} min": "{0} min",
   "{0} min left": "nog {0} min",
   "{0} minutes": "{0} min",
-  "{0} seconds": "{0} s"
+  "{0} seconds": "{0} s",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "De tv vraagt of GoatRemote verbinding mag maken. Accepteer het met de afstandsbediening van de tv.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "De tv liet GoatRemote niet toe. Probeer het opnieuw en accepteer het op de tv.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "De Roku weigerde. Zet op de Roku Instellingen → Systeem → Geavanceerde systeeminstellingen → Bediening door mobiele apps aan.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Ook Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi en Fire TV."
 }

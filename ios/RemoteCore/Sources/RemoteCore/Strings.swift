@@ -135,6 +135,10 @@ public enum Strings {
     public static var sendAReport: String { pick("Send a report", "Enviar relatório") }
     public static var sendReport: String { pick("Send report", "Enviar relatório") }
     public static var sendThisReport: String { pick("Send this report?", "Enviar este relatório?") }
+    public static var acceptGoatRemoteOnTheTv: String { pick("The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.", "A TV está a perguntar se deixa entrar o GoatRemote. Aceita com o comando da TV.") }
+    public static var theTvDidntLetThePhoneIn: String { pick("The TV didn't let GoatRemote in. Try again and accept it on the TV.", "A TV não deixou entrar o GoatRemote. Tenta outra vez e aceita na TV.") }
+    public static var rokuAllowControl: String { pick("The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.", "O Roku recusou. No Roku, liga Definições → Sistema → Definições avançadas do sistema → Controlo por apps móveis.") }
+    public static var alsoOtherBrands: String { pick("Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.", "Também Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi e Fire TV.") }
     public static var sendThisReportWhy: String { pick("Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.", "Envia só se alguma coisa não estiver a funcionar. Segue para a equipa do GoatRemote o que a app fez até agora.") }
     public static var settings: String { pick("Settings", "Definições") }
     public static var showTheNumberPadOn: String { pick("Adds the number pad to the remote (not on Apple TV)", "Junta o teclado numérico ao comando (não na Apple TV)") }
@@ -316,6 +320,10 @@ public enum Strings {
         ("sendReport", { sendReport }),
         ("sendThisReport", { sendThisReport }),
         ("sendThisReportWhy", { sendThisReportWhy }),
+        ("acceptGoatRemoteOnTheTv", { acceptGoatRemoteOnTheTv }),
+        ("theTvDidntLetThePhoneIn", { theTvDidntLetThePhoneIn }),
+        ("rokuAllowControl", { rokuAllowControl }),
+        ("alsoOtherBrands", { alsoOtherBrands }),
         ("settings", { settings }),
         ("showTheNumberPadOn", { showTheNumberPadOn }),
         ("subtitles", { subtitles }),

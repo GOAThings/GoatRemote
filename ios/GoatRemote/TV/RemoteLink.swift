@@ -314,5 +314,9 @@ final class RemoteLink: @unchecked Sendable {
 
 /// A ligação certa para o tipo de TV.
 func makeTVLink(_ tv: SavedTV) -> TVControl {
-    tv.kind == .apple ? AppleTVLink(tv: tv) : RemoteLink(tv: tv)
+    switch tv.kind {
+    case .apple: return AppleTVLink(tv: tv)
+    case .android: return RemoteLink(tv: tv)
+    default: return BrandLinks.make(tv, kept: BrandTokens.get(tv.id))
+    }
 }

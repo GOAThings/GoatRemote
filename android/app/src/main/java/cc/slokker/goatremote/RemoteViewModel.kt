@@ -55,6 +55,10 @@ import cc.slokker.goatremote.data.TvKind
 import cc.slokker.goatremote.data.YouTubeSearch
 import cc.slokker.goatremote.data.TvStore
 import cc.slokker.goatremote.tv.AndroidTvLink
+import cc.slokker.goatremote.brands.BrandLink
+import cc.slokker.goatremote.brands.BrandScan
+import cc.slokker.goatremote.brands.BrandTokens
+import cc.slokker.goatremote.brands.BrandLinks
 import cc.slokker.goatremote.tv.IdentityStore
 import cc.slokker.goatremote.tv.Key
 import cc.slokker.goatremote.tv.KeyDirection
@@ -420,6 +424,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         TvKind.APPLE -> AppleTvLink(tv.host, tv.port ?: AppleTvLink.DEFAULT_PORT, { CompanionCredentials.load(context, tv.id) },
             { CompanionCredentials.save(context, tv.id, it) }, deviceName, stableId())
         TvKind.ANDROID -> AndroidTvLink(tv.host, { identities.get(tv.identity) }, BuildConfig.VERSION_NAME, Build.MODEL, store.certificate(tv.id))
+        else -> BrandLinks.make(tv.kind, tv.host, tv.port, BrandTokens.of(context).get(tv.id))
+    }.also { link ->
+        (link as? BrandLink)?.onApps = { apps -> scope.launch { if (current?.id == tv.id) installedApps = apps } }
     }
 
     internal fun stableId(): String = prefs.getString(PrefKeys.COMPANION_ID, null) ?: (0 until 6)
@@ -445,7 +452,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     fun launch(app: TvApp, haptic: Boolean = true) {
         val tv = current
         if (tv == null || tv.kind != TvKind.ANDROID || hasLauncher(tv.id) == false) {
-            return open(if (tv?.kind == TvKind.APPLE) app.pkg else app.link, haptic)
+            return open(if (tv?.kind == TvKind.APPLE || tv?.kind?.isBrand == true) app.pkg else app.link, haptic)
         }
         // Pelo GoatLauncher: a SHIELD recusa o link do comando e fecha a ligação. A dormir, a TV não deixa as apps usar
         // a rede (o launcher não responde): acorda-se primeiro. Um 409 é o launcher sem poder abrir apps a partir do
@@ -490,7 +497,8 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** Pede a lista de apps ao GoatLauncher da TV (porta 6470). Sem ele, fica vazia e usam-se as apps vistas. */
     fun refreshApps() {
         val tv = current ?: return
-        if (tv.kind == TvKind.APPLE) return
+        // The Apple TV and the other brands give their own list (onApps), when connected.
+        if (tv.kind != TvKind.ANDROID) return
         scope.launch {
             val apps = LauncherApi(tv.host).apps()
             if (apps != null) setLauncher(tv.id, true)
@@ -504,7 +512,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** Asks the launcher of the TV in use (see LauncherApi.command): status, continue, sleep_timer, family… */
     suspend fun askTv(name: String, args: Map<String, String> = emptyMap()): TvReply {
         val tv = current ?: return TvReply.Failed("no_tv")
-        if (tv.kind == TvKind.APPLE) return TvReply.Failed("no_launcher")
+        if (tv.kind != TvKind.ANDROID) return TvReply.Failed("no_launcher")
         val reply = LauncherApi(tv.host).command(name, args)
         if (name == "status" && reply is TvReply.Json) saveMac(tv, reply.value.optString("mac"))
         return reply
@@ -541,7 +549,11 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** O banner (ou ícone) de uma app, dado pelo GoatLauncher (ou, na Apple TV, o da App Store). */
     fun iconUrl(pkg: String): String? {
         val tv = current ?: return null
-        return if (tv.kind == TvKind.APPLE) appleArtwork[pkg] else LauncherApi(tv.host).iconUrl(pkg)
+        return when {
+            tv.kind == TvKind.APPLE -> appleArtwork[pkg]
+            tv.kind.isBrand -> (link as? BrandLink)?.iconUrl(pkg)
+            else -> LauncherApi(tv.host).iconUrl(pkg)
+        }
     }
 
     // ---- Canais do GoatTV (porta 6471) ----
@@ -558,6 +570,8 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** Pede a lista ao GoatTV da TV. Ao ligar e ao abrir a folha. */
     fun refreshChannels() {
         val tv = current ?: return
+        // GoatTV runs on Android TV and Apple TV only.
+        if (tv.kind.isBrand) return
         if (session.channelsJob?.isActive == true) return
         session.channelsJob = scope.launch { loadChannels(tv) }
     }
@@ -622,6 +636,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             return when (tv.kind) {
                 TvKind.ANDROID -> if (hasLauncher(tv.id) == true) TvApp(GoatTvChannels.ANDROID_PACKAGE, "GoatTV") else null
                 TvKind.APPLE -> GoatTvChannels.appleApp(installedApps.associate { it.pkg to it.label })?.let { TvApp(it, "GoatTV") }
+                else -> null
             }
         }
 
@@ -831,6 +846,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 
     fun forget(tv: SavedTv) {
         if (tv.kind == TvKind.APPLE) CompanionCredentials.delete(context, tv.id)
+        if (tv.kind.isBrand) BrandTokens.of(context).delete(tv.id)
         store.remove(tv.id)
         val edit = prefs.edit()
         PrefKeys.perTvKeys(tv.id).forEach { edit.remove(it) }
@@ -859,6 +875,19 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         if (tvs.isNotEmpty()) closeSheets++
         pairing = model
         model.start()
+    }
+
+    /**
+     * An address typed by hand: an Android TV if its pairing port answers (as before), else whichever other brand
+     * answers there; with nothing answering it goes on as an Android TV, which then says it can't reach it.
+     */
+    fun pairAddress(ip: String) {
+        viewModelScope.launch {
+            val android = withContext(Dispatchers.IO) { BrandScan.isOpen(ip, cc.slokker.goatremote.tv.Pairing.PORT, 1500) }
+            val brand = if (android) null else BrandScan.probe(ip)
+            DebugLog.add("Address typed: ${brand?.kind ?: if (android) "Android TV" else "nothing answered"}")
+            if (brand != null) startPairing(brand.name, brand.id, ip, brand.kind, brand.port) else startPairing(ip, ip, ip)
+        }
     }
 
     /** Emparelhar outra vez a TV escolhida (a TV esqueceu este telemóvel). */

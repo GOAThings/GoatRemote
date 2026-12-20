@@ -866,7 +866,7 @@ struct FoundTVRow: View {
                 IconTile(symbol: found.kind.symbol, tint: Theme.accent2)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(found.name).font(.goat(16, .semibold)).foregroundStyle(Theme.text)
-                    Text(found.kind == .apple ? "Apple TV" : "Android TV · Google TV").font(.goat(.footnote)).foregroundStyle(Theme.faint)
+                    Text(found.kind.label).font(.goat(.footnote)).foregroundStyle(Theme.faint)
                 }
                 Spacer()
                 Text(Strings.pair).font(.goat(.subheadline, .semibold)).foregroundStyle(Theme.accent)

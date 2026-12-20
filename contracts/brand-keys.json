@@ -1,0 +1,68 @@
+{
+  "_about": "The remote's keys (Key ids, as in the tests) in each other brand's own names: android brands/BrandKeys.kt, ios RemoteCore BrandKeys.swift. A key missing here is not sent to that brand.",
+  "roku": {
+    "home": "Home", "back": "Back", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "center": "Select",
+    "enter": "Enter", "delete": "Backspace", "volumeUp": "VolumeUp", "volumeDown": "VolumeDown", "mute": "VolumeMute",
+    "power": "Power", "wakeup": "PowerOn", "menu": "Info", "info": "Info", "settings": "Info", "search": "Search",
+    "playPause": "Play", "rewind": "Rev", "previous": "Rev", "fastForward": "Fwd", "next": "Fwd",
+    "lastChannel": "InstantReplay", "channelUp": "ChannelUp", "channelDown": "ChannelDown", "input": "InputTuner",
+    "num0": "Lit_0", "num1": "Lit_1", "num2": "Lit_2", "num3": "Lit_3", "num4": "Lit_4", "num5": "Lit_5",
+    "num6": "Lit_6", "num7": "Lit_7", "num8": "Lit_8", "num9": "Lit_9"
+  },
+  "samsung": {
+    "home": "KEY_HOME", "back": "KEY_RETURN", "up": "KEY_UP", "down": "KEY_DOWN", "left": "KEY_LEFT", "right": "KEY_RIGHT",
+    "center": "KEY_ENTER", "enter": "KEY_ENTER", "volumeUp": "KEY_VOLUP", "volumeDown": "KEY_VOLDOWN", "mute": "KEY_MUTE",
+    "power": "KEY_POWER", "menu": "KEY_MENU", "settings": "KEY_MENU", "info": "KEY_INFO", "guide": "KEY_GUIDE",
+    "playPause": "KEY_PLAY", "stop": "KEY_STOP", "rewind": "KEY_REWIND", "previous": "KEY_REWIND", "fastForward": "KEY_FF",
+    "next": "KEY_FF", "channelUp": "KEY_CHUP", "channelDown": "KEY_CHDOWN", "lastChannel": "KEY_PRECH",
+    "captions": "KEY_CAPTION", "input": "KEY_SOURCE",
+    "num0": "KEY_0", "num1": "KEY_1", "num2": "KEY_2", "num3": "KEY_3", "num4": "KEY_4", "num5": "KEY_5",
+    "num6": "KEY_6", "num7": "KEY_7", "num8": "KEY_8", "num9": "KEY_9"
+  },
+  "lg": {
+    "home": "HOME", "back": "BACK", "up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT", "center": "ENTER",
+    "enter": "ENTER", "volumeUp": "VOLUMEUP", "volumeDown": "VOLUMEDOWN", "mute": "MUTE", "menu": "MENU", "settings": "MENU",
+    "info": "INFO", "guide": "GUIDE", "playPause": "PLAY", "stop": "STOP", "rewind": "REWIND", "previous": "REWIND",
+    "fastForward": "FASTFORWARD", "next": "FASTFORWARD", "channelUp": "CHANNELUP", "channelDown": "CHANNELDOWN",
+    "captions": "CC",
+    "num0": "0", "num1": "1", "num2": "2", "num3": "3", "num4": "4", "num5": "5", "num6": "6", "num7": "7", "num8": "8",
+    "num9": "9"
+  },
+  "vizio": {
+    "home": "4,15", "back": "4,0", "up": "3,8", "down": "3,0", "left": "3,1", "right": "3,7", "center": "3,2", "enter": "3,2",
+    "volumeUp": "5,1", "volumeDown": "5,0", "mute": "5,4", "power": "11,2", "wakeup": "11,1", "menu": "4,8", "settings": "4,8",
+    "info": "4,6", "playPause": "2,3", "rewind": "2,1", "previous": "2,1", "fastForward": "2,0", "next": "2,0",
+    "channelUp": "8,1", "channelDown": "8,0", "lastChannel": "8,2", "captions": "4,4", "input": "7,1"
+  },
+  "philips": {
+    "home": "Home", "back": "Back", "up": "CursorUp", "down": "CursorDown", "left": "CursorLeft", "right": "CursorRight",
+    "center": "Confirm", "enter": "Confirm", "volumeUp": "VolumeUp", "volumeDown": "VolumeDown", "mute": "Mute",
+    "power": "Standby", "menu": "Options", "settings": "Adjust", "info": "Info", "search": "Find", "playPause": "PlayPause",
+    "stop": "Stop", "rewind": "Rewind", "fastForward": "FastForward", "previous": "Previous", "next": "Next",
+    "channelUp": "ChannelStepUp", "channelDown": "ChannelStepDown", "captions": "Subtitle", "input": "Source",
+    "num0": "Digit0", "num1": "Digit1", "num2": "Digit2", "num3": "Digit3", "num4": "Digit4", "num5": "Digit5",
+    "num6": "Digit6", "num7": "Digit7", "num8": "Digit8", "num9": "Digit9"
+  },
+  "panasonic": {
+    "home": "NRC_HOME-ONOFF", "back": "NRC_RETURN-ONOFF", "up": "NRC_UP-ONOFF", "down": "NRC_DOWN-ONOFF",
+    "left": "NRC_LEFT-ONOFF", "right": "NRC_RIGHT-ONOFF", "center": "NRC_ENTER-ONOFF", "enter": "NRC_ENTER-ONOFF",
+    "volumeUp": "NRC_VOLUP-ONOFF", "volumeDown": "NRC_VOLDOWN-ONOFF", "mute": "NRC_MUTE-ONOFF", "power": "NRC_POWER-ONOFF",
+    "menu": "NRC_MENU-ONOFF", "settings": "NRC_MENU-ONOFF", "info": "NRC_INFO-ONOFF", "guide": "NRC_EPG-ONOFF",
+    "playPause": "NRC_PLAY-ONOFF", "stop": "NRC_STOP-ONOFF", "rewind": "NRC_REW-ONOFF", "fastForward": "NRC_FF-ONOFF",
+    "previous": "NRC_SKIP_PREV-ONOFF", "next": "NRC_SKIP_NEXT-ONOFF", "channelUp": "NRC_CH_UP-ONOFF",
+    "channelDown": "NRC_CH_DOWN-ONOFF", "lastChannel": "NRC_R_TUNE-ONOFF", "captions": "NRC_STTL-ONOFF",
+    "input": "NRC_CHG_INPUT-ONOFF",
+    "num0": "NRC_D0-ONOFF", "num1": "NRC_D1-ONOFF", "num2": "NRC_D2-ONOFF", "num3": "NRC_D3-ONOFF", "num4": "NRC_D4-ONOFF",
+    "num5": "NRC_D5-ONOFF", "num6": "NRC_D6-ONOFF", "num7": "NRC_D7-ONOFF", "num8": "NRC_D8-ONOFF", "num9": "NRC_D9-ONOFF"
+  },
+  "xiaomi": {
+    "home": "home", "back": "back", "up": "up", "down": "down", "left": "left", "right": "right", "center": "enter",
+    "enter": "enter", "volumeUp": "volumeup", "volumeDown": "volumedown", "power": "power", "menu": "menu", "settings": "menu"
+  },
+  "fireTv": {
+    "home": "home", "back": "back", "up": "dpad_up", "down": "dpad_down", "left": "dpad_left", "right": "dpad_right",
+    "center": "select", "enter": "select", "volumeUp": "volume_up", "volumeDown": "volume_down", "mute": "mute",
+    "power": "sleep", "menu": "menu", "settings": "menu", "guide": "epg", "playPause": "media:play",
+    "rewind": "media:back", "previous": "media:back", "fastForward": "media:forward", "next": "media:forward"
+  }
+}

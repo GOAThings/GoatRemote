@@ -1019,6 +1019,38 @@
         "ios"
       ]
     },
+    "acceptGoatRemoteOnTheTv": {
+      "en": "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.",
+      "pt": "A TV está a perguntar se deixa entrar o GoatRemote. Aceita com o comando da TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "theTvDidntLetThePhoneIn": {
+      "en": "The TV didn't let GoatRemote in. Try again and accept it on the TV.",
+      "pt": "A TV não deixou entrar o GoatRemote. Tenta outra vez e aceita na TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "rokuAllowControl": {
+      "en": "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.",
+      "pt": "O Roku recusou. No Roku, liga Definições → Sistema → Definições avançadas do sistema → Controlo por apps móveis.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "alsoOtherBrands": {
+      "en": "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.",
+      "pt": "Também Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi e Fire TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "sentToTheTv": {
       "en": "Sent to the TV",
       "pt": "Enviado para a TV",

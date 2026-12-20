@@ -1,8 +1,38 @@
 import Foundation
 
-/// Android TV / Google TV (protocolo da app Google TV) ou Apple TV (protocolo Companion).
+/// Android TV / Google TV (protocolo da app Google TV), Apple TV (protocolo Companion), or a TV of another brand, each
+/// with its own protocol on the home network (TV/Brands in the app).
 public enum TVKind: String, Codable, CaseIterable, Sendable {
-    case android, apple
+    case android, apple, roku, samsung, lg, vizio, philips, panasonic, xiaomi
+    case fireTV = "firetv"
+
+    /// A TV of another brand (not Android TV, not Apple TV): no GoatLauncher, GoatTV or app links.
+    public var isBrand: Bool { self != .android && self != .apple }
+
+    /// Paired by typing the PIN the TV shows (Apple TV, VIZIO, Philips, Panasonic, Fire TV); Android TV shows a code.
+    public var usesPin: Bool { [.apple, .vizio, .philips, .panasonic, .fireTV].contains(self) }
+
+    /// The brand's name, shown under the TV in the lists (the same as on Android).
+    public var label: String {
+        switch self {
+        case .android: return "Android TV · Google TV"
+        case .apple: return "Apple TV"
+        case .roku: return "Roku"
+        case .samsung: return "Samsung"
+        case .lg: return "LG webOS"
+        case .vizio: return "VIZIO SmartCast"
+        case .philips: return "Philips"
+        case .panasonic: return "Panasonic VIERA"
+        case .xiaomi: return "Xiaomi"
+        case .fireTV: return "Fire TV"
+        }
+    }
+
+    /// TVs saved before there were other kinds have no "kind"; a kind from a newer app is read as Android TV too,
+    /// rather than losing every saved TV.
+    public static func fromSaved(_ value: String?) -> TVKind {
+        value.flatMap(TVKind.init(rawValue:)) ?? .android
+    }
 }
 
 /// Uma TV guardada (emparelhada). [id] é o nome com que se anuncia na rede ("apple:" + nome nas Apple TV), ou o IP
@@ -36,7 +66,7 @@ public struct SavedTV: Codable, Identifiable, Hashable, Sendable {
         id = try c.decode(String.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
         host = try c.decode(String.self, forKey: .host)
-        kind = try c.decodeIfPresent(TVKind.self, forKey: .kind) ?? .android
+        kind = TVKind.fromSaved(try c.decodeIfPresent(String.self, forKey: .kind))
         port = try c.decodeIfPresent(UInt16.self, forKey: .port)
         certificate = try c.decodeIfPresent(String.self, forKey: .certificate)
         identity = try c.decodeIfPresent(String.self, forKey: .identity)

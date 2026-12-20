@@ -445,7 +445,7 @@ private fun onScreen(vm: RemoteViewModel) = OnScreen.of(vm.state.isOn, vm.state.
 /** O que está no ecrã da TV: o subtítulo do cabeçalho e a marca-d'água da superfície dizem o mesmo. */
 private fun screenLabel(vm: RemoteViewModel): String = when (onScreen(vm)) {
     OnScreen.OFF -> Strings.tvIsOff
-    OnScreen.APP -> AppCatalog.name(vm.state.currentApp.orEmpty())
+    OnScreen.APP -> vm.state.currentApp.orEmpty().let { id -> vm.installedApps.firstOrNull { it.pkg == id }?.label ?: AppCatalog.name(id) }
     // A Apple TV não diz que app está aberta.
     OnScreen.APPLE_TV -> "Apple TV"
     OnScreen.HOME -> Strings.homeScreen

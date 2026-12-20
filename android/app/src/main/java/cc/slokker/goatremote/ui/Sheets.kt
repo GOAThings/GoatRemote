@@ -1035,7 +1035,7 @@ private fun FoundTvRow(vm: RemoteViewModel, found: FoundTv) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(found.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (found.kind == TvKind.APPLE) "Apple TV" else "Android TV · Google TV", color = Theme.faint, fontSize = 13.sp)
+            Text(found.kind.label, color = Theme.faint, fontSize = 13.sp)
         }
         Text(Strings.pair, color = Theme.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(Theme.primary).padding(horizontal = 14.dp, vertical = 7.dp))
@@ -1137,7 +1137,7 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
         }
         item {
             Text(
-                Strings.androidTvGoogleTvShieldSony,
+                Strings.androidTvGoogleTvShieldSony + " " + Strings.alsoOtherBrands,
                 color = Theme.dim, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp),
             )
         }
@@ -1157,7 +1157,7 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
                 Spacer(Modifier.width(10.dp))
                 // Só um endereço vai para a TV: um texto colado (o diagnóstico, por exemplo) deixa o botão desligado.
                 val ip = cc.slokker.goatremote.data.ManualHost.parse(manualIp)
-                TextButton(onClick = { ip?.let { vm.startPairing(it, it, it) } }, enabled = ip != null, modifier = Modifier.testTag("pair-ip")) {
+                TextButton(onClick = { ip?.let { vm.pairAddress(it) } }, enabled = ip != null, modifier = Modifier.testTag("pair-ip")) {
                     Text(Strings.pair)
                 }
             }

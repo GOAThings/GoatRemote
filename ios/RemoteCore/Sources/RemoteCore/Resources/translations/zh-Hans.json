@@ -200,5 +200,9 @@
   "{0} min": "{0} 分钟",
   "{0} min left": "还剩 {0} 分钟",
   "{0} minutes": "{0} 分钟",
-  "{0} seconds": "{0} 秒"
+  "{0} seconds": "{0} 秒",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "电视正在询问是否允许 GoatRemote 连接。请用电视的遥控器接受。",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "电视没有允许 GoatRemote 连接。请重试，并在电视上接受。",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku 拒绝了。请在 Roku 上打开 设置 → 系统 → 高级系统设置 → 通过移动应用控制。",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "也支持 Roku、Samsung、LG、VIZIO、Philips、Panasonic、Xiaomi 和 Fire TV。"
 }

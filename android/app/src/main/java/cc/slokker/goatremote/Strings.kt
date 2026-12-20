@@ -176,6 +176,10 @@ object Strings {
     val sendAReport: String get() = L("Send a report", "Enviar relatório")
     val sendReport: String get() = L("Send report", "Enviar relatório")
     val sendThisReport: String get() = L("Send this report?", "Enviar este relatório?")
+    val acceptGoatRemoteOnTheTv: String get() = L("The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.", "A TV está a perguntar se deixa entrar o GoatRemote. Aceita com o comando da TV.")
+    val theTvDidntLetThePhoneIn: String get() = L("The TV didn't let GoatRemote in. Try again and accept it on the TV.", "A TV não deixou entrar o GoatRemote. Tenta outra vez e aceita na TV.")
+    val rokuAllowControl: String get() = L("The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.", "O Roku recusou. No Roku, liga Definições → Sistema → Definições avançadas do sistema → Controlo por apps móveis.")
+    val alsoOtherBrands: String get() = L("Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.", "Também Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi e Fire TV.")
     val sendThisReportWhy: String get() = L("Only send one if something isn't working. It sends what the app did so far to the GoatRemote team.", "Envia só se alguma coisa não estiver a funcionar. Segue para a equipa do GoatRemote o que a app fez até agora.")
     val settings: String get() = L("Settings", "Definições")
     val share: String get() = L("Share", "Partilhar")
@@ -330,6 +334,10 @@ object Strings {
         "sendReport" to { sendReport },
         "sendThisReport" to { sendThisReport },
         "sendThisReportWhy" to { sendThisReportWhy },
+        "acceptGoatRemoteOnTheTv" to { acceptGoatRemoteOnTheTv },
+        "theTvDidntLetThePhoneIn" to { theTvDidntLetThePhoneIn },
+        "rokuAllowControl" to { rokuAllowControl },
+        "alsoOtherBrands" to { alsoOtherBrands },
         "settings" to { settings },
         "share" to { share },
         "showTheNumberPadOn" to { showTheNumberPadOn },

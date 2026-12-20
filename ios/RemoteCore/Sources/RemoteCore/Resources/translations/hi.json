@@ -200,5 +200,9 @@
   "{0} min": "{0} मि",
   "{0} min left": "{0} मिनट बाकी",
   "{0} minutes": "{0} मिनट",
-  "{0} seconds": "{0} सेकंड"
+  "{0} seconds": "{0} सेकंड",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "टीवी पूछ रहा है कि GoatRemote को जुड़ने दिया जाए या नहीं। टीवी के रिमोट से इसे स्वीकार करें।",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "टीवी ने GoatRemote को जुड़ने नहीं दिया। फिर से कोशिश करें और टीवी पर इसे स्वीकार करें।",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku ने मना कर दिया। Roku पर सेटिंग्स → सिस्टम → उन्नत सिस्टम सेटिंग्स → मोबाइल ऐप्स से नियंत्रण चालू करें।",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi और Fire TV भी।"
 }

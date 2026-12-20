@@ -200,5 +200,9 @@
   "{0} min": "{0} мин",
   "{0} min left": "осталось {0} мин",
   "{0} minutes": "{0} мин",
-  "{0} seconds": "{0} сек"
+  "{0} seconds": "{0} сек",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "Телевизор спрашивает, пустить ли GoatRemote. Подтвердите пультом телевизора.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "Телевизор не пустил GoatRemote. Попробуйте ещё раз и подтвердите на телевизоре.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku отказал. На Roku включите Настройки → Система → Расширенные настройки системы → Управление с мобильных приложений.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "А также Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi и Fire TV."
 }

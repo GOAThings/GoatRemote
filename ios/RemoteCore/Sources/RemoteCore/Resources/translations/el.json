@@ -200,5 +200,9 @@
   "{0} min": "{0} λ.",
   "{0} min left": "απομένουν {0} λ.",
   "{0} minutes": "{0} λ.",
-  "{0} seconds": "{0} δευτ."
+  "{0} seconds": "{0} δευτ.",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "Η τηλεόραση ρωτά αν θα επιτρέψει στο GoatRemote να συνδεθεί. Αποδέξου το με το τηλεχειριστήριο της τηλεόρασης.",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "Η τηλεόραση δεν επέτρεψε στο GoatRemote να συνδεθεί. Δοκίμασε ξανά και αποδέξου το στην τηλεόραση.",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Το Roku αρνήθηκε. Στο Roku, ενεργοποίησε Ρυθμίσεις → Σύστημα → Προηγμένες ρυθμίσεις συστήματος → Έλεγχος από εφαρμογές κινητού.",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Επίσης Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi και Fire TV."
 }

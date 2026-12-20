@@ -200,5 +200,9 @@
   "{0} min": "{0}分",
   "{0} min left": "あと{0}分",
   "{0} minutes": "{0}分",
-  "{0} seconds": "{0}秒"
+  "{0} seconds": "{0}秒",
+  "The TV is asking whether to let GoatRemote in. Accept it with the TV's remote.": "テレビが GoatRemote の接続を許可するか確認しています。テレビのリモコンで許可してください。",
+  "The TV didn't let GoatRemote in. Try again and accept it on the TV.": "テレビが GoatRemote の接続を許可しませんでした。もう一度試して、テレビで許可してください。",
+  "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku に拒否されました。Roku で 設定 → システム → システムの詳細設定 → モバイルアプリによる操作 をオンにしてください。",
+  "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Roku、Samsung、LG、VIZIO、Philips、Panasonic、Xiaomi、Fire TV にも対応。"
 }

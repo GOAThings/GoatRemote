@@ -786,7 +786,10 @@ private func onScreen(_ model: RemoteModel) -> OnScreen {
 private func screenLabel(_ model: RemoteModel) -> String {
     switch onScreen(model) {
     case .off: return Strings.tvIsOff
-    case .app: return AppCatalog.name(model.state.currentApp ?? "")
+    case .app:
+        // Other brands give app ids ("12" is Netflix on a Roku): the TV's own list names them.
+        let id = model.state.currentApp ?? ""
+        return model.installedApps.first { $0.package == id }?.label ?? AppCatalog.name(id)
     // A Apple TV não diz que app está aberta.
     case .appleTV: return "Apple TV"
     case .home: return Strings.homeScreen

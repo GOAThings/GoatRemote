@@ -80,7 +80,7 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
                         Text(
                             when {
                                 phase.retry -> Strings.thatCodeDoesntMatchCheckThe
-                                pairing.kind == TvKind.APPLE -> Strings.typeThePinShownOnThe
+                                pairing.kind.usesPin -> Strings.typeThePinShownOnThe
                                 else -> Strings.typeTheCodeShownOnThe
                             },
                             color = if (phase.retry) Theme.power else Theme.dim,
@@ -96,6 +96,11 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
                         }
                     }
                     Phase.Checking -> Busy(Strings.pairing)
+                    Phase.WaitingApproval -> {
+                        Text(Strings.acceptGoatRemoteOnTheTv, color = Theme.dim, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(14.dp))
+                        CircularProgressIndicator(color = Theme.dim, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    }
                     Phase.Done -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.CheckCircle, null, tint = Theme.green)
                         Spacer(Modifier.width(8.dp))
@@ -132,7 +137,7 @@ private fun Busy(text: String) {
 private fun CodeField(pairing: PairingModel, phase: Any) {
     var code by remember(phase) { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    val apple = pairing.kind == TvKind.APPLE
+    val apple = pairing.kind.usesPin
     OutlinedTextField(
         value = code,
         onValueChange = { new ->

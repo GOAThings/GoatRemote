@@ -12,6 +12,8 @@ final class PairingModel: Identifiable {
         case connecting
         case waitingCode(retry: Bool)
         case checking
+        /// Other brands: the TV asks its owner to accept the phone, on screen.
+        case waitingApproval
         case done
         case failed(String)
     }
@@ -26,7 +28,7 @@ final class PairingModel: Identifiable {
     }
 
     /// O código que a TV mostra: 6 caracteres hexadecimais (Android TV) ou um PIN de 4 algarismos (Apple TV).
-    var codeLength: Int { kind == .apple ? 4 : Pairing.codeLength }
+    var codeLength: Int { kind.usesPin ? 4 : Pairing.codeLength }
 
     @ObservationIgnored private let tvID: String
     @ObservationIgnored private var host: String?
@@ -68,6 +70,7 @@ final class PairingModel: Identifiable {
     private func run() async {
         DebugLog.add("Pairing \(name) (\(kind)) started")
         if kind == .apple { return await runApple() }
+        if kind.isBrand { return await runBrand() }
         var opened: TVConnection?
         do {
             if host == nil, let endpoint { host = await TVFinder.resolve(endpoint) }
@@ -102,6 +105,55 @@ final class PairingModel: Identifiable {
             opened?.close()
             // Um "tentar outra vez" já começou outro: este não mexe no ecrã.
             if !Task.isCancelled { phase = .failed(Self.explain(error)) }
+        }
+    }
+
+    /// Other brands. Roku and Xiaomi let any phone in; Samsung and LG ask their owner on the TV; the others show a PIN. The
+    /// connection made here only pairs: the remote then connects as usual. The same as on Android.
+    private func runBrand() async {
+        var link: BrandLink?
+        do {
+            guard let host else { throw RemoteLink.Failure.unreachable(Strings.couldntFindTheTvOnThe) }
+            DebugLog.add("Pairing: \(kind) at \(host)")
+            let tv = SavedTV(id: tvID, name: name, host: host, kind: kind, port: port)
+            switch kind {
+            case .roku:
+                let roku = RokuLink(tv: tv)
+                link = roku
+                try await roku.connect()
+            case .samsung:
+                phase = .waitingApproval
+                let samsung = SamsungLink(tv: tv, token: BrandTokens.get(tvID), answerSeconds: SamsungLink.approvalSeconds)
+                link = samsung
+                try await samsung.connect()
+                if let token = samsung.token { BrandTokens.put(tvID, token) }
+            case .lg:
+                phase = .waitingApproval
+                let lg = LGLink(tv: tv, clientKey: BrandTokens.get(tvID), answerSeconds: LGLink.approvalSeconds)
+                link = lg
+                try await lg.connect()
+                if let key = lg.clientKey { BrandTokens.put(tvID, key) }
+            default:
+                // VIZIO, Philips, Panasonic and Fire TV show a PIN (some older sets need none); Xiaomi lets any phone in.
+                let made = BrandLinks.make(tv, kept: nil)
+                link = made
+                if let pin = made as? PinPairing {
+                    if try await pin.showPin() { try await pin.sendPin(askCode(retry: false)) }
+                    phase = .checking
+                    BrandTokens.put(tvID, pin.keep ?? "")
+                }
+                try await made.connect()
+            }
+            link?.close()
+            await finished(tv)
+        } catch is CancellationError {
+            link?.close()
+        } catch {
+            DebugLog.add("Pairing failed: \(error)")
+            link?.close()
+            if !Task.isCancelled {
+                if case RemoteLink.Failure.notPaired = error { phase = .failed(Strings.theTvDidntLetThePhoneIn) } else { phase = .failed(Self.explain(error)) }
+            }
         }
     }
 
@@ -218,6 +270,8 @@ final class PairingModel: Identifiable {
         // Sem isto via-se "GoatRemote.TVConnection.Failure error 0" (o pormenor fica no registo).
         case TVConnection.Failure.unreachable:
             return Strings.couldntFindTheTvOnThe
+        case is WrongPIN:
+            return Strings.wrongPinTryAgainTheTv
         case AppleTVPairing.Failure.wrongPIN:
             return Strings.wrongPinTryAgainTheTv
         case AppleTVPairing.Failure.refused(let code, let retryAfter):
