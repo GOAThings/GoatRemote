@@ -22,15 +22,30 @@ enum BrandScan {
         guard getifaddrs(&list) == 0, let first = list else { return nil }
         defer { freeifaddrs(list) }
         var found: (String, Int)?
+        var seen: [String] = []
         for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
             let entry = pointer.pointee
-            guard let addr = entry.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET),
-                  String(cString: entry.ifa_name) == "en0", let mask = entry.ifa_netmask else { continue }
-            let ip = numeric(addr)
-            let netmask = numeric(mask)
-            if let ip, let netmask { found = (ip, BrandScanHosts.prefix(netmask: netmask)) }
+            guard let addr = entry.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
+            let name = String(cString: entry.ifa_name)
+            seen.append(name)
+            guard name == "en0", let ip = numeric(addr) else { continue }
+            // The netmask often comes without its family and with a shortened length, which getnameinfo refuses:
+            // its bytes are read as they are, and a /24 is assumed when there are none.
+            found = (ip, entry.ifa_netmask.flatMap(prefix(of:)) ?? 24)
         }
+        if found == nil { DebugLog.add("Brand scan: IPv4 on \(seen.isEmpty ? "no interface" : seen.joined(separator: ", "))") }
         return found
+    }
+
+    /// The prefix of an IPv4 netmask, from the 4 address bytes of its sockaddr_in (bytes past its length are zeros).
+    private static func prefix(of mask: UnsafeMutablePointer<sockaddr>) -> Int? {
+        let length = Int(mask.pointee.sa_len)
+        guard length > 4 else { return nil }
+        var bits = 0
+        mask.withMemoryRebound(to: UInt8.self, capacity: 8) { bytes in
+            for i in 4..<min(length, 8) { bits += bytes[i].nonzeroBitCount }
+        }
+        return bits > 0 ? bits : nil
     }
 
     private static func numeric(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {
