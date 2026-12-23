@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TV tidak dapat mengubah volume TV ini. Gunakan remote TV tersebut",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "Apple TV memiliki terlalu banyak perangkat yang dipasangkan. Hapus satu di Pengaturan → Remote dan Perangkat → App Remote dan Perangkat.",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TV sedang dipasangkan dengan perangkat lain. Coba lagi sebentar lagi.",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TV tidak menerima perangkat baru. Di Apple TV, atur Pengaturan → AirPlay dan HomeKit → Izinkan Akses ke “Semua Orang di Jaringan yang Sama” lalu coba lagi.",
+  "The Apple TV isn't accepting new devices.": "Apple TV tidak menerima perangkat baru.",
   "The Apple TV refused (code {0}). Try again.": "Apple TV menolak (kode {0}). Coba lagi.",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PIN berhasil lewat AirPlay, tetapi Apple TV ini tidak menerimanya untuk remote. Kirim laporan agar kami bisa memeriksanya.",
   "The TV closed the connection": "TV menutup koneksi",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Juga Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi, dan Fire TV.",
   "Switch sides": "Tukar sisi",
   "Move the arrows to the other side": "Pindahkan panah ke sisi lain",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Tidak terhubung ke Wi-Fi. Hubungkan ke Wi-Fi yang sama dengan TV."
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Tidak terhubung ke Wi-Fi. Hubungkan ke Wi-Fi yang sama dengan TV.",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "Di Apple TV, buka Pengaturan → AirPlay dan Rumah Apple (atau HomeKit).",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "Nyalakan AirPlay dan atur Izinkan Akses ke “Siapa Pun di Jaringan yang Sama”.",
+  "Stay on that screen and tap “Show the PIN” here.": "Tetap di layar itu dan ketuk “Tampilkan PIN” di sini.",
+  "Show the PIN": "Tampilkan PIN",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "PIN masih tidak muncul? Mulai ulang Apple TV (Pengaturan → Sistem → Mulai Ulang) lalu coba lagi. Setelah beberapa kali percobaan, Apple TV berhenti merespons untuk sementara."
 }

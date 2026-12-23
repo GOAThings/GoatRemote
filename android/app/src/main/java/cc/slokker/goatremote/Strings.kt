@@ -140,6 +140,11 @@ object Strings {
     val nextChannel: String get() = L("Next channel", "Canal seguinte")
     val noChannelsFound: String get() = L("No channels found", "Nenhum canal encontrado")
     val noPinOnTheTv: String get() = L("No PIN on the TV?", "Não aparece o PIN na TV?")
+    val onTheAppleTvOpenSettings: String get() = L("On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).", "Na Apple TV, abre Definições → AirPlay e Apple Home (ou HomeKit).")
+    val turnAirplayOnAndSetAllow: String get() = L("Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.", "Liga o AirPlay e põe Permitir acesso em “Todos na mesma rede”.")
+    val stayOnThatScreenAndTap: String get() = L("Stay on that screen and tap “Show the PIN” here.", "Fica nesse ecrã e toca aqui em “Mostrar o PIN”.")
+    val showThePin: String get() = L("Show the PIN", "Mostrar o PIN")
+    val stillNoPinRestartTheApple: String get() = L("Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.", "O PIN continua sem aparecer? Reinicia a Apple TV (Definições → Sistema → Reiniciar) e tenta outra vez. Depois de várias tentativas, ela deixa de responder durante algum tempo.")
     val notPaired: String get() = L("Not paired", "Não emparelhada")
     val nowPlaying: String get() = L("Now playing", "A dar agora")
     val numberKeys: String get() = L("Number keys", "Teclas numéricas")
@@ -202,7 +207,7 @@ object Strings {
     val theAppleTvCantChangeThis: String get() = L("The Apple TV can't change this TV's volume. Use its remote", "A Apple TV não muda o volume desta TV. Usa o comando dela")
     val theAppleTvHasTooMany: String get() = L("The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.", "A Apple TV tem demasiados aparelhos emparelhados. Remove um em Definições → Comandos e dispositivos → App Remote e dispositivos.")
     val theAppleTvIsBusyPairing: String get() = L("The Apple TV is busy pairing with another device. Try again in a moment.", "A Apple TV está a emparelhar com outro aparelho. Tenta outra vez daqui a pouco.")
-    val theAppleTvIsntAcceptingNew: String get() = L("The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.", "A Apple TV não está a aceitar aparelhos novos. Na Apple TV, põe Definições → AirPlay e HomeKit → Permitir acesso em “Todos na mesma rede” e tenta outra vez.")
+    val theAppleTvIsntAcceptingNew: String get() = L("The Apple TV isn't accepting new devices.", "A Apple TV não está a aceitar aparelhos novos.")
     val theListIsTooLongOnly: String get() = L("The list is too long: only part of it is shown here.", "A lista é longa demais: aqui só aparece uma parte.")
     val thePinWorkedOverAirplayBut: String get() = L("The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.", "O PIN funcionou pelo AirPlay, mas esta Apple TV não o aceita para o comando. Envia um relatório para vermos.")
     val theTvClosedTheConnection: String get() = L("The TV closed the connection", "A TV fechou a ligação")
@@ -300,6 +305,11 @@ object Strings {
         "nextChannel" to { nextChannel },
         "noChannelsFound" to { noChannelsFound },
         "noPinOnTheTv" to { noPinOnTheTv },
+        "onTheAppleTvOpenSettings" to { onTheAppleTvOpenSettings },
+        "turnAirplayOnAndSetAllow" to { turnAirplayOnAndSetAllow },
+        "stayOnThatScreenAndTap" to { stayOnThatScreenAndTap },
+        "showThePin" to { showThePin },
+        "stillNoPinRestartTheApple" to { stillNoPinRestartTheApple },
         "notPaired" to { notPaired },
         "nowPlaying" to { nowPlaying },
         "numberKeys" to { numberKeys },

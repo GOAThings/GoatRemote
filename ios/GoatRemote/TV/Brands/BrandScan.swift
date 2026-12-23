@@ -74,7 +74,7 @@ enum BrandScan {
         let home = await waitForHome(onNetwork)
         if home.isEmpty { return }
         let hosts = BrandScanHosts.hosts(home)
-        DebugLog.add("Brand scan: \(hosts.count) addresses on \(home.map(\.interface).joined(separator: ", "))")
+        DebugLog.add("Brand scan: \(hosts.count) addresses on \(home.map(\.label).joined(separator: ", "))")
         let found = await withTaskGroup(of: Bool.self, returning: Int.self) { group in
             // In batches of [parallel] addresses: each batch takes the probe time. What answers is asked who it is
             // meanwhile.

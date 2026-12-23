@@ -1,14 +1,20 @@
 package cc.slokker.goatremote
 
+import cc.slokker.goatremote.apple.AppleTvPairing
+import cc.slokker.goatremote.apple.CompanionFlags
 import cc.slokker.goatremote.data.WakeOnLan
 import cc.slokker.goatremote.ui.ContinueItem
 import cc.slokker.goatremote.ui.FamilyState
 import cc.slokker.goatremote.ui.TvStatus
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** GoatLauncher as the TV's companion: its answers, the shared link and Wake-on-LAN. */
@@ -34,6 +40,27 @@ class CompanionTest {
     fun broadcastTargets() {
         assertEquals(listOf("255.255.255.255", "192.168.1.255"), WakeOnLan.targets("192.168.1.40"))
         assertEquals(listOf("255.255.255.255"), WakeOnLan.targets("tv.local"))
+    }
+
+    /** An Apple TV that takes the connection and then says nothing, or hangs up: the phone doesn't wait for good. */
+    @Test
+    fun appleTvThatDoesntAnswer() {
+        for (hangsUp in listOf(false, true)) ServerSocket(0).use { tv ->
+            thread { runCatching { tv.accept().use { while (!hangsUp && it.getInputStream().read() >= 0) Unit } } }
+            try {
+                runBlocking { AppleTvPairing.pair("127.0.0.1", tv.localPort, "Phone", answerMs = 300) { error("There is no PIN to type") } }
+                fail("It never answered")
+            } catch (_: AppleTvPairing.NoAnswer) {
+            }
+        }
+    }
+
+    /** What Apple TVs announced with "Anyone on the Same Network" and with "Only People Sharing This Home" (pyatv). */
+    @Test
+    fun appleTvTakesNewDevices() {
+        for (open in listOf("0x36782", "0x367A2", "0x3678A", "0x62792")) assertFalse(open, CompanionFlags.closed(open))
+        for (closed in listOf("0x627B6", "0X627b6")) assertTrue(closed, CompanionFlags.closed(closed))
+        for (unknown in listOf(null, "", "627B6", "0x", "0xZZ")) assertFalse("$unknown", CompanionFlags.closed(unknown))
     }
 
     @Test

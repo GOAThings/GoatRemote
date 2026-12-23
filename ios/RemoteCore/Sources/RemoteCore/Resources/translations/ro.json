@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TV nu poate schimba volumul acestui televizor. Folosește telecomanda lui",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "Apple TV are prea multe dispozitive asociate. Elimină unul din Configurări → Telecomenzi și dispozitive → Aplicația Remote și dispozitive.",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TV se asociază cu alt dispozitiv. Încearcă din nou imediat.",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TV nu acceptă dispozitive noi. Pe Apple TV, pune Configurări → AirPlay și HomeKit → Permite accesul la „Toți din aceeași rețea” și încearcă din nou.",
+  "The Apple TV isn't accepting new devices.": "Apple TV nu acceptă dispozitive noi.",
   "The Apple TV refused (code {0}). Try again.": "Apple TV a refuzat (cod {0}). Încearcă din nou.",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PIN-ul a mers prin AirPlay, dar acest Apple TV nu îl acceptă pentru telecomandă. Trimite un raport ca să verificăm.",
   "The TV closed the connection": "Televizorul a închis conexiunea",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "De asemenea Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi și Fire TV.",
   "Switch sides": "Schimbă părțile",
   "Move the arrows to the other side": "Mută săgețile în cealaltă parte",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Fără Wi-Fi. Conectează-te la aceeași rețea Wi-Fi ca televizorul."
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Fără Wi-Fi. Conectează-te la aceeași rețea Wi-Fi ca televizorul.",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "Pe Apple TV, deschide Configurări → AirPlay și Apple Home (sau HomeKit).",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "Pornește AirPlay și pune Permite accesul la „Oricine din aceeași rețea”.",
+  "Stay on that screen and tap “Show the PIN” here.": "Rămâi pe acel ecran și atinge aici „Arată PIN-ul”.",
+  "Show the PIN": "Arată PIN-ul",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "Tot fără PIN? Repornește Apple TV (Configurări → Sistem → Repornește) și încearcă din nou. După mai multe încercări, nu mai răspunde o vreme."
 }

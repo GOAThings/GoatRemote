@@ -732,6 +732,46 @@
         "ios"
       ]
     },
+    "onTheAppleTvOpenSettings": {
+      "en": "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).",
+      "pt": "Na Apple TV, abre Definições → AirPlay e Apple Home (ou HomeKit).",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "turnAirplayOnAndSetAllow": {
+      "en": "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.",
+      "pt": "Liga o AirPlay e põe Permitir acesso em “Todos na mesma rede”.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "stayOnThatScreenAndTap": {
+      "en": "Stay on that screen and tap “Show the PIN” here.",
+      "pt": "Fica nesse ecrã e toca aqui em “Mostrar o PIN”.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "showThePin": {
+      "en": "Show the PIN",
+      "pt": "Mostrar o PIN",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "stillNoPinRestartTheApple": {
+      "en": "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.",
+      "pt": "O PIN continua sem aparecer? Reinicia a Apple TV (Definições → Sistema → Reiniciar) e tenta outra vez. Depois de várias tentativas, ela deixa de responder durante algum tempo.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "noTvAppOpensThisLink": {
       "en": "No app on the TV opens this link.",
       "pt": "Nenhuma app da TV abre este link.",
@@ -1195,8 +1235,8 @@
       ]
     },
     "theAppleTvIsntAcceptingNew": {
-      "en": "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.",
-      "pt": "A Apple TV não está a aceitar aparelhos novos. Na Apple TV, põe Definições → AirPlay e HomeKit → Permitir acesso em “Todos na mesma rede” e tenta outra vez.",
+      "en": "The Apple TV isn't accepting new devices.",
+      "pt": "A Apple TV não está a aceitar aparelhos novos.",
       "platforms": [
         "android",
         "ios"

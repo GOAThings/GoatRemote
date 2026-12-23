@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TV로는 이 TV의 볼륨을 바꿀 수 없어요. TV 리모컨을 사용하세요",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "Apple TV에 페어링된 기기가 너무 많아요. 설정 → 리모컨 및 기기 → Remote 앱 및 기기에서 하나를 제거하세요.",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TV가 다른 기기와 페어링 중이에요. 잠시 후 다시 시도하세요.",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TV가 새 기기를 받지 않고 있어요. Apple TV에서 설정 → AirPlay 및 HomeKit → 접근 허용을 ‘동일한 네트워크의 모든 사람’으로 설정하고 다시 시도하세요.",
+  "The Apple TV isn't accepting new devices.": "Apple TV가 새 기기를 받지 않고 있어요.",
   "The Apple TV refused (code {0}). Try again.": "Apple TV가 거부했어요(코드 {0}). 다시 시도하세요.",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PIN이 AirPlay에서는 통했지만 이 Apple TV가 리모컨용으로는 받아들이지 않아요. 확인할 수 있도록 보고서를 보내 주세요.",
   "The TV closed the connection": "TV가 연결을 끊었어요",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi, Fire TV도 지원합니다.",
   "Switch sides": "좌우 바꾸기",
   "Move the arrows to the other side": "화살표를 반대쪽으로 옮기기",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Wi-Fi에 연결되어 있지 않아요. TV와 같은 Wi-Fi에 연결하세요."
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Wi-Fi에 연결되어 있지 않아요. TV와 같은 Wi-Fi에 연결하세요.",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "Apple TV에서 설정 → AirPlay 및 Apple 홈(또는 HomeKit)을 여세요.",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "AirPlay를 켜고 접근 허용을 ‘동일한 네트워크에 있는 모든 사람’으로 설정하세요.",
+  "Stay on that screen and tap “Show the PIN” here.": "그 화면을 그대로 두고 여기에서 ‘PIN 표시’를 탭하세요.",
+  "Show the PIN": "PIN 표시",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "그래도 PIN이 안 보이나요? Apple TV를 재시동(설정 → 시스템 → 재시동)하고 다시 시도하세요. 여러 번 시도하면 한동안 응답하지 않아요."
 }

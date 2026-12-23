@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TVではこのテレビの音量を変更できません。テレビのリモコンを使ってください",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "Apple TVにペアリングされたデバイスが多すぎます。設定 → リモコンとデバイス → Remote Appとデバイスで1台削除してください。",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TVは別のデバイスとペアリング中です。少し待ってからもう一度お試しください。",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TVが新しいデバイスを受け付けていません。Apple TVで設定 → AirPlayとHomeKit → アクセスを許可を「同じネットワーク上のすべての人」にして、もう一度お試しください。",
+  "The Apple TV isn't accepting new devices.": "Apple TVが新しいデバイスを受け付けていません。",
   "The Apple TV refused (code {0}). Try again.": "Apple TVに拒否されました（コード{0}）。もう一度お試しください。",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PINはAirPlayでは使えましたが、このApple TVはリモコン用に受け付けません。調査できるよう、レポートを送信してください。",
   "The TV closed the connection": "テレビが接続を切断しました",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Roku、Samsung、LG、VIZIO、Philips、Panasonic、Xiaomi、Fire TV にも対応。",
   "Switch sides": "左右を入れ替える",
   "Move the arrows to the other side": "矢印を反対側に移動",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Wi-Fiに接続されていません。テレビと同じWi-Fiに接続してください。"
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Wi-Fiに接続されていません。テレビと同じWi-Fiに接続してください。",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "Apple TVで設定 → AirPlayとApple Home（またはHomeKit）を開きます。",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "AirPlayをオンにし、アクセスを許可を「同じネットワーク上のすべての人」にします。",
+  "Stay on that screen and tap “Show the PIN” here.": "その画面を開いたまま、ここで「PINを表示」をタップします。",
+  "Show the PIN": "PINを表示",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "まだPINが表示されませんか？Apple TVを再起動して（設定 → システム → 再起動）、もう一度お試しください。何度も試すと、しばらく応答しなくなります。"
 }

@@ -33,7 +33,12 @@ enum AppleTVPairing {
         /// A TV recusou com um código de erro do emparelhamento HomeKit (3 = espera, 4 = demasiados aparelhos,
         /// 5 = demasiadas tentativas, 6 = indisponível, 7 = ocupada), e às vezes quantos segundos esperar.
         case refused(code: Int, retryAfter: Int?)
+        /// The TV took the connection, but when asked for the PIN it said nothing or hung up.
+        case noAnswer(String)
     }
+
+    /// An Apple TV answers at once. After several tries, some take the connection and then say nothing.
+    private static let answerTime = 10.0
 
     /// Uma troca do emparelhamento: manda os TLV e devolve os da resposta.
     typealias Exchange = ([(UInt8, [UInt8])]) async throws -> [UInt8: [UInt8]]
@@ -49,7 +54,7 @@ enum AppleTVPairing {
             let frame: CompanionConnection.Frame = first ? .pairSetupStart : .pairSetupNext
             first = false
             try await conn.send(frame, .dict(["_pd": .data(TLV8.encode(tlv)), "_pwTy": .int(1), "_x": .int(conn.nextXID())]))
-            let message = try await conn.receive().1
+            let message = try await conn.receive(within: answerTime).1
             let reply = TLV8.decode(message["_pd"]?.data ?? [])
             // Só os tipos e tamanhos: os valores são o sal, as chaves e as provas.
             DebugLog.add("Apple pairing: got \(AppleTVLink.keys(message)) TLV \(describe(reply))")
@@ -59,7 +64,12 @@ enum AppleTVPairing {
         // de 3.ª geração entrava em modo de PIN mas não o mostrava, e no AirPlay isso era a falta do nome do cliente
         // no início do emparelhamento (pyatv #2837, Home Assistant #173352).
         DebugLog.add("Apple pairing: sending M1 as \"\(name)\", then the TV should show the PIN")
-        let m2 = try await exchange([(0, [0]), (6, [1]), (0x11, OPACK.dict(["name": .string(name)]).encoded)])
+        let m2: [UInt8: [UInt8]]
+        do {
+            m2 = try await exchange([(0, [0]), (6, [1]), (0x11, OPACK.dict(["name": .string(name)]).encoded)])
+        } catch let error as CompanionConnection.Failure {
+            throw Failure.noAnswer("\(error)")
+        }
         let pin = try await askPIN()
         DebugLog.add("Apple pairing: PIN entered, sending M3")
         return try await finish(m2: m2, pin: pin, name: name, exchange: exchange)

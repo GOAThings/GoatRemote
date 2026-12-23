@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "De Apple TV kan het volume van deze tv niet wijzigen. Gebruik de afstandsbediening ervan",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "De Apple TV heeft te veel gekoppelde apparaten. Verwijder er een in Instellingen → Afstandsbedieningen en apparaten → Remote-app en apparaten.",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "De Apple TV is met een ander apparaat aan het koppelen. Probeer het zo opnieuw.",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "De Apple TV accepteert geen nieuwe apparaten. Zet op de Apple TV Instellingen → AirPlay en HomeKit → Toegang toestaan op „Iedereen op hetzelfde netwerk” en probeer opnieuw.",
+  "The Apple TV isn't accepting new devices.": "De Apple TV accepteert geen nieuwe apparaten.",
   "The Apple TV refused (code {0}). Try again.": "De Apple TV weigerde (code {0}). Probeer opnieuw.",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "De pincode werkte via AirPlay, maar deze Apple TV accepteert hem niet voor de afstandsbediening. Stuur een melding zodat we ernaar kunnen kijken.",
   "The TV closed the connection": "De tv heeft de verbinding verbroken",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Ook Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi en Fire TV.",
   "Switch sides": "Van kant wisselen",
   "Move the arrows to the other side": "Zet de pijlen aan de andere kant",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Geen wifi. Maak verbinding met dezelfde wifi als de tv."
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Geen wifi. Maak verbinding met dezelfde wifi als de tv.",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "Open op de Apple TV Instellingen → AirPlay en Apple Woning (of HomeKit).",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "Zet AirPlay aan en stel Geef toegang in op „Iedereen in hetzelfde netwerk”.",
+  "Stay on that screen and tap “Show the PIN” here.": "Blijf op dat scherm en tik hier op „Toon de pincode”.",
+  "Show the PIN": "Toon de pincode",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "Nog steeds geen pincode? Herstart de Apple TV (Instellingen → Systeem → Herstart) en probeer opnieuw. Na meerdere pogingen reageert hij een tijdje niet meer."
 }

@@ -283,6 +283,10 @@ public struct OwnAddress: Equatable {
 
     /// The iPhone gave it to itself (169.254…): the other end of that cable has no network to offer.
     public var selfAssigned: Bool { ip.hasPrefix("169.254.") }
+
+    /// For the diagnostics log: the interface and the size of its network. 192.0.0.0/29 is what a phone gives itself where
+    /// there is only IPv6 (RFC 7335), so it isn't a home network's.
+    public var label: String { "\(interface) /\(prefix)" + (ip.hasPrefix("192.0.0.") ? " (IPv6 only)" : "") }
 }
 
 /// The addresses the brand scan asks: the phone's /24 (or smaller network), without the phone itself. The same as on

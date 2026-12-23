@@ -20,8 +20,8 @@ android {
         applicationId = "cc.slokker.goatremote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "1.3.1"
+        versionCode = 36
+        versionName = "1.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -62,6 +62,8 @@ android {
     testOptions {
         // Os vetores, as amostras e as tabelas partilhadas com o iPhone (e com o GoatLauncher e o GoatTV).
         unitTests.all { it.systemProperty("contracts", rootProject.file("../contracts").path) }
+        // The app writes to Android's log, which unit tests don't have.
+        unitTests.isReturnDefaultValues = true
     }
 }
 

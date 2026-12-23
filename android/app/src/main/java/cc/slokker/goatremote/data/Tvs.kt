@@ -8,6 +8,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import cc.slokker.goatremote.DebugLog
 import cc.slokker.goatremote.apple.AppleTvLink
+import cc.slokker.goatremote.apple.CompanionFlags
 import cc.slokker.goatremote.brands.BrandScan
 import cc.slokker.goatremote.tv.RemoteProtocol
 import java.net.Inet4Address
@@ -159,6 +160,8 @@ data class FoundTv(
     val model: String? = null,
     /** Other brands: the id the TV gives (serial, uuid) or its address, see BrandScan. */
     val brandId: String? = null,
+    /** Apple TV: its settings let no new devices in, so it would show no PIN (see CompanionFlags). */
+    val closed: Boolean = false,
 ) {
     /** O mesmo id com que fica guardada depois de emparelhada. */
     val id: String
@@ -283,8 +286,11 @@ class TvFinder(context: Context) {
         // Os outros aparelhos Apple só pelo modelo, para ver se a Apple TV aparece com outro rpMd.
         if (kind == TvKind.APPLE && model?.startsWith("AppleTV") != true) return DebugLog.add("Ignored Apple device ($model)")
         val host = hostOf(info)
-        DebugLog.add("Found ${info.serviceName} ($kind${model?.let { ", $it" } ?: ""}) at $host:${info.port}")
-        val tv = FoundTv(info.serviceName, kind, host, info.port, model)
+        fun says(key: String) = info.attributes[key]?.toString(Charsets.UTF_8)
+        // With what an Apple TV says about pairing (rpFl) and its system's version (rpVr), to understand a PIN that doesn't show up.
+        val about = if (kind == TvKind.APPLE) ", $model, rpFl ${says("rpFl") ?: "-"}, rpVr ${says("rpVr") ?: "-"}" else model?.let { ", $it" } ?: ""
+        DebugLog.add("Found ${info.serviceName} ($kind$about) at $host:${info.port}")
+        val tv = FoundTv(info.serviceName, kind, host, info.port, model, closed = CompanionFlags.closed(says("rpFl")))
         synchronized(tvs) {
             tvs[tv.id] = tv
             _found.value = tvs.values.sortedBy { it.name.lowercase() }

@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TV не може змінити гучність цього телевізора. Скористайтеся його пультом",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "У Apple TV забагато сполучених пристроїв. Видаліть один у Параметри → Пульти та пристрої → Програма Remote і пристрої.",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TV зараз сполучається з іншим пристроєм. Спробуйте за мить.",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TV не приймає нові пристрої. На Apple TV установіть Параметри → AirPlay і HomeKit → Дозволити доступ на «Усім у тій самій мережі» і спробуйте ще раз.",
+  "The Apple TV isn't accepting new devices.": "Apple TV не приймає нові пристрої.",
   "The Apple TV refused (code {0}). Try again.": "Apple TV відмовив (код {0}). Спробуйте ще раз.",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PIN спрацював через AirPlay, але цей Apple TV не приймає його для пульта. Надішліть звіт, щоб ми перевірили.",
   "The TV closed the connection": "Телевізор закрив з’єднання",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "А також Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi і Fire TV.",
   "Switch sides": "Поміняти сторони",
   "Move the arrows to the other side": "Переносити стрілки на інший бік",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Немає Wi-Fi. Підключіться до тієї самої мережі Wi-Fi, що й телевізор."
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Немає Wi-Fi. Підключіться до тієї самої мережі Wi-Fi, що й телевізор.",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "На Apple TV відкрийте Параметри → AirPlay і «Дім» від Apple (або HomeKit).",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "Увімкніть AirPlay і встановіть Дозволити доступ на «Усіх з одної мережі».",
+  "Stay on that screen and tap “Show the PIN” here.": "Залишайтеся на цьому екрані й торкніться тут «Показати PIN».",
+  "Show the PIN": "Показати PIN",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "PIN досі немає? Перезапустіть Apple TV (Параметри → Система → Перезапустити) і спробуйте ще раз. Після кількох спроб він якийсь час не відповідає."
 }

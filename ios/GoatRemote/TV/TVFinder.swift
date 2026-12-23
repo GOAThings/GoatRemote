@@ -14,6 +14,8 @@ struct FoundTV: Identifiable, Hashable {
     var brandID: String?
     /// Other brands: the port it answered on, when it can be another than the brand's usual one (VIZIO's older 9000).
     var brandPort: UInt16?
+    /// Apple TV: its settings let no new devices in, so it would show no PIN (see CompanionFlags).
+    var closed = false
 
     /// O mesmo id com que fica guardada depois de emparelhada.
     var id: String {
@@ -82,14 +84,20 @@ final class TVFinder: ObservableObject {
                 guard case .service(let name, _, _, _) = result.endpoint,
                       case .bonjour(let txt) = result.metadata,
                       let model = txt.dictionary["rpMd"], model.hasPrefix("AppleTV") else { return nil }
-                return FoundTV(name: name, endpoint: result.endpoint, kind: .apple, model: model)
+                return FoundTV(name: name, endpoint: result.endpoint, kind: .apple, model: model, closed: CompanionFlags.closed(txt.dictionary["rpFl"]))
             }
             // Os outros aparelhos Apple só pelo modelo, para ver se a Apple TV aparece com outro rpMd.
             let others = results.compactMap { result -> String? in
                 let model = result.metadata.txtDictionary?["rpMd"] ?? "?"
                 return model.hasPrefix("AppleTV") ? nil : model
             }
-            DebugLog.add("Found Apple TVs: \(tvs.map { "\($0.name) (\($0.model ?? "?"))" })" + (others.isEmpty ? "" : ", ignored \(others)"))
+            // With what each says about pairing (rpFl) and its system's version (rpVr), to understand a PIN that doesn't show up.
+            let details = results.compactMap { result -> String? in
+                guard case .service(let name, _, _, _) = result.endpoint, let txt = result.metadata.txtDictionary,
+                      let model = txt["rpMd"], model.hasPrefix("AppleTV") else { return nil }
+                return "\(name) (\(model), rpFl \(txt["rpFl"] ?? "-"), rpVr \(txt["rpVr"] ?? "-"))"
+            }
+            DebugLog.add("Found Apple TVs: \(details)" + (others.isEmpty ? "" : ", ignored \(others)"))
             Task { @MainActor in self?.apple = tvs; self?.merge() }
         }
         for browser in [androidBrowser, appleBrowser] {

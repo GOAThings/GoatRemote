@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TV nie może zmienić głośności tego telewizora. Użyj jego pilota",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "Apple TV ma zbyt wiele sparowanych urządzeń. Usuń jedno w Ustawienia → Piloty i urządzenia → Aplikacja Remote i urządzenia.",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TV paruje się właśnie z innym urządzeniem. Spróbuj za chwilę.",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TV nie przyjmuje nowych urządzeń. Na Apple TV ustaw Ustawienia → AirPlay i HomeKit → Zezwól na dostęp na „Wszyscy w tej samej sieci” i spróbuj ponownie.",
+  "The Apple TV isn't accepting new devices.": "Apple TV nie przyjmuje nowych urządzeń.",
   "The Apple TV refused (code {0}). Try again.": "Apple TV odmówiło (kod {0}). Spróbuj ponownie.",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PIN zadziałał przez AirPlay, ale to Apple TV nie przyjmuje go dla pilota. Wyślij zgłoszenie, abyśmy to sprawdzili.",
   "The TV closed the connection": "Telewizor zamknął połączenie",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Także Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi i Fire TV.",
   "Switch sides": "Zamień strony",
   "Move the arrows to the other side": "Przenosi strzałki na drugą stronę",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Brak Wi-Fi. Połącz się z tą samą siecią Wi-Fi co telewizor."
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Brak Wi-Fi. Połącz się z tą samą siecią Wi-Fi co telewizor.",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "Na Apple TV otwórz Ustawienia → AirPlay i Apple Home (lub HomeKit).",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "Włącz AirPlay i ustaw Pozwól na dostęp na „Każdy w tej samej sieci”.",
+  "Stay on that screen and tap “Show the PIN” here.": "Zostań na tym ekranie i stuknij tutaj „Pokaż PIN”.",
+  "Show the PIN": "Pokaż PIN",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "Nadal brak PIN-u? Uruchom Apple TV ponownie (Ustawienia → System → Uruchom ponownie) i spróbuj jeszcze raz. Po kilku próbach przez pewien czas nie odpowiada."
 }

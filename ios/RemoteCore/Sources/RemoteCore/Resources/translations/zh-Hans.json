@@ -151,7 +151,7 @@
   "The Apple TV can't change this TV's volume. Use its remote": "Apple TV 无法调节这台电视的音量。请使用电视的遥控器",
   "The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.": "Apple TV 已配对的设备过多。请在“设置”→“遥控器与设备”→“遥控器 App 与设备”中移除一个。",
   "The Apple TV is busy pairing with another device. Try again in a moment.": "Apple TV 正在与其他设备配对。请稍后重试。",
-  "The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.": "Apple TV 不接受新设备。请在 Apple TV 上将“设置”→“AirPlay 与 HomeKit”→“允许访问”设为“同一网络中的所有人”，然后重试。",
+  "The Apple TV isn't accepting new devices.": "Apple TV 不接受新设备。",
   "The Apple TV refused (code {0}). Try again.": "Apple TV 拒绝了（代码 {0}）。请重试。",
   "The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.": "PIN 通过 AirPlay 有效，但这台 Apple TV 不接受它用于遥控器。请发送报告，以便我们调查。",
   "The TV closed the connection": "电视关闭了连接",
@@ -216,5 +216,10 @@
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "也支持 Roku、Samsung、LG、VIZIO、Philips、Panasonic、Xiaomi 和 Fire TV。",
   "Switch sides": "左右互换",
   "Move the arrows to the other side": "将方向键移到另一侧",
-  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "未连接 Wi-Fi。请连接到与电视相同的 Wi-Fi。"
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "未连接 Wi-Fi。请连接到与电视相同的 Wi-Fi。",
+  "On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).": "在 Apple TV 上打开“设置”→“隔空播放和 Apple 家庭”（或 HomeKit）。",
+  "Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.": "打开隔空播放，并将“允许访问”设为“同一网络中的任何人”。",
+  "Stay on that screen and tap “Show the PIN” here.": "停留在该屏幕，然后在这里轻点“显示 PIN”。",
+  "Show the PIN": "显示 PIN",
+  "Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.": "还是没有 PIN？请重启 Apple TV（“设置”→“系统”→“重启”），然后再试一次。多次尝试后，它会有一段时间不响应。"
 }

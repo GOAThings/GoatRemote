@@ -2,6 +2,7 @@ package cc.slokker.goatremote
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cc.slokker.goatremote.apple.AirPlayPairing
@@ -43,6 +44,8 @@ sealed interface Phase {
     data object Checking : Phase
     /** Other brands: the TV asks its owner to accept the phone, on screen. */
     data object WaitingApproval : Phase
+    /** Apple TV: no PIN on its screen, so what to change in its settings. [closed]: it said that it takes no new devices. */
+    data class NoPin(val closed: Boolean) : Phase
     data object Done : Phase
     data class Failed(val why: String) : Phase
 }
@@ -54,6 +57,8 @@ class PairingModel(
     private var host: String?,
     val kind: TvKind,
     private var port: Int?,
+    /** Apple TV: it announces that it takes no new devices. */
+    private val closed: Boolean,
     /** Onde corre (o do view model: sobrevive às folhas). */
     private val scope: CoroutineScope,
     /** Para as credenciais da Apple TV. */
@@ -78,8 +83,10 @@ class PairingModel(
     /** O código que a TV mostra: 6 caracteres hexadecimais (Android TV) ou um PIN de 4 algarismos (Apple TV e outras marcas). */
     val codeLength: Int get() = if (kind.usesPin) 4 else Pairing.CODE_LENGTH
 
-    /** A emparelhar pelo AirPlay (depois de "Não aparece o PIN?"). */
-    var usingAirPlay by mutableStateOf(false)
+    /** Apple TV: ask for the PIN over AirPlay (see [noPin]). */
+    private var usingAirPlay = false
+    /** How many times the help for a missing PIN was shown. */
+    var noPinCount by mutableIntStateOf(0)
         private set
 
     private var code: CompletableDeferred<String>? = null
@@ -89,6 +96,8 @@ class PairingModel(
 
     fun start() {
         DebugLog.add("Pairing $name ($kind) started")
+        // Don't ask for a PIN that won't show up: first, what to change.
+        if (closed && noPinCount == 0) return noPin(closed = true)
         job = scope.launch {
             when {
                 kind == TvKind.APPLE -> runApple()
@@ -231,7 +240,14 @@ class PairingModel(
         } catch (e: Exception) {
             DebugLog.add("Pairing failed: $e")
             // Um "tentar outra vez" (ou o AirPlay) já começou outro: este não mexe no ecrã.
-            if (currentCoroutineContext().isActive) phase = Phase.Failed(explain(e))
+            if (!currentCoroutineContext().isActive) return
+            // It takes no new devices: what to change, instead of only saying so.
+            if (e is AppleTvPairing.Refused && e.code == 6) return noPin(closed = true)
+            // Asked for the PIN, the TV didn't even answer, or AirPlay is switched off there: the same help.
+            if (e is AppleTvPairing.NoAnswer || usingAirPlay && phase == Phase.Connecting) return noPin()
+            // What AirPlay gave doesn't work for the remote: trying again that way would end the same.
+            if (e is AirPlayPairing.NotForRemote) usingAirPlay = false
+            phase = Phase.Failed(explain(e))
         }
     }
 
@@ -250,11 +266,20 @@ class PairingModel(
         deferred.complete(value)
     }
 
-    /** "Não aparece o PIN?": emparelhar pelo AirPlay (ver [AirPlayPairing]). */
-    fun useAirPlay() {
-        DebugLog.add("Pairing: switching to AirPlay")
+    /**
+     * "No PIN on the TV?": what to change on the Apple TV. Then [showPin] asks for it again: first the same way, and if it
+     * still doesn't show up, in turns over AirPlay (see [AirPlayPairing]), because some Apple TVs only show it one of the two
+     * ways. Not at once, because what AirPlay gives may not work for the remote. [closed]: it lets no new devices in.
+     */
+    fun noPin(closed: Boolean = false) {
         cancel()
-        usingAirPlay = true
+        noPinCount++
+        usingAirPlay = !closed && noPinCount > 1 && !usingAirPlay
+        phase = Phase.NoPin(closed)
+    }
+
+    fun showPin() {
+        DebugLog.add("Pairing: asking for the PIN again ($noPinCount)")
         phase = Phase.Connecting
         start()
     }
@@ -283,6 +308,7 @@ class PairingModel(
         is Pairing.Rejected -> Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", e.status)
         is NotPairedException, is java.io.EOFException ->
             Strings.theTvClosedTheConnectionTry
+        is java.net.SocketTimeoutException -> Strings.theTvDidntAnswer
         is AppleTvPairing.WrongPin, is WrongPinException -> Strings.wrongPinTryAgainTheTv
         is AppleTvPairing.Refused -> appleRefusal(e.code, e.retryAfter)
         is AirPlayPairing.NotForRemote ->
@@ -302,7 +328,6 @@ private fun appleRefusal(code: Int, retryAfter: Int?): String = when (code) {
     }
     4 -> Strings.theAppleTvHasTooMany
     5 -> Strings.tooManyWrongPinsRestartThe
-    6 -> Strings.theAppleTvIsntAcceptingNew
     7 -> Strings.theAppleTvIsBusyPairing
     else -> Lf("The Apple TV refused (code {0}). Try again.", "A Apple TV recusou (código {0}). Tenta outra vez.", code)
 }

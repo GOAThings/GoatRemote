@@ -8,7 +8,15 @@ extension CoreTests {
         ("macAddresses", macAddresses),
         ("sharedLinks", sharedLinks),
         ("launcherAnswers", launcherAnswers),
+        ("appleTvTakesNewDevices", appleTvTakesNewDevices),
     ]
+
+    /// What Apple TVs announced with "Anyone on the Same Network" and with "Only People Sharing This Home" (pyatv).
+    static func appleTvTakesNewDevices() throws {
+        for open in ["0x36782", "0x367A2", "0x3678A", "0x62792"] { try expect(CompanionFlags.closed(open), false) }
+        for closed in ["0x627B6", "0X627b6"] { try expect(CompanionFlags.closed(closed), true) }
+        for unknown in [nil, "", "627B6", "0x", "0xZZ"] { try expect(CompanionFlags.closed(unknown), false) }
+    }
 
     static func magicPacket() throws {
         let p = WakeOnLan.packet("00:11:22:aa:BB:cc")!

@@ -173,6 +173,49 @@ struct NoTVFound: View {
     }
 }
 
+/// No PIN on the Apple TV's screen: what to change there, and a button that asks for it again. The same as on Android.
+private struct NoPinHelp: View {
+    let pairing: PairingModel
+    /// The Apple TV said that it takes no new devices.
+    let closed: Bool
+    let onReport: () -> Void
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Text(closed ? Strings.theAppleTvIsntAcceptingNew : Strings.noPinOnTheTv)
+                .font(.goat(.headline))
+                .foregroundStyle(Theme.dim)
+                .multilineTextAlignment(.center)
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Array([Strings.onTheAppleTvOpenSettings, Strings.turnAirplayOnAndSetAllow, Strings.stayOnThatScreenAndTap].enumerated()), id: \.offset) { i, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text("\(i + 1)").font(.goat(16, .semibold)).foregroundStyle(Theme.accent).frame(minWidth: 11, alignment: .leading)
+                        Text(step).font(.goat(16)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
+            Button(Strings.showThePin) { pairing.showPin() }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .accessibilityIdentifier("pairing:show-pin")
+            if pairing.noPinCount > 1 {
+                Text(Strings.stillNoPinRestartTheApple)
+                    .font(.goat(.subheadline))
+                    .foregroundStyle(Theme.dim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(Strings.sendAReport, action: onReport)
+                    .font(.goat(.subheadline))
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityIdentifier("pairing:report")
+            }
+        }
+    }
+}
+
 /// O emparelhamento: a TV mostra um código de 6 caracteres e escreve-se aqui.
 struct PairingSheet: View {
     @Environment(RemoteModel.self) private var model
@@ -187,7 +230,9 @@ struct PairingSheet: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Image(systemName: "tv.and.mediabox").font(.system(size: 44)).foregroundStyle(Theme.gradient)
+            if !pairing.phase.isNoPin {
+                Image(systemName: "tv.and.mediabox").font(.system(size: 44)).foregroundStyle(Theme.gradient)
+            }
             Text(pairing.name).font(.goat(.title2, .semibold)).multilineTextAlignment(.center)
             switch pairing.phase {
             case .connecting:
@@ -201,13 +246,16 @@ struct PairingSheet: View {
                     .foregroundStyle(retry ? Theme.power : Theme.dim)
                     .multilineTextAlignment(.center)
                 codeField
-                // Algumas Apple TV (tvOS 26/27) entram em modo de PIN mas não o mostram: tenta-se pelo AirPlay.
-                if pairing.kind == .apple, !pairing.usingAirPlay {
-                    Button(Strings.noPinOnTheTv) { pairing.useAirPlay() }
+                // Algumas Apple TV (tvOS 26/27) entram em modo de PIN mas não o mostram: diz-se o que mudar nela.
+                if pairing.kind == .apple {
+                    Button(Strings.noPinOnTheTv) { pairing.noPin() }
                         .font(.goat(.subheadline))
                         .foregroundStyle(Theme.accent)
-                        .accessibilityIdentifier("pairing:airplay")
+                        .accessibilityIdentifier("pairing:no-pin")
                 }
+            case .noPin(let closed):
+                ScrollView { NoPinHelp(pairing: pairing, closed: closed) { diagnostics = true } }
+                    .scrollBounceBehavior(.basedOnSize)
             case .checking:
                 ProgressView(Strings.pairing)
             case .waitingApproval:
@@ -227,7 +275,7 @@ struct PairingSheet: View {
                     .foregroundStyle(Theme.accent)
                     .accessibilityIdentifier("pairing:report")
             }
-            Spacer()
+            if !pairing.phase.isNoPin { Spacer() }
             Button(Strings.cancel) {
                 DebugLog.add("Pairing: Cancel tapped")
                 pairing.cancel()
@@ -236,7 +284,7 @@ struct PairingSheet: View {
             .foregroundStyle(Theme.dim)
         }
         .padding(28)
-        .presentationDetents([.medium])
+        .presentationDetents([pairing.phase.isNoPin ? .large : .medium])
         .sheet(isPresented: $diagnostics) {
             NavigationStack { DiagnosticsView() }
                 .preferredColorScheme(model.theme.scheme)

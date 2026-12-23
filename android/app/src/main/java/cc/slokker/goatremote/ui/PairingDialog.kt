@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Tv
@@ -69,9 +72,11 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
         properties = DialogProperties(dismissOnClickOutside = false),
     ) {
         Surface(shape = RoundedCornerShape(28.dp), color = Theme.surface, contentColor = Theme.text) {
-            Column(Modifier.padding(28.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.Tv, null, tint = Theme.accent, modifier = Modifier.size(44.dp))
-                Spacer(Modifier.height(14.dp))
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(28.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (phase !is Phase.NoPin) {
+                    Icon(Icons.Rounded.Tv, null, tint = Theme.accent, modifier = Modifier.size(44.dp))
+                    Spacer(Modifier.height(14.dp))
+                }
                 Text(pairing.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(18.dp))
                 when (phase) {
@@ -88,13 +93,14 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
                         )
                         Spacer(Modifier.height(14.dp))
                         CodeField(pairing, phase)
-                        // Algumas Apple TV (tvOS 26/27) entram em modo de PIN mas não o mostram: tenta-se pelo AirPlay.
-                        if (pairing.kind == TvKind.APPLE && !pairing.usingAirPlay) {
-                            TextButton(pairing::useAirPlay, Modifier.testTag("pairing:airplay")) {
+                        // Algumas Apple TV (tvOS 26/27) entram em modo de PIN mas não o mostram: diz-se o que mudar nela.
+                        if (pairing.kind == TvKind.APPLE) {
+                            TextButton({ pairing.noPin() }, Modifier.testTag("pairing:no-pin")) {
                                 Text(Strings.noPinOnTheTv, color = Theme.accent, fontSize = 15.sp)
                             }
                         }
                     }
+                    is Phase.NoPin -> NoPinHelp(pairing, phase.closed) { diagnostics = true }
                     Phase.Checking -> Busy(Strings.pairing)
                     Phase.WaitingApproval -> {
                         Text(Strings.acceptGoatRemoteOnTheTv, color = Theme.dim, textAlign = TextAlign.Center)
@@ -120,6 +126,37 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
                 Spacer(Modifier.height(18.dp))
                 TextButton(onClick = ::cancel) { Text(Strings.cancel, color = Theme.dim) }
             }
+        }
+    }
+}
+
+/**
+ * No PIN on the Apple TV's screen: what to change there, and a button that asks for it again. [closed]: the Apple TV said
+ * that it takes no new devices. The same as on the iPhone.
+ */
+@Composable
+private fun NoPinHelp(pairing: PairingModel, closed: Boolean, onReport: () -> Unit) {
+    Text(if (closed) Strings.theAppleTvIsntAcceptingNew else Strings.noPinOnTheTv, color = Theme.dim, fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center)
+    Spacer(Modifier.height(18.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for ((i, step) in listOf(Strings.onTheAppleTvOpenSettings, Strings.turnAirplayOnAndSetAllow, Strings.stayOnThatScreenAndTap).withIndex()) {
+            Row {
+                Text("${i + 1}", Modifier.widthIn(min = 11.dp), color = Theme.accent, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(12.dp))
+                Text(step, Modifier.weight(1f))
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    Button(onClick = pairing::showPin, colors = ButtonDefaults.buttonColors(containerColor = Theme.accent), modifier = Modifier.testTag("pairing:show-pin")) {
+        Text(Strings.showThePin)
+    }
+    if (pairing.noPinCount > 1) {
+        Spacer(Modifier.height(12.dp))
+        Text(Strings.stillNoPinRestartTheApple, color = Theme.dim, fontSize = 14.sp, textAlign = TextAlign.Center)
+        TextButton(onReport, Modifier.testTag("pairing:report")) {
+            Text(Strings.sendAReport, color = Theme.accent)
         }
     }
 }

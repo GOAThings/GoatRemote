@@ -46,6 +46,11 @@ class CompanionConnection(private val host: String, private val port: Int) {
         runCatching { socket.close() }
     }
 
+    /** From now on, [receive] gives up (SocketTimeoutException) when the TV says nothing for this long. */
+    fun giveUpAfter(ms: Int) {
+        socket.soTimeout = ms
+    }
+
     /** Passa a cifrar (depois da M4 da verificação). */
     fun encrypt(out: ByteArray, incoming: ByteArray) {
         synchronized(writeLock) {
@@ -85,7 +90,7 @@ class CompanionConnection(private val host: String, private val port: Int) {
         try {
             input.readFully(header)
         } catch (e: EOFException) {
-            throw IOException("closed")
+            throw EOFException("closed")
         }
         val n = (header[1].toInt() and 0xFF shl 16) or (header[2].toInt() and 0xFF shl 8) or (header[3].toInt() and 0xFF)
         if (n > Opack.MAX_FRAME) throw ProtocolException("trama demasiado grande")

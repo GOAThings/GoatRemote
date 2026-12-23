@@ -68,6 +68,9 @@ extension CoreTests {
         try expect(BrandScanHosts.home([itself, mobile, vpn, wifi]), [wifi])
         try expect(BrandScanHosts.home([itself, mobile, vpn, cable]), [])
         try expect(BrandScanHosts.home([]), [])
+        // What the diagnostics log says about each: the size of its network, and the reserved one of a phone without IPv4.
+        try expect(wifi.label, "en2 /24")
+        try expect(OwnAddress(interface: "en2", ip: "192.0.0.2", prefix: 29, shared: true).label, "en2 /29 (IPv6 only)")
         // Wi-Fi and a cable on the same network: each address is asked once, and never the iPhone's own two.
         let wired = OwnAddress(interface: "en5", ip: "192.168.1.30", prefix: 24, shared: true)
         let hosts = BrandScanHosts.hosts([wifi, wired])

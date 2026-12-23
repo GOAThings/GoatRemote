@@ -14,15 +14,22 @@ final class PairingModel: Identifiable {
         case checking
         /// Other brands: the TV asks its owner to accept the phone, on screen.
         case waitingApproval
+        /// Apple TV: no PIN on its screen, so what to change in its settings. [closed]: it said that it takes no new devices.
+        case noPin(closed: Bool)
         case done
         case failed(String)
+
+        var isNoPin: Bool {
+            if case .noPin = self { return true }
+            return false
+        }
     }
 
     let id = UUID()
     let name: String
     let kind: TVKind
-    /// A emparelhar pelo AirPlay (depois de "Não aparece o PIN?").
-    private(set) var usingAirPlay = false
+    /// How many times the help for a missing PIN was shown.
+    private(set) var noPinCount = 0
     private(set) var phase: Phase = .connecting {
         didSet { if phase != oldValue { DebugLog.add("Pairing \(name): \(phase)") } }
     }
@@ -34,6 +41,10 @@ final class PairingModel: Identifiable {
     @ObservationIgnored private var host: String?
     @ObservationIgnored private var port: UInt16?
     @ObservationIgnored private let endpoint: NWEndpoint?
+    /// Apple TV: it announces that it takes no new devices.
+    @ObservationIgnored private let closed: Bool
+    /// Apple TV: ask for the PIN over AirPlay (see noPin).
+    @ObservationIgnored private var usingAirPlay = false
     @ObservationIgnored private let onPaired: (SavedTV) -> Void
     /// A folha fecha-se (0,7 s depois de emparelhar, para se ver o "feito"; o mesmo que no Android).
     @ObservationIgnored private let onDone: (PairingModel) -> Void
@@ -41,7 +52,7 @@ final class PairingModel: Identifiable {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var connection: TVConnection?
 
-    init(name: String, id: String, host: String?, endpoint: NWEndpoint?, kind: TVKind = .android, port: UInt16? = nil,
+    init(name: String, id: String, host: String?, endpoint: NWEndpoint?, kind: TVKind = .android, port: UInt16? = nil, closed: Bool = false,
          onPaired: @escaping (SavedTV) -> Void, onDone: @escaping (PairingModel) -> Void) {
         self.name = name
         self.kind = kind
@@ -49,6 +60,7 @@ final class PairingModel: Identifiable {
         self.tvID = id
         self.host = host
         self.endpoint = endpoint
+        self.closed = closed
         self.onPaired = onPaired
         self.onDone = onDone
     }
@@ -64,6 +76,8 @@ final class PairingModel: Identifiable {
     }
 
     func start() {
+        // Don't ask for a PIN that won't show up: first, what to change.
+        if closed, noPinCount == 0 { return noPin(closed: true) }
         task = Task { await run() }
     }
 
@@ -200,7 +214,15 @@ final class PairingModel: Identifiable {
             return
         } catch {
             DebugLog.add("Pairing failed: \(error)")
-            if !Task.isCancelled { phase = .failed(Self.explain(error)) }
+            guard !Task.isCancelled else { return }
+            // It takes no new devices: what to change, instead of only saying so.
+            if case AppleTVPairing.Failure.refused(code: 6, retryAfter: _) = error { return noPin(closed: true) }
+            // Asked for the PIN, the TV didn't even answer, or AirPlay is switched off there: the same help.
+            if case AppleTVPairing.Failure.noAnswer = error { return noPin() }
+            if usingAirPlay, phase == .connecting { return noPin() }
+            // What AirPlay gave doesn't work for the remote: trying again that way would end the same.
+            if error is AirPlayPairing.NotForRemote { usingAirPlay = false }
+            phase = .failed(Self.explain(error))
         }
     }
 
@@ -217,11 +239,18 @@ final class PairingModel: Identifiable {
         cont.resume(returning: code)
     }
 
-    /// "Não aparece o PIN?": emparelhar pelo AirPlay (ver AirPlayPairing).
-    func useAirPlay() {
-        DebugLog.add("Pairing: switching to AirPlay")
+    /// "No PIN on the TV?": what to change on the Apple TV. Then showPin() asks for it again: first the same way, and if it
+    /// still doesn't show up, in turns over AirPlay (see AirPlayPairing), because some Apple TVs only show it one of the two
+    /// ways. Not at once, because what AirPlay gives may not work for the remote. [closed]: it lets no new devices in.
+    func noPin(closed: Bool = false) {
         cancel()
-        usingAirPlay = true
+        noPinCount += 1
+        usingAirPlay = !closed && noPinCount > 1 && !usingAirPlay
+        phase = .noPin(closed: closed)
+    }
+
+    func showPin() {
+        DebugLog.add("Pairing: asking for the PIN again (\(noPinCount))")
         phase = .connecting
         start()
     }
@@ -252,8 +281,6 @@ final class PairingModel: Identifiable {
             return Strings.theAppleTvHasTooMany
         case 5:
             return Strings.tooManyWrongPinsRestartThe
-        case 6:
-            return Strings.theAppleTvIsntAcceptingNew
         case 7:
             return Strings.theAppleTvIsBusyPairing
         default:
@@ -267,6 +294,8 @@ final class PairingModel: Identifiable {
             return Lf("The TV refused ({0}). Try again.", "A TV recusou ({0}). Tenta outra vez.", status)
         case TVConnection.Failure.closed, CompanionConnection.Failure.closed:
             return Strings.theTvClosedTheConnectionTry
+        case CompanionConnection.Failure.timeout:
+            return Strings.theTvDidntAnswer
         // Sem isto via-se "GoatRemote.TVConnection.Failure error 0" (o pormenor fica no registo).
         case TVConnection.Failure.unreachable:
             return Strings.couldntFindTheTvOnThe

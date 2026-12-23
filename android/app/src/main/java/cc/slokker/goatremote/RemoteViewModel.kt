@@ -870,13 +870,13 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         app.deleteSharedPreferences("account")
     }
 
-    fun startPairing(found: FoundTv) = startPairing(found.name, found.id, found.host, found.kind, found.port)
+    fun startPairing(found: FoundTv) = startPairing(found.name, found.id, found.host, found.kind, found.port, found.closed)
 
     /** Emparelhar uma TV encontrada na rede ou escrita à mão (IP). */
-    fun startPairing(name: String, id: String, host: String?, kind: TvKind = TvKind.ANDROID, port: Int? = null) {
+    fun startPairing(name: String, id: String, host: String?, kind: TvKind = TvKind.ANDROID, port: Int? = null, closed: Boolean = false) {
         pairing?.cancel()
         pairing = null
-        val model = PairingModel(name, id, host, kind, port, viewModelScope, appContext, identities, { deviceName }, ::stableId,
+        val model = PairingModel(name, id, host, kind, port, closed, viewModelScope, appContext, identities, { deviceName }, ::stableId,
             onPaired = ::paired, onDone = { if (pairing === it) pairing = null })
         if (tvs.isNotEmpty()) closeSheets++
         pairing = model

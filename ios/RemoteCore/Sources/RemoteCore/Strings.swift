@@ -99,6 +99,11 @@ public enum Strings {
     public static var nextChannel: String { pick("Next channel", "Canal seguinte") }
     public static var noChannelsFound: String { pick("No channels found", "Nenhum canal encontrado") }
     public static var noPinOnTheTv: String { pick("No PIN on the TV?", "Não aparece o PIN na TV?") }
+    public static var onTheAppleTvOpenSettings: String { pick("On the Apple TV, open Settings → AirPlay and Apple Home (or HomeKit).", "Na Apple TV, abre Definições → AirPlay e Apple Home (ou HomeKit).") }
+    public static var turnAirplayOnAndSetAllow: String { pick("Turn AirPlay on and set Allow Access to “Anyone on the Same Network”.", "Liga o AirPlay e põe Permitir acesso em “Todos na mesma rede”.") }
+    public static var stayOnThatScreenAndTap: String { pick("Stay on that screen and tap “Show the PIN” here.", "Fica nesse ecrã e toca aqui em “Mostrar o PIN”.") }
+    public static var showThePin: String { pick("Show the PIN", "Mostrar o PIN") }
+    public static var stillNoPinRestartTheApple: String { pick("Still no PIN? Restart the Apple TV (Settings → System → Restart) and try again. After several tries it stops answering for a while.", "O PIN continua sem aparecer? Reinicia a Apple TV (Definições → Sistema → Reiniciar) e tenta outra vez. Depois de várias tentativas, ela deixa de responder durante algum tempo.") }
     public static var noTvPairedYetOpenGoatremote: String { pick("No TV paired yet. Open GoatRemote and add one", "Ainda não há TV emparelhada. Abre o GoatRemote e junta uma") }
     public static var notPaired: String { pick("Not paired", "Não emparelhada") }
     public static var nowPlaying: String { pick("Now playing", "A dar agora") }
@@ -162,7 +167,7 @@ public enum Strings {
     public static var theAppleTvCantChangeThis: String { pick("The Apple TV can't change this TV's volume. Use its remote", "A Apple TV não muda o volume desta TV. Usa o comando dela") }
     public static var theAppleTvHasTooMany: String { pick("The Apple TV has too many paired devices. Remove one in Settings → Remotes and Devices → Remote App and Devices.", "A Apple TV tem demasiados aparelhos emparelhados. Remove um em Definições → Comandos e dispositivos → App Remote e dispositivos.") }
     public static var theAppleTvIsBusyPairing: String { pick("The Apple TV is busy pairing with another device. Try again in a moment.", "A Apple TV está a emparelhar com outro aparelho. Tenta outra vez daqui a pouco.") }
-    public static var theAppleTvIsntAcceptingNew: String { pick("The Apple TV isn't accepting new devices. On the Apple TV, set Settings → AirPlay and HomeKit → Allow Access to “Everyone on the Same Network” and try again.", "A Apple TV não está a aceitar aparelhos novos. Na Apple TV, põe Definições → AirPlay e HomeKit → Permitir acesso em “Todos na mesma rede” e tenta outra vez.") }
+    public static var theAppleTvIsntAcceptingNew: String { pick("The Apple TV isn't accepting new devices.", "A Apple TV não está a aceitar aparelhos novos.") }
     public static var theListIsTooLongOnly: String { pick("The list is too long: only part of it is shown here.", "A lista é longa demais: aqui só aparece uma parte.") }
     public static var thePinWorkedOverAirplayBut: String { pick("The PIN worked over AirPlay, but this Apple TV doesn't accept it for the remote. Send a report so we can look into it.", "O PIN funcionou pelo AirPlay, mas esta Apple TV não o aceita para o comando. Envia um relatório para vermos.") }
     public static var theTvClosedTheConnection: String { pick("The TV closed the connection", "A TV fechou a ligação") }
@@ -286,6 +291,11 @@ public enum Strings {
         ("nextChannel", { nextChannel }),
         ("noChannelsFound", { noChannelsFound }),
         ("noPinOnTheTv", { noPinOnTheTv }),
+        ("onTheAppleTvOpenSettings", { onTheAppleTvOpenSettings }),
+        ("turnAirplayOnAndSetAllow", { turnAirplayOnAndSetAllow }),
+        ("stayOnThatScreenAndTap", { stayOnThatScreenAndTap }),
+        ("showThePin", { showThePin }),
+        ("stillNoPinRestartTheApple", { stillNoPinRestartTheApple }),
         ("noTvPairedYetOpenGoatremote", { noTvPairedYetOpenGoatremote }),
         ("notPaired", { notPaired }),
         ("nowPlaying", { nowPlaying }),

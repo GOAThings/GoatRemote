@@ -8,6 +8,7 @@ import cc.slokker.goatremote.tv.KeyDirection
 import cc.slokker.goatremote.tv.NotPairedException
 import cc.slokker.goatremote.tv.TvControl
 import cc.slokker.goatremote.tv.TvState
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -79,14 +80,21 @@ object AppleTvPairing {
      */
     class Refused(val code: Int, val retryAfter: Int?) : Exception("refused $code")
 
+    /** The TV took the connection, but when asked for the PIN it said nothing or hung up. */
+    class NoAnswer(why: IOException) : Exception("no answer: $why")
+
+    /** An Apple TV answers at once. After several tries, some take the connection and then say nothing. */
+    private const val ANSWER_MS = 10_000
+
     /** Uma troca do emparelhamento: manda os TLV e devolve os da resposta. */
     fun interface Exchange {
         suspend fun send(tlv: List<Pair<Int, ByteArray>>): Map<Int, ByteArray>
     }
 
-    suspend fun pair(host: String, port: Int, name: String, askPin: suspend () -> String): CompanionCredentials {
+    suspend fun pair(host: String, port: Int, name: String, answerMs: Int = ANSWER_MS, askPin: suspend () -> String): CompanionCredentials {
         val conn = CompanionConnection(host, port)
         conn.open()
+        conn.giveUpAfter(answerMs)
         DebugLog.add("Apple pairing: connected to $host:$port")
         try {
             var first = true
@@ -106,7 +114,11 @@ object AppleTvPairing {
             // de 3.ª geração entrava em modo de PIN mas não o mostrava, e no AirPlay isso era a falta do nome do
             // cliente no início do emparelhamento (pyatv #2837, Home Assistant #173352).
             DebugLog.add("Apple pairing: sending M1 as \"$name\", then the TV should show the PIN")
-            val m2 = exchange.send(listOf(0 to byteArrayOf(0), 6 to byteArrayOf(1), 0x11 to Opack.dict("name" to Opack.Str(name)).encoded))
+            val m2 = try {
+                exchange.send(listOf(0 to byteArrayOf(0), 6 to byteArrayOf(1), 0x11 to Opack.dict("name" to Opack.Str(name)).encoded))
+            } catch (e: IOException) {
+                throw NoAnswer(e)
+            }
             val pin = askPin()
             DebugLog.add("Apple pairing: PIN entered, sending M3")
             return finish(m2, pin, name, exchange)

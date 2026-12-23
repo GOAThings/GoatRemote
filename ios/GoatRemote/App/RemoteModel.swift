@@ -777,7 +777,7 @@ final class RemoteModel {
     /// Emparelhar uma TV encontrada na rede.
     func startPairing(_ found: FoundTV) {
         startPairing(name: found.name, id: found.id, host: found.host, endpoint: found.host == nil ? found.endpoint : nil, kind: found.kind,
-                     port: found.brandPort)
+                     port: found.brandPort, closed: found.closed)
     }
 
     /// An address typed by hand: an Android TV if its pairing port answers (as before), else whichever other brand
@@ -798,10 +798,11 @@ final class RemoteModel {
     }
 
     /// Emparelhar uma TV encontrada na rede ou escrita à mão (IP).
-    func startPairing(name: String, id: String, host: String?, endpoint: NWEndpoint?, kind: TVKind = .android, port: UInt16? = nil) {
+    func startPairing(name: String, id: String, host: String?, endpoint: NWEndpoint?, kind: TVKind = .android, port: UInt16? = nil,
+                      closed: Bool = false) {
         pairing?.cancel()
         pairing = nil
-        let model = PairingModel(name: name, id: id, host: host, endpoint: endpoint, kind: kind, port: port,
+        let model = PairingModel(name: name, id: id, host: host, endpoint: endpoint, kind: kind, port: port, closed: closed,
                                  onPaired: { [weak self] tv in self?.paired(tv) },
                                  onDone: { [weak self] done in if self?.pairing === done { self?.pairing = nil } })
         // Sem TVs, o ecrã de juntar é o principal e não há folhas por cima.

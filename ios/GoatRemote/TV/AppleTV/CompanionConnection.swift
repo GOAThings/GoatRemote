@@ -144,6 +144,25 @@ final class CompanionConnection: @unchecked Sendable {
         }
     }
 
+    /// The next frame, or Failure.timeout when the TV says nothing for this long.
+    func receive(within seconds: Double) async throws -> (UInt8, OPACK) {
+        try await withThrowingTaskGroup(of: (UInt8, OPACK).self) { group in
+            group.addTask { try await self.receive() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw Failure.timeout("nothing in \(seconds) s")
+            }
+            defer { group.cancelAll() }
+            do {
+                return try await group.next()!
+            } catch {
+                // The group waits for the receive too, and only closing the connection ends that one.
+                close()
+                throw error
+            }
+        }
+    }
+
     static func length(_ n: Int) -> [UInt8] { [UInt8(n >> 16 & 0xFF), UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)] }
 
     static func nonce(_ counter: UInt64) -> [UInt8] {
