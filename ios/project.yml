@@ -12,7 +12,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "40"
+    CURRENT_PROJECT_VERSION: "41"
 targets:
   GoatRemote:
     type: application
@@ -33,6 +33,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         # Procurar as TVs e falar com elas na rede de casa.
         NSLocalNetworkUsageDescription: "GoatRemote finds and controls the TVs on your home network."
@@ -44,7 +45,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: systems.thegoat.goatremote
         PRODUCT_NAME: GoatRemote
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
     scheme:
@@ -72,7 +73,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: systems.thegoat.goatremote.widget
         PRODUCT_NAME: GoatRemoteWidget
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Manual
   # Testes de interface no simulador contra a TV falsa (tools/AtvTool.java), no workflow "iOS UI tests".
   GoatRemoteUITests:
@@ -92,4 +93,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: systems.thegoat.goatremote.uitests
         TEST_TARGET_NAME: GoatRemote
+        TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Manual

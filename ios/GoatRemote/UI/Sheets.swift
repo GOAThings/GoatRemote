@@ -74,31 +74,44 @@ struct KeyboardSheet: View {
 struct AppsSheet: View {
     @Environment(RemoteModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if model.installedApps.isEmpty {
-                        seenOnly
-                    } else {
-                        installed
-                    }
-                }
-                .padding(18)
+                AppsGrid(count: 2) { dismiss() }
+                    .padding(18)
             }
             .navigationTitle(Strings.apps)
             .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear { model.refreshApps() }
     }
+}
+
+/// The apps themselves, `count` to a row: in their sheet on an iPhone, in a tab on an iPad.
+struct AppsGrid: View {
+    @Environment(RemoteModel.self) private var model
+    let count: Int
+    var onLaunched: () -> Void = {}
+
+    private var columns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 12), count: count) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if model.installedApps.isEmpty {
+                seenOnly
+            } else {
+                installed
+            }
+        }
+    }
 
     /// As apps da TV, as abertas há pouco primeiro.
     @ViewBuilder
     private var installed: some View {
         let byPackage = Dictionary(model.installedApps.map { ($0.package, $0) }, uniquingKeysWith: { a, _ in a })
-        let recent = model.recentApps.compactMap { byPackage[$0] }.prefix(4)
+        // Two rows on an iPhone, one on an iPad.
+        let recent = model.recentApps.compactMap { byPackage[$0] }.prefix(count == 2 ? 4 : count)
         if !recent.isEmpty {
             section(Strings.recentlyOpened)
             LazyVGrid(columns: columns, spacing: 12) {
@@ -146,7 +159,7 @@ struct AppsSheet: View {
     private func tile(_ app: TVApp, symbol: String = "app.fill", remoteImage: Bool = true) -> some View {
         Button {
             model.launch(app)
-            dismiss()
+            onLaunched()
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -461,11 +474,8 @@ struct MoreSheet: View {
     @Environment(RemoteModel.self) private var model
     @State private var tab = 0
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
-    /// A política de privacidade do GoatRemote (pública, no site).
-    private static let privacyURL = URL(string: "https://thegoat.systems/privacy")!
 
     var body: some View {
-        @Bindable var model = model
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -474,91 +484,14 @@ struct MoreSheet: View {
                         .padding(.top, 26)
                     if tab == 0 {
                         LazyVGrid(columns: columns, spacing: 8) {
-                            key(.volumeDown, "speaker.minus.fill", Strings.volDown)
-                            key(.volumeUp, "speaker.plus.fill", Strings.volUp)
-                            key(.channelDown, "chevron.down.2", Strings.channelDown)
-                            key(.channelUp, "chevron.up.2", Strings.channelUp)
-                            key(.search, "magnifyingglass", Strings.search)
-                            key(.menu, "line.3.horizontal", "Menu")
-                            key(.guide, "list.bullet.rectangle", Strings.guide)
-                            key(.info, "info.circle", "Info")
-                            key(.captions, "captions.bubble", Strings.subtitles)
-                            key(.audioTrack, "waveform", Strings.audio)
-                            key(.lastChannel, "arrow.uturn.backward.circle", Strings.lastCh)
-                            key(.input, "rectangle.connected.to.line.below", Strings.input)
-                            key(.settings, "gearshape", Strings.settings)
-                            key(.stop, "stop.fill", "Stop")
-                            key(.previous, "backward.end.fill", Strings.previous)
-                            key(.next, "forward.end.fill", Strings.next)
+                            ForEach(moreKeys(model)) { MoreKey(key: $0) }
                         }
                         .padding(8)
                         .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
                     } else {
-                        VStack(spacing: 0) {
-                            if model.tvHasLauncher {
-                                TVPanelRow()
-                                Divider()
-                            }
-                            toggle("iphone.radiowaves.left.and.right", Theme.green, Strings.vibration, nil, $model.haptics, id: "opt:haptics")
-                            Divider()
-                            toggle("speaker.wave.2.fill", Theme.accent2, Strings.phoneVolumeButtons, Strings.changeTheTvsVolumeWhileThe,
-                                   $model.volumeButtons, id: "opt:volumeButtons")
-                            Divider()
-                            // Number keys only for an Android TV: an Apple TV has no number keys.
-                            if model.numberKeysApply {
-                                toggle("circle.grid.3x3.fill", Theme.orange, Strings.numberKeys, Strings.showTheNumberPadOn, $model.numberKeys, id: "numberKeys")
-                                Divider()
-                            }
-                            toggle("captions.bubble.fill", Theme.teal, Strings.keyNames, Strings.showTheNamesUnderTheKeys, $model.keyNames, id: "opt:keyNames")
-                            Divider()
-                            HStack(spacing: 8) {
-                                OptionIcon(symbol: "circle.lefthalf.filled", tint: Theme.dim)
-                                Text(Strings.theme).font(.goat(16, .medium)).foregroundStyle(Theme.text)
-                                Spacer(minLength: 4)
-                                SegmentedTabs(labels: [(Strings.themeSystem, "theme:system"), (Strings.themeDark, "theme:dark"),
-                                                       (Strings.themeLight, "theme:light")],
-                                              selected: Binding(get: { ThemeChoice.allCases.firstIndex(of: model.theme) ?? 0 },
-                                                                set: { model.theme = ThemeChoice.allCases[$0] }))
-                                    .frame(height: 36)
-                            }
-                            .padding(.vertical, 10)
-                            .accessibilityIdentifier("opt:theme")
-                            Divider()
-                            // A versão do TestFlight atualiza-se pelo TestFlight: só mostra o número (sem a IPA do GitHub,
-                            // que a Apple não aceita).
-                            #if TESTFLIGHT
-                            HStack(spacing: 8) {
-                                OptionIcon(symbol: "arrow.down.circle", tint: Theme.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(Strings.version).font(.goat(16, .medium)).foregroundStyle(Theme.text)
-                                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                                        .font(.goat(12.5)).foregroundStyle(Theme.dim)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 12)
-                            #else
-                            UpdateRow()
-                            #endif
-                            Divider()
-                            NavigationLink {
-                                DiagnosticsView()
-                            } label: {
-                                link("text.alignleft", Strings.diagnostics, Strings.whatTheAppDidToSend, arrow: "chevron.right")
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("opt:diagnostics")
-                            Divider()
-                            // A política de privacidade abre no Safari (a app não tem conta). Igual no Android (Sheets.kt).
-                            Link(destination: Self.privacyURL) {
-                                link("shield.fill", Strings.privacyPolicy, Strings.whatTheAppKeepsAndSends, arrow: "arrow.up.right")
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("opt:privacy")
-                        }
-                        .padding(.horizontal, 14)
-                        .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
-                        .tint(Theme.accent)
+                        OptionsList()
+                            .padding(.horizontal, 14)
+                            .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
                     }
                 }
                 .padding(.horizontal, 18)
@@ -566,6 +499,110 @@ struct MoreSheet: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
+    }
+}
+
+/// The options: in More on an iPhone, in the Settings tab on an iPad. There the numbers have their own tab, so the
+/// option that shows them on the pad is left out. `sides`: the pad and the panel are side by side, and can switch.
+struct OptionsList: View {
+    @Environment(RemoteModel.self) private var model
+    /// On an iPad, what opens the TV's page and the diagnostics in their own sheets (nil: pushed, inside More).
+    var onSheet: ((RemoteSheet) -> Void)?
+    var sides = false
+    /// A política de privacidade do GoatRemote (pública, no site).
+    private static let privacyURL = URL(string: "https://thegoat.systems/privacy")!
+
+    var body: some View {
+        @Bindable var model = model
+        VStack(spacing: 0) {
+            if model.tvHasLauncher {
+                TVPanelRow(open: onSheet.map { open in { open(.tvPanel) } })
+                Divider()
+            }
+            if model.canVibrate {
+                toggle("iphone.radiowaves.left.and.right", Theme.green, Strings.vibration, nil, $model.haptics, id: "opt:haptics")
+                Divider()
+            }
+            toggle("speaker.wave.2.fill", Theme.accent2, Strings.phoneVolumeButtons, Strings.changeTheTvsVolumeWhileThe,
+                   $model.volumeButtons, id: "opt:volumeButtons")
+            Divider()
+            // Number keys only for an Android TV: an Apple TV has no number keys.
+            if model.numberKeysApply, onSheet == nil {
+                toggle("circle.grid.3x3.fill", Theme.orange, Strings.numberKeys, Strings.showTheNumberPadOn, $model.numberKeys, id: "numberKeys")
+                Divider()
+            }
+            toggle("captions.bubble.fill", Theme.teal, Strings.keyNames, Strings.showTheNamesUnderTheKeys, $model.keyNames, id: "opt:keyNames")
+            Divider()
+            if sides {
+                toggle("arrow.left.arrow.right", Theme.orange, Strings.switchSides, Strings.moveTheArrowsToTheOther,
+                       $model.switchSides.animation(.easeInOut(duration: 0.3)), id: "opt:switchSides")
+                Divider()
+            }
+            // Where there's no room for both, the choices go under the name.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    themeName
+                    Spacer(minLength: 4)
+                    themeChoices
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    themeName
+                    themeChoices.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .padding(.vertical, 10)
+            .accessibilityIdentifier("opt:theme")
+            Divider()
+            // A versão do TestFlight atualiza-se pelo TestFlight: só mostra o número (sem a IPA do GitHub,
+            // que a Apple não aceita).
+            #if TESTFLIGHT
+            HStack(spacing: 8) {
+                OptionIcon(symbol: "arrow.down.circle", tint: Theme.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Strings.version).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                        .font(.goat(12.5)).foregroundStyle(Theme.dim)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+            #else
+            UpdateRow()
+            #endif
+            Divider()
+            Group {
+                let label = link("text.alignleft", Strings.diagnostics, Strings.whatTheAppDidToSend, arrow: "chevron.right")
+                if let onSheet {
+                    Button { onSheet(.diagnostics) } label: { label }
+                } else {
+                    NavigationLink { DiagnosticsView() } label: { label }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("opt:diagnostics")
+            Divider()
+            // A política de privacidade abre no Safari (a app não tem conta). Igual no Android (Sheets.kt).
+            Link(destination: Self.privacyURL) {
+                link("shield.fill", Strings.privacyPolicy, Strings.whatTheAppKeepsAndSends, arrow: "arrow.up.right")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("opt:privacy")
+        }
+        .tint(Theme.accent)
+    }
+
+    private var themeName: some View {
+        HStack(spacing: 8) {
+            OptionIcon(symbol: "circle.lefthalf.filled", tint: Theme.dim)
+            Text(Strings.theme).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+        }
+    }
+
+    private var themeChoices: some View {
+        SegmentedTabs(labels: [(Strings.themeSystem, "theme:system"), (Strings.themeDark, "theme:dark"), (Strings.themeLight, "theme:light")],
+                      selected: Binding(get: { ThemeChoice.allCases.firstIndex(of: model.theme) ?? 0 },
+                                        set: { model.theme = ThemeChoice.allCases[$0] }))
+            .frame(height: 36)
     }
 
     private func toggle(_ symbol: String, _ tint: Color, _ title: String, _ detail: String?, _ isOn: Binding<Bool>, id: String) -> some View {
@@ -595,21 +632,65 @@ struct MoreSheet: View {
         .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
+}
 
-    private func key(_ key: Key, _ symbol: String, _ title: String) -> some View {
-        PressArea(onTap: { model.press(key) }, onHold: { model.hold(key, down: $0) }) { pressed in
-            VStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.text)
-                    .frame(height: 26)
-                Text(title).font(.goat(12, .medium)).foregroundStyle(Theme.dim).lineLimit(1)
+/// A key of the Keys tab. On an iPad the keyboard and the channels can be among them.
+struct PanelKey: Identifiable {
+    let symbol: String
+    let title: String
+    let id: String
+    let onTap: () -> Void
+    var onHold: ((Bool) -> Void)?
+}
+
+/// As teclas do separador Teclas, quatro por linha.
+@MainActor
+func moreKeys(_ model: RemoteModel) -> [PanelKey] {
+    func key(_ key: Key, _ symbol: String, _ title: String) -> PanelKey {
+        PanelKey(symbol: symbol, title: title, id: "key:\(key)", onTap: { model.press(key) }, onHold: { model.hold(key, down: $0) })
+    }
+    return [
+        key(.volumeDown, "speaker.minus.fill", Strings.volDown),
+        key(.volumeUp, "speaker.plus.fill", Strings.volUp),
+        key(.channelDown, "chevron.down.2", Strings.channelDown),
+        key(.channelUp, "chevron.up.2", Strings.channelUp),
+        key(.search, "magnifyingglass", Strings.search),
+        key(.menu, "line.3.horizontal", "Menu"),
+        key(.guide, "list.bullet.rectangle", Strings.guide),
+        key(.info, "info.circle", "Info"),
+        key(.captions, "captions.bubble", Strings.subtitles),
+        key(.audioTrack, "waveform", Strings.audio),
+        key(.lastChannel, "arrow.uturn.backward.circle", Strings.lastCh),
+        key(.input, "rectangle.connected.to.line.below", Strings.input),
+        key(.settings, "gearshape", Strings.settings),
+        key(.stop, "stop.fill", "Stop"),
+        key(.previous, "backward.end.fill", Strings.previous),
+        key(.next, "forward.end.fill", Strings.next),
+    ]
+}
+
+struct MoreKey: View {
+    let key: PanelKey
+    /// On an iPad the key fills the room it gets, and what is in it grows by this.
+    var scale: CGFloat?
+
+    var body: some View {
+        let grown = scale ?? 1
+        PressArea(onTap: key.onTap, onHold: key.onHold) { pressed in
+            VStack(spacing: 6 * grown) {
+                Image(systemName: key.symbol).font(.system(size: 20 * grown, weight: .medium)).foregroundStyle(Theme.text)
+                    .frame(height: 26 * grown)
+                Text(key.title).font(.goat(12 * grown, .medium)).foregroundStyle(Theme.dim).lineLimit(1)
+                    .minimumScaleFactor(scale == nil ? 1 : 0.75)
             }
-            .frame(maxWidth: .infinity, minHeight: 68)
-            .liquidGlass(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous), pressed: pressed)
+            .padding(.horizontal, scale == nil ? 0 : 4)
+            .frame(maxWidth: .infinity, minHeight: scale == nil ? 68 : 0, maxHeight: scale == nil ? nil : .infinity)
+            .liquidGlass(RoundedRectangle(cornerRadius: scale == nil ? Shapes.key : 12, style: .continuous), pressed: pressed)
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("key:\(key)")
-        .accessibilityLabel(title)
+        .accessibilityIdentifier(key.id)
+        .accessibilityLabel(key.title)
     }
 }
 

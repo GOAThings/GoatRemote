@@ -93,11 +93,13 @@ final class RemoteModel {
     private(set) var volumeChanged = 0
 
     // Opções (Mais → Opções).
-    @ObservationIgnored private let options = Options()
+    @ObservationIgnored private let options: Options
     var haptics: Bool {
         get { options.haptics }
         set { options.haptics = newValue }
     }
+    /// An iPad has nothing to vibrate with.
+    var canVibrate: Bool { !Device.isPad }
     /// Os botões de volume do iPhone mexem no volume da TV (com a app aberta).
     var volumeButtons: Bool {
         get { options.volumeButtons }
@@ -121,6 +123,11 @@ final class RemoteModel {
     var keyNames: Bool {
         get { options.keyNames }
         set { options.keyNames = newValue }
+    }
+    /// Switch sides (Settings, on an iPad on its side): the arrows on the right, off by default.
+    var switchSides: Bool {
+        get { options.switchSides }
+        set { options.switchSides = newValue }
     }
     /// Dark, white or following the iPhone (Mais → Opções → Tema).
     var theme: ThemeChoice {
@@ -159,6 +166,8 @@ final class RemoteModel {
             UserDefaults.standard.removePersistentDomain(forName: id)
         }
         #endif
+        Strings.tablet = Device.isPad
+        options = Options()
         tvs = TVStore.all
         current = TVStore.current
         session = TVSession(tvID: current?.id, status: .noTV, recents: Self.loadRecents(current?.id), hasChannels: Self.hasGoatTV(current?.id))
@@ -885,6 +894,13 @@ final class RemoteModel {
         current.map { UserDefaults.standard.bool(forKey: StoreKeys.perTV(StoreKeys.volumeUnknown, $0.id)) } ?? false
     }
 
+    /// The TV tells its volume and the number means something, so an iPad can show it all the time. While an Android TV
+    /// is still connecting its place is kept, so that the keys don't move when it answers.
+    var showsVolume: Bool {
+        state.volumeControl && volumePressed == nil && !volumeUnknown &&
+            (state.volume != nil || (status == .connecting && current?.kind == .android))
+    }
+
     /// A última tecla, para o indicador numa TV sem valor de volume (nil: mostra-se a barra).
     private(set) var volumePressed: Key? {
         get { session.volumePressed }
@@ -907,10 +923,14 @@ final class RemoteModel {
                 volumeProblem = nil
                 try? await Task.sleep(for: .milliseconds(VolumeRoute.learnAfterMs))
                 guard current?.id == tv.id else { return }
-                let unknown = VolumeRoute.learnUnknown(before: before, after: (state.volume, state.muted))
-                UserDefaults.standard.set(unknown, forKey: StoreKeys.perTV(StoreKeys.volumeUnknown, tv.id))
+                let still = VolumeRoute.learnUnknown(before: before, after: (state.volume, state.muted))
+                // A TV whose number is known to move stays known at 0 and at the top, where a press moves nothing.
+                let saved = StoreKeys.perTV(StoreKeys.volumeUnknown, tv.id)
+                let moves = UserDefaults.standard.object(forKey: saved) as? Bool == false
+                let unknown = still && !(moves && VolumeRoute.atEnd(key, volume: before.volume, max: state.maxVolume))
+                UserDefaults.standard.set(unknown, forKey: saved)
                 volumePressed = unknown ? key : nil
-                if unknown { volumeChanged += 1 }
+                if still { volumeChanged += 1 }
             case .noLauncher:
                 if current?.id == tv.id { link?.key(key) }
             case .didntAnswer:

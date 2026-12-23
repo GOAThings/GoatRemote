@@ -110,6 +110,11 @@ class PoliciesTest {
             val (av, am) = pair(row.getJSONArray("after"))
             assertEquals(row.toString(), row.getBoolean("unknown"), VolumeRoute.learnUnknown(bv, bm, av, am))
         }
+        for (row in table.getJSONArray("ends").objects()) {
+            val got = VolumeRoute.atEnd(keys.getValue(row.getString("key")),
+                if (row.isNull("volume")) null else row.getInt("volume"), if (row.isNull("max")) null else row.getInt("max"))
+            assertEquals(row.toString(), row.getBoolean("end"), got)
+        }
         for (row in table.getJSONArray("changed").objects()) {
             assertEquals(row.toString(), row.getBoolean("changed"),
                 VolumeRoute.changed(pair(row.getJSONArray("old")), pair(row.getJSONArray("new")), row.getBoolean("unknown"), row.getBoolean("settled")))
@@ -121,6 +126,16 @@ class PoliciesTest {
         val timings = table.getJSONObject("timings")
         assertEquals(timings.getLong("learnAfterMs"), VolumeRoute.LEARN_AFTER_MS)
         assertEquals(timings.getLong("settleMs"), VolumeRoute.SETTLE_MS)
+    }
+
+    @Test
+    fun remoteShape() {
+        val rows = rows("remote-shape.json")
+        assertTrue(rows.size > 20)
+        for (row in rows) {
+            val got = cc.slokker.goatremote.data.RemoteShape.of(row.getInt("width"), row.getInt("height"))
+            assertTrue("$row → $got", same(got, row.getString("shape")))
+        }
     }
 
     @Test

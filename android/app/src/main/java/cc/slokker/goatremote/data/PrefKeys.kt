@@ -18,6 +18,8 @@ object PrefKeys {
     const val NUMBER_KEYS = "numberKeys"
     /** The names under the keys at the bottom of the remote: on by default. */
     const val KEY_NAMES = "keyNames"
+    /** On a tablet on its side, the arrows on the right and the panel on the left: off by default. */
+    const val SWITCH_SIDES = "switchSides"
     /** SYSTEM (follow the phone), DARK or LIGHT. */
     const val THEME = "theme"
     const val LAYOUT = "layout"

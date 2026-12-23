@@ -276,7 +276,7 @@ extension CoreTests {
         }
         try expect(Set(defaults.keys), [StoreKeys.tvs, StoreKeys.current, StoreKeys.haptics, StoreKeys.volumeButtons, StoreKeys.layout,
                                         StoreKeys.dpadTaps, StoreKeys.companionID, StoreKeys.numberKeys, StoreKeys.keyNames,
-                                        StoreKeys.theme])
+                                        StoreKeys.switchSides, StoreKeys.theme])
         try expect(Set(perTV.keys), Set(StoreKeys.perTV))
         try expect(StoreKeys.perTVKeys("x"), ["recents.x", "launcher.x", "volumeUnknown.x", "goattv.x", "appLinks.x", "mac.x"])
         try expect(ios["layoutValues"] as? [String] ?? [], RemoteLayout.allCases.map(\.rawValue))

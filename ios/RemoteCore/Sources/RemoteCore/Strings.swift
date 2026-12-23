@@ -24,6 +24,16 @@ public enum Strings {
         }
     }
 
+    /// On an iPad (set when the app starts) the texts that name the device say "iPad".
+    public static var tablet = false
+
+    /// Like `pick`, for a text that names the device it runs on; the translations have it for both.
+    private static func device(_ en: String, _ pt: String) -> String {
+        guard tablet else { return pick(en, pt) }
+        return pick(en.replacingOccurrences(of: "iPhone", with: "iPad"),
+                    pt.replacingOccurrences(of: "iPhone", with: "iPad").replacingOccurrences(of: "telemóvel", with: "iPad"))
+    }
+
     /// Como `pick`, com valores: `{0}`, `{1}`… no texto trocam-se por `args`, pela ordem.
     public static func format(_ en: String, _ pt: String, _ args: CustomStringConvertible...) -> String {
         var text = pick(en, pt)
@@ -36,7 +46,7 @@ public enum Strings {
     public static var all: String { pick("All", "Todos") }
     public static var allApps: String { pick("All apps", "Todas as apps") }
     public static var allTheTvsAppsHere: String { pick("All the TV's apps here", "Todas as apps da TV aqui") }
-    public static var androidTvGoogleTvShieldSony: String { pick("Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the iPhone must be on the same Wi-Fi.", "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) e Apple TV. A TV e o iPhone têm de estar na mesma rede Wi-Fi.") }
+    public static var androidTvGoogleTvShieldSony: String { device("Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the iPhone must be on the same Wi-Fi.", "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) e Apple TV. A TV e o iPhone têm de estar na mesma rede Wi-Fi.") }
     public static var androidTvsDontShareTheirApp: String { pick("Android TVs don't share their app list with the remote. Apps show up here as you open them on the TV, or all of them, with their banners, if the TV has GoatLauncher.", "As Android TV não dão a lista de apps ao comando. As apps vão aparecendo aqui à medida que as abres na TV, ou todas, com os banners, se a TV tiver o GoatLauncher.") }
     public static var apps: String { pick("Apps", "Apps") }
     public static var arrows: String { pick("Arrows", "Setas") }
@@ -68,7 +78,7 @@ public enum Strings {
     public static var forget: String { pick("Forget", "Esquecer") }
     public static var forward: String { pick("Forward", "Avançar") }
     public static var goatlauncherIsntRunningOnTheTv: String { pick("GoatLauncher isn't running on the TV. Open it. If you removed it, forget this TV and pair it again", "O GoatLauncher não está a correr na TV. Abre-o. Se o tiraste, esquece esta TV e emparelha-a outra vez") }
-    public static var goatremoteCantLookForTvsAllow: String { pick("GoatRemote can't look for TVs. Allow Local Network for GoatRemote in Settings, and check that the iPhone is on Wi-Fi.", "O GoatRemote não consegue procurar TVs. Autoriza a Rede local para o GoatRemote nas Definições, e vê se o iPhone está no Wi-Fi.") }
+    public static var goatremoteCantLookForTvsAllow: String { device("GoatRemote can't look for TVs. Allow Local Network for GoatRemote in Settings, and check that the iPhone is on Wi-Fi.", "O GoatRemote não consegue procurar TVs. Autoriza a Rede local para o GoatRemote nas Definições, e vê se o iPhone está no Wi-Fi.") }
     public static var goattvDidntAnswerTryAgain: String { pick("GoatTV didn't answer. Try again", "O GoatTV não respondeu. Tenta outra vez") }
     public static var goattvDidntSwitchChannelsCheckThe: String { pick("GoatTV didn't switch channels. Check the TV and try again", "O GoatTV não mudou de canal. Vê a TV e tenta outra vez") }
     public static var goattvHasToBeOpenOn: String { pick("GoatTV has to be open on the TV", "O GoatTV tem de estar aberto na TV") }
@@ -84,7 +94,7 @@ public enum Strings {
     public static var lookingForTvsOnThisNetwork: String { pick("Looking for TVs on this network…", "À procura de TVs nesta rede…") }
     public static var more: String { pick("More", "Mais") }
     public static var mute: String { pick("Mute", "Silenciar") }
-    public static var neverIncludesPinsCodesOrKeys: String { pick("Never includes PINs, codes or keys. Nothing is sent until you send or share it.", "Nunca tem PINs, códigos nem chaves. Nada sai do telemóvel até o enviares ou partilhares.") }
+    public static var neverIncludesPinsCodesOrKeys: String { device("Never includes PINs, codes or keys. Nothing is sent until you send or share it.", "Nunca tem PINs, códigos nem chaves. Nada sai do telemóvel até o enviares ou partilhares.") }
     public static var next: String { pick("Next", "Seguinte") }
     public static var nextChannel: String { pick("Next channel", "Canal seguinte") }
     public static var noChannelsFound: String { pick("No channels found", "Nenhum canal encontrado") }
@@ -97,12 +107,14 @@ public enum Strings {
     public static var keyNames: String { pick("Key names", "Nomes das teclas") }
     public static var noTvFoundYet: String { pick("No TV found yet", "Ainda não encontrei nenhuma TV") }
     public static var stillLookingOnThisWifi: String { pick("Still looking on this Wi-Fi…", "Continuo à procura nesta rede Wi-Fi…") }
-    public static var turnTheTvOnSameWifi: String { pick("Turn the TV on and check it's on the same Wi-Fi as this iPhone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este iPhone.") }
+    public static var turnTheTvOnSameWifi: String { device("Turn the TV on and check it's on the same Wi-Fi as this iPhone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este iPhone.") }
     public static var guestWifiKeepsDevicesApart: String { pick("Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.", "As redes de convidados e alguns routers mesh separam os aparelhos. Experimenta a rede Wi-Fi principal.") }
     public static var orTypeTheTvsIpBelow: String { pick("Or type the TV's IP address below. You'll find it in the TV's Settings → Network.", "Ou escreve o endereço IP da TV aqui em baixo. Está nas Definições da TV → Rede.") }
     public static var searchAgain: String { pick("Search again", "Procurar outra vez") }
     public static var typeTheIp: String { pick("Type the IP", "Escrever o IP") }
     public static var showTheNamesUnderTheKeys: String { pick("Show the names under the keys at the bottom", "Mostra os nomes por baixo das teclas de baixo") }
+    public static var switchSides: String { pick("Switch sides", "Trocar os lados") }
+    public static var moveTheArrowsToTheOther: String { pick("Move the arrows to the other side", "Passa as setas para o outro lado") }
     public static var theme: String { pick("Theme", "Tema") }
     public static var themeSystem: String { pick("System", "Sistema") }
     public static var themeDark: String { pick("Dark", "Escuro") }
@@ -120,7 +132,7 @@ public enum Strings {
     public static var pairedF: String { pick("Paired", "Emparelhada") }
     public static var pairedM: String { pick("Paired", "Emparelhado") }
     public static var pairing: String { pick("Pairing…", "A emparelhar…") }
-    public static var phoneVolumeButtons: String { pick("iPhone volume buttons", "Botões de volume do iPhone") }
+    public static var phoneVolumeButtons: String { device("iPhone volume buttons", "Botões de volume do iPhone") }
     public static var playPause: String { pick("Play/Pause", "Reproduzir/pausa") }
     public static var power: String { pick("Power", "Ligar") }
     public static var previous: String { pick("Previous", "Anterior") }
@@ -160,7 +172,7 @@ public enum Strings {
     public static var thereAreNoChannelsInGoattvs: String { pick("There are no channels in GoatTV's list", "A lista do GoatTV não tem canais") }
     public static var thisChannelIsntAvailableOnThe: String { pick("This channel isn't available on the TV", "Este canal não está disponível na TV") }
     public static var thisNetworkCantFindTheGoat: String { pick("This network can't find the GOAT server (its DNS may be blocking it). Try again on mobile data, or use Share.", "Esta rede não encontra o servidor GOAT (o DNS dela pode estar a bloqueá-lo). Tenta com os dados móveis, ou usa Partilhar.") }
-    public static var thisTvDoesntKnowThisPhone: String { pick("This TV doesn't know this iPhone", "Esta TV não conhece este iPhone") }
+    public static var thisTvDoesntKnowThisPhone: String { device("This TV doesn't know this iPhone", "Esta TV não conhece este iPhone") }
     public static var toUseItAgainYoullHave: String { pick("To use it again, you'll have to pair it again.", "Para a voltares a usar, tens de a emparelhar outra vez.") }
     public static var tooManyReportsFromThisNetwork: String { pick("Too many reports from this network. Try again later, or use Share.", "Demasiados relatórios desta rede. Tenta mais tarde, ou usa Partilhar.") }
     public static var tooManyWrongPinsRestartThe: String { pick("Too many wrong PINs. Restart the Apple TV and try again.", "Demasiados PINs errados. Reinicia a Apple TV e tenta outra vez.") }
@@ -287,6 +299,8 @@ public enum Strings {
         ("searchAgain", { searchAgain }),
         ("typeTheIp", { typeTheIp }),
         ("showTheNamesUnderTheKeys", { showTheNamesUnderTheKeys }),
+        ("switchSides", { switchSides }),
+        ("moveTheArrowsToTheOther", { moveTheArrowsToTheOther }),
         ("theme", { theme }),
         ("themeSystem", { themeSystem }),
         ("themeDark", { themeDark }),

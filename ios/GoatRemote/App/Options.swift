@@ -23,6 +23,10 @@ final class Options {
     var keyNames: Bool = UserDefaults.standard.object(forKey: StoreKeys.keyNames) as? Bool ?? true {
         didSet { UserDefaults.standard.set(keyNames, forKey: StoreKeys.keyNames) }
     }
+    /// On an iPad on its side, the arrows on the right and the panel on the left (Settings → Switch sides).
+    var switchSides: Bool = UserDefaults.standard.bool(forKey: StoreKeys.switchSides) {
+        didSet { UserDefaults.standard.set(switchSides, forKey: StoreKeys.switchSides) }
+    }
     /// Dark, white, or following the iPhone (the default).
     var theme: ThemeChoice = ThemeChoice(rawValue: UserDefaults.standard.string(forKey: StoreKeys.theme) ?? "") ?? .system {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: StoreKeys.theme) }

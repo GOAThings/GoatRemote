@@ -10,8 +10,8 @@ junit = "4.13.2"
 json = "20250517"
 bouncycastle = "1.80"
 androidxTestExt = "1.2.1"
-androidxTestRunner = "1.6.2"
-espresso = "3.6.1"
+androidxTestRunner = "1.7.0"
+espresso = "3.7.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

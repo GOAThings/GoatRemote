@@ -12,6 +12,7 @@ extension CoreTests {
         ("volumeRoute", volumeRoute),
         ("recentApps", recentApps),
         ("onScreen", onScreen),
+        ("remoteShape", remoteShape),
     ]
 
     static func rows(_ file: String, _ key: String = "rows") throws -> [[String: Any]] {
@@ -111,6 +112,13 @@ extension CoreTests {
         for row in Contracts.list(table["learn"]) {
             try expect(VolumeRoute.learnUnknown(before: pair(row["before"]), after: pair(row["after"])), row["unknown"] as? Bool ?? false)
         }
+        let ends = Contracts.list(table["ends"])
+        try expect(ends.count, 9)
+        for row in ends {
+            guard let key = keys[row["key"] as? String ?? ""] else { throw Failed(description: "\(row)") }
+            let got = VolumeRoute.atEnd(key, volume: Contracts.int(row["volume"]), max: Contracts.int(row["max"]))
+            try expect("\(row): \(got)", "\(row): \(row["end"] as? Bool ?? false)")
+        }
         for row in Contracts.list(table["changed"]) {
             try expect(VolumeRoute.changed(old: pair(row["old"]), new: pair(row["new"]), unknown: row["unknown"] as? Bool ?? false,
                                            settled: row["settled"] as? Bool ?? false), row["changed"] as? Bool ?? false)
@@ -128,6 +136,16 @@ extension CoreTests {
         for row in try rows("on-screen.json") {
             let got = OnScreen.of(isOn: Contracts.bool(row["isOn"]), currentApp: Contracts.string(row["currentApp"]), kind: kind(row["kind"]))
             try expect("\(row): \(got)", "\(row): \(row["onScreen"] as? String ?? "")")
+        }
+    }
+
+    /// The layout that a window of each size gets.
+    static func remoteShape() throws {
+        let rows = try rows("remote-shape.json")
+        try expect(rows.count, 25)
+        for row in rows {
+            let got = RemoteShape.of(width: Double(Contracts.int(row["width"]) ?? 0), height: Double(Contracts.int(row["height"]) ?? 0))
+            try expect("\(row): \(got)", "\(row): \(row["shape"] as? String ?? "")")
         }
     }
 

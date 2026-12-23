@@ -2,8 +2,8 @@
 
 ![GoatRemote](docs/screenshots/logo.png)
 
-A remote for Android TV and Google TV, on the iPhone and on Android phones, in the style of Apple's TV remote. All
-the TVs at home show up in one list, so switching between them is one tap.
+A remote for Android TV and Google TV, on iPhone, iPad, and Android phones and tablets, in the style of Apple's TV
+remote. All the TVs at home show up in one list, so switching between them is one tap.
 
 ## Screenshots
 
@@ -18,7 +18,11 @@ White theme:
 |---|---|---|
 | ![Remote, white](docs/screenshots/light-remote.jpg) | ![Apps, white](docs/screenshots/light-apps.jpg) | ![More, white](docs/screenshots/light-more.jpg) |
 
-Android screenshots against the fake TV used in the tests. The iPhone app looks the same.
+On a tablet, on its side and upright:
+
+<img src="docs/screenshots/tablet.jpg" width="70%" alt="Tablet on its side"> <img src="docs/screenshots/tablet-upright.jpg" width="27%" alt="Tablet upright">
+
+Android screenshots against the fake TV used in the tests. The iPhone and iPad apps look the same.
 
 ## Features
 
@@ -33,8 +37,11 @@ Android screenshots against the fake TV used in the tests. The iPhone app looks 
   with OK in the middle, like a physical remote (holding an arrow repeats it). The app remembers your choice.
 - **Buttons**: play/pause, back, home, power, mute, rewind and fast forward; under More, volume, channels, search,
   guide, info, subtitles, audio track, last channel, input, settings, stop, previous, next and the numbers.
-- **Volume**: the phone's volume buttons change the TV's volume while the app is open. With GoatLauncher on the
-  TV, the volume goes through it (see below).
+- **Tablets**: on an iPad or an Android tablet, the pad shares the screen with a panel for the keys, apps, numbers and
+  settings: side by side with the tablet on its side, one above the other when it's upright. *Switch sides*, in the
+  app's Settings, puts the pad on the right.
+- **Volume**: the phone's or tablet's volume buttons change the TV's volume while the app is open. With GoatLauncher
+  on the TV, the volume goes through it (see below).
 - **Keyboard**: opens on its own when the TV shows a text field, with what's already typed there; Enter on the
   phone is Enter on the TV.
 - **Apps**: with [GoatLauncher](https://github.com/GOAThings/GoatLauncher) on the TV, all its apps show
@@ -42,9 +49,9 @@ Android screenshots against the fake TV used in the tests. The iPhone app looks 
 - **Channels**: with GoatTV on the TV, its channel list (current, favourites, search and groups) with logos; tap a
   channel to switch to it, opening GoatTV first if needed. While GoatTV is playing, a card at the top shows the
   channel and what's on (with GoatTV 0.9.17 or newer), with buttons for the next and previous channel.
-- **Several TVs**, and on the iPhone, Siri and Shortcuts ("press a TV button").
+- **Several TVs**, and on iPhone and iPad, Siri and Shortcuts ("press a TV button").
 - **Quick access**: a home screen widget and, on Android, Quick Settings tiles.
-- English and Portuguese.
+- In 21 languages.
 
 ### GoatLauncher and the SHIELD
 
@@ -62,17 +69,17 @@ or newer on the TV and its accessibility service on, GoatRemote opens apps throu
 
 Latest version: https://github.com/GOAThings/GoatRemote/releases/latest/download/GoatRemote.apk
 
-Android 8 or newer.
+Android 8 or newer, on phones and tablets.
 
-### iPhone
+### iPhone and iPad
 
-On TestFlight: https://testflight.apple.com/join/bTYXxVXs (iOS 17 or newer).
+On TestFlight: https://testflight.apple.com/join/bTYXxVXs (iOS or iPadOS 17, or newer).
 
 ## Build
 
-- `ios/`: the iPhone app (SwiftUI, project generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen)).
+- `ios/`: the iPhone and iPad app (SwiftUI, project generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen)).
   `ios/RemoteCore` is the protocols in plain Swift (also builds and is tested on Linux).
-- `android/`: the Android phone app (Kotlin, Jetpack Compose). Open it in Android Studio, or:
+- `android/`: the Android app, for phones and tablets (Kotlin, Jetpack Compose). Open it in Android Studio, or:
 
   ```bash
   cd android && ./gradlew assembleRelease
@@ -83,7 +90,8 @@ On TestFlight: https://testflight.apple.com/join/bTYXxVXs (iOS 17 or newer).
   TV.
 - `tools/BrandTvTool.java`: fake TVs of the other brands, to try the app without the real ones.
 
-GitHub Actions runs the protocol tests and both apps against the fake TV (iPhone simulator, Android emulator).
+GitHub Actions runs the protocol tests and both apps against the fake TV (iPhone and iPad simulators, Android phone
+and tablet emulators).
 
 ## License
 

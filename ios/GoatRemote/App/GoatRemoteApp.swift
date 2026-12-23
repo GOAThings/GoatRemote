@@ -25,12 +25,15 @@ struct ContentView: View {
 
     var body: some View {
         @Bindable var model = model
-        ZStack {
-            Theme.background.ignoresSafeArea()
-            if model.tvs.isEmpty {
-                AddTVView()
-            } else {
-                RemoteView()
+        GeometryReader { geo in
+            ZStack {
+                Theme.background.ignoresSafeArea()
+                if model.tvs.isEmpty {
+                    AddTVView(room: geo.size.width)
+                } else {
+                    let safe = geo.safeAreaInsets
+                    RemoteView(window: CGSize(width: geo.size.width + safe.leading + safe.trailing, height: geo.size.height + safe.top + safe.bottom))
+                }
             }
         }
         .tint(Theme.accent)

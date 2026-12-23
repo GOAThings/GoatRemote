@@ -319,7 +319,7 @@ class ContractsTest {
         val options = android.getJSONObject("optionsPrefs")
         assertEquals(PrefKeys.OPTIONS_PREFS, options.getString("name"))
         assertEquals(setOf(PrefKeys.HAPTICS, PrefKeys.VOLUME_BUTTONS, PrefKeys.LAYOUT, PrefKeys.DPAD_TAPS, PrefKeys.COMPANION_ID, PrefKeys.NUMBER_KEYS,
-            PrefKeys.KEY_NAMES, PrefKeys.THEME),
+            PrefKeys.KEY_NAMES, PrefKeys.SWITCH_SIDES, PrefKeys.THEME),
             options.getJSONObject("global").keyNames())
         assertEquals(options.getJSONObject("perTv").keyNames(), PrefKeys.PER_TV.toSet())
         assertEquals(PrefKeys.COMPANION_PREFS, android.getJSONObject("companionPrefs").getString("name"))

@@ -199,6 +199,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     /** Key names (Mais → Opções): the names under the keys at the bottom of the remote, on by default. */
     val keyNames: Boolean get() = options.keyNames
     fun changeKeyNames(on: Boolean) = options.changeKeyNames(on)
+    /** Switch sides (Settings, on a tablet on its side): the arrows on the right, off by default. */
+    val switchSides: Boolean get() = options.switchSides
+    fun changeSwitchSides(on: Boolean) = options.changeSwitchSides(on)
     /** Dark, white or following the phone (Mais → Opções → Tema). */
     val theme: ThemeChoice get() = options.theme
     fun changeTheme(new: ThemeChoice) = options.changeTheme(new)
@@ -234,6 +237,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     private fun hasGoatTv(tvId: String?) = tvId?.let { prefs.getBoolean(PrefKeys.goatTv(it), false) } ?: false
 
     private val vibrator = app.getSystemService(Vibrator::class.java)
+
+    /** Many tablets have nothing to vibrate with: there the option is left out. */
+    val canVibrate: Boolean get() = vibrator?.hasVibrator() == true
 
     val deviceName: String
         get() = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
@@ -945,6 +951,14 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     private val volumeUnknown: Boolean
         get() = current?.let { prefs.getBoolean(PrefKeys.volumeUnknown(it.id), false) } ?: false
 
+    /**
+     * The TV tells its volume and the number means something, so a tablet can show it all the time. While an Android TV
+     * is still connecting its place is kept, so that the keys don't move when it answers.
+     */
+    val showsVolume: Boolean
+        get() = state.volumeControl && volumePressed == null && !volumeUnknown &&
+            (state.volume != null || (status == Status.Connecting && current?.kind == TvKind.ANDROID))
+
 
     /** A última tecla, para o indicador numa TV sem valor de volume (null: mostra-se a barra). */
     var volumePressed: Key?
@@ -967,10 +981,14 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                     volumeProblem = null
                     delay(VolumeRoute.LEARN_AFTER_MS)
                     if (current?.id == tv.id) {
-                        val unknown = VolumeRoute.learnUnknown(beforeVolume, beforeMuted, state.volume, state.muted)
-                        prefs.edit().putBoolean(PrefKeys.volumeUnknown(tv.id), unknown).apply()
+                        val still = VolumeRoute.learnUnknown(beforeVolume, beforeMuted, state.volume, state.muted)
+                        // A TV whose number is known to move stays known at 0 and at the top, where a press moves nothing.
+                        val saved = PrefKeys.volumeUnknown(tv.id)
+                        val moves = prefs.contains(saved) && !prefs.getBoolean(saved, false)
+                        val unknown = still && !(moves && VolumeRoute.atEnd(key, beforeVolume, state.maxVolume))
+                        prefs.edit().putBoolean(saved, unknown).apply()
                         volumePressed = if (unknown) key else null
-                        if (unknown) volumeChanged++
+                        if (still) volumeChanged++
                     }
                 }
                 LauncherVolume.Outcome.NO_LAUNCHER -> if (current?.id == tv.id) link?.key(key)

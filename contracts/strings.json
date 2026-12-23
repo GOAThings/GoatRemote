@@ -1,5 +1,5 @@
 {
-  "_about": "Every fixed UI text, by key, on both platforms (android Strings.kt, ios RemoteCore Strings.swift): the key names are the same, the wording is byte-identical to what each platform showed before. {phone} is 'phone'/'telemóvel' on Android and 'iPhone' on iOS. 'platforms' lists where a key exists; a platform-specific en/pt overrides the shared one. Texts with values in them (counts, names, codes) are still written where they are used. Intended differences: bin vs swipe to forget a TV, Share (Android) vs the share sheet (iOS), the iOS Local Network hint and Shortcuts error, and iOS's 'Apps' and 'Close'.",
+  "_about": "Every fixed UI text, by key, on both platforms (android Strings.kt, ios RemoteCore Strings.swift): the key names are the same, the wording is byte-identical to what each platform showed before. {phone} is 'phone'/'telemóvel' on Android and 'iPhone' on iOS. On a tablet it is the word under 'tablet' instead. 'platforms' lists where a key exists; a platform-specific en/pt overrides the shared one. Texts with values in them (counts, names, codes) are still written where they are used. Intended differences: bin vs swipe to forget a TV, Share (Android) vs the share sheet (iOS), the iOS Local Network hint and Shortcuts error, and iOS's 'Apps' and 'Close'.",
   "phone": {
     "android": {
       "en": "phone",
@@ -8,6 +8,16 @@
     "ios": {
       "en": "iPhone",
       "pt": "iPhone"
+    }
+  },
+  "tablet": {
+    "android": {
+      "en": "tablet",
+      "pt": "tablet"
+    },
+    "ios": {
+      "en": "iPad",
+      "pt": "iPad"
     }
   },
   "strings": {
@@ -86,6 +96,22 @@
     "showTheNamesUnderTheKeys": {
       "en": "Show the names under the keys at the bottom",
       "pt": "Mostra os nomes por baixo das teclas de baixo",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "switchSides": {
+      "en": "Switch sides",
+      "pt": "Trocar os lados",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "moveTheArrowsToTheOther": {
+      "en": "Move the arrows to the other side",
+      "pt": "Passa as setas para o outro lado",
       "platforms": [
         "android",
         "ios"

@@ -1,0 +1,30 @@
+{
+  "_about": "RemoteShape.of: which layout a window of this size gets (dp on Android, points on iOS; the window, not the screen, so split screen counts). phone: one column with the rest in sheets. beside: a tablet with the pad and the tabs panel side by side. stacked: a tablet held upright, the panel under the pad. A nearly square window (a foldable held upright) or a low one keeps them side by side. Android data/Policies.kt and RemoteCore Policies.swift must both pass every row.",
+  "rows": [
+    { "width": 360, "height": 800, "shape": "phone", "what": "phone" },
+    { "width": 411, "height": 914, "shape": "phone", "what": "phone" },
+    { "width": 430, "height": 932, "shape": "phone", "what": "large phone" },
+    { "width": 932, "height": 430, "shape": "phone", "what": "large phone on its side" },
+    { "width": 599, "height": 1000, "shape": "phone", "what": "just too narrow" },
+    { "width": 800, "height": 479, "shape": "phone", "what": "just too low" },
+    { "width": 590, "height": 834, "shape": "phone", "what": "half of an 11-inch iPad" },
+    { "width": 375, "height": 1024, "shape": "phone", "what": "iPad Slide Over" },
+    { "width": 600, "height": 960, "shape": "stacked", "what": "7-inch tablet upright" },
+    { "width": 600, "height": 888, "shape": "stacked", "what": "7-inch tablet upright, its bars not counted" },
+    { "width": 960, "height": 600, "shape": "beside", "what": "7-inch tablet on its side" },
+    { "width": 800, "height": 1280, "shape": "stacked", "what": "10-inch tablet upright" },
+    { "width": 1280, "height": 800, "shape": "beside", "what": "10-inch tablet on its side" },
+    { "width": 800, "height": 632, "shape": "beside", "what": "10-inch tablet upright, half of the screen" },
+    { "width": 690, "height": 830, "shape": "beside", "what": "foldable upright, nearly square" },
+    { "width": 840, "height": 690, "shape": "beside", "what": "foldable on its side" },
+    { "width": 744, "height": 1133, "shape": "stacked", "what": "iPad mini upright" },
+    { "width": 1133, "height": 744, "shape": "beside", "what": "iPad mini on its side" },
+    { "width": 678, "height": 1024, "shape": "stacked", "what": "half of a 13-inch iPad" },
+    { "width": 1024, "height": 1366, "shape": "stacked", "what": "13-inch iPad upright" },
+    { "width": 1366, "height": 1024, "shape": "beside", "what": "13-inch iPad on its side" },
+    { "width": 600, "height": 799, "shape": "beside", "what": "just too low to stack" },
+    { "width": 720, "height": 899, "shape": "beside", "what": "just too square to stack" },
+    { "width": 720, "height": 900, "shape": "stacked", "what": "just tall enough" },
+    { "width": 900, "height": 900, "shape": "beside", "what": "square" }
+  ]
+}

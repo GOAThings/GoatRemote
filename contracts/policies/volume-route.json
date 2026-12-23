@@ -1200,6 +1200,17 @@
       "unknown": true
     }
   ],
+  "ends": [
+    { "key": "volumeDown", "volume": 0, "max": 100, "end": true },
+    { "key": "volumeDown", "volume": 1, "max": 100, "end": false },
+    { "key": "volumeUp", "volume": 100, "max": 100, "end": true },
+    { "key": "volumeUp", "volume": 15, "max": 15, "end": true },
+    { "key": "volumeUp", "volume": 0, "max": 100, "end": false },
+    { "key": "volumeUp", "volume": 99, "max": 100, "end": false },
+    { "key": "volumeUp", "volume": 50, "max": null, "end": false },
+    { "key": "volumeDown", "volume": null, "max": null, "end": false },
+    { "key": "mute", "volume": 0, "max": 100, "end": false }
+  ],
   "changed": [
     {
       "old": [

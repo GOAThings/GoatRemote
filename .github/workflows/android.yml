@@ -1,6 +1,6 @@
 name: Android
 
-# A app para telemóveis Android: testes do núcleo, o APK e o percurso todo num emulador contra a TV falsa
+# A app para telemóveis e tablets Android: testes do núcleo, o APK e o percurso todo em dois emuladores contra a TV falsa
 # (tools/AtvTool.java), com screenshots de cada passo.
 on:
   push:
@@ -82,15 +82,47 @@ jobs:
             ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || touch ../build/failed
             adb pull /sdcard/Android/data/cc.slokker.goatremote.debug/files/shots ../build/ || true
             adb logcat -d -t 2000 > ../build/shots/logcat.txt || true
+            cp -r app/build/reports/androidTests ../build/shots/report || true
             test ! -f ../build/failed
+      - name: Room for the tablet
+        run: |
+          rm -rf ~/.android/avd/test.avd ~/.android/avd/test.ini
+          mkdir -p build/tablet/shots
+          df -h /
+      # The same tests on a tablet: the one of the phone is skipped there and the one of the tablet runs, both ways up.
+      - name: Tests on a tablet
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_tablet
+          avd-name: tablet
+          disable-animations: true
+          working-directory: android
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || touch ../build/failed-tablet
+            adb pull /sdcard/Android/data/cc.slokker.goatremote.debug/files/shots ../build/tablet/ || true
+            adb logcat -d -t 2000 > ../build/tablet/shots/logcat.txt || true
+            cp -r app/build/reports/androidTests ../build/tablet/shots/report || true
+            test ! -f ../build/failed-tablet
       - name: Screenshots
         if: always()
         run: |
           cp build/fake-tv.log build/shots/ 2>/dev/null || true
-          cp -r android/app/build/reports/androidTests build/shots/report 2>/dev/null || true
+          cp build/fake-tv.log build/tablet/shots/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
           path: build/shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-tablet
+          path: build/tablet/shots
+          if-no-files-found: ignore
           retention-days: 14

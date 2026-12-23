@@ -22,6 +22,9 @@ class Options(private val prefs: SharedPreferences) {
     /** The names under the keys at the bottom of the remote (Options → Key names): on by default. */
     var keyNames by mutableStateOf(prefs.getBoolean(PrefKeys.KEY_NAMES, true))
         private set
+    /** On a tablet on its side, the arrows on the right and the panel on the left (Settings → Switch sides). */
+    var switchSides by mutableStateOf(prefs.getBoolean(PrefKeys.SWITCH_SIDES, false))
+        private set
     /** Dark, white, or following the phone (the default). */
     var theme by mutableStateOf(ThemeChoice.saved(prefs.getString(PrefKeys.THEME, null)))
         private set
@@ -35,6 +38,7 @@ class Options(private val prefs: SharedPreferences) {
     fun changeVolumeButtons(on: Boolean) { volumeButtons = on; prefs.edit().putBoolean(PrefKeys.VOLUME_BUTTONS, on).apply() }
     fun changeNumberKeys(on: Boolean) { numberKeys = on; prefs.edit().putBoolean(PrefKeys.NUMBER_KEYS, on).apply() }
     fun changeKeyNames(on: Boolean) { keyNames = on; prefs.edit().putBoolean(PrefKeys.KEY_NAMES, on).apply() }
+    fun changeSwitchSides(on: Boolean) { switchSides = on; prefs.edit().putBoolean(PrefKeys.SWITCH_SIDES, on).apply() }
     fun changeTheme(new: ThemeChoice) { theme = new; prefs.edit().putString(PrefKeys.THEME, new.name).apply() }
     fun changeLayout(new: RemoteLayout) { layout = new; prefs.edit().putString(PrefKeys.LAYOUT, new.name).remove(PrefKeys.DPAD_TAPS).apply() }
 }

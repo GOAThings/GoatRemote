@@ -84,6 +84,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -93,9 +94,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -105,6 +108,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,6 +120,7 @@ import cc.slokker.goatremote.RemoteViewModel
 import cc.slokker.goatremote.RemoteViewModel.Status
 import cc.slokker.goatremote.data.AppCatalog
 import cc.slokker.goatremote.data.OnScreen
+import cc.slokker.goatremote.data.RemoteShape
 import cc.slokker.goatremote.data.TvKind
 import cc.slokker.goatremote.tv.Key
 import kotlin.math.abs
@@ -131,7 +136,8 @@ enum class Sheet { APPS, CHANNELS, MORE, TVS, ADD }
 /**
  * O comando, com o visual do GoatTV: em cima o nome da TV (tocar escolhe outra), som e ligar; o canal do GoatTV quando
  * ele está a dar; ao meio a superfície de toque ou as setas; em baixo play/pausa, voltar e início, e por cima destes uma
- * fila com teclado, apps, recuar/avançar e mais.
+ * fila com teclado, apps, recuar/avançar e mais. On a tablet the rest is beside the pad instead of in sheets: see
+ * [TabletRemote].
  */
 @Composable
 fun RemoteScreen(vm: RemoteViewModel) {
@@ -147,59 +153,10 @@ fun RemoteScreen(vm: RemoteViewModel) {
     LaunchedEffect(vm.closeSheets) { sheet = null }
     LaunchedEffect(vm.showKeyboard) { if (vm.showKeyboard) sheet = null }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 12.dp)) {
-        Header(vm) { sheet = Sheet.TVS }
-        val now = vm.nowPlaying
-        if (now != null) {
-            Spacer(Modifier.height(14.dp))
-            NowCard(vm, now)
-        }
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            val connected = vm.status == Status.Connected
-            // A ligar (a abrir a app, a voltar de segundo plano) fica o comando escolhido, esbatido até a TV responder.
-            val live = connected || vm.status == Status.Connecting
-            if (live && vm.shownLayout == RemoteLayout.DPAD) {
-                Dpad(vm, ready = connected)
-            } else if (live && vm.shownLayout == RemoteLayout.NUMBERS) {
-                NumberPad(vm, ready = connected)
-            } else {
-                TouchSurface(vm)
-                SurfaceInfo(vm)
-            }
-            if (live) LayoutSwitch(vm, Modifier.align(Alignment.TopEnd).padding(12.dp))
-            androidx.compose.animation.AnimatedVisibility(
-                visible = volumeVisible,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 60.dp),
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut(),
-            ) { VolumeHud(vm) }
-        }
-        Spacer(Modifier.height(12.dp))
-        // As teclas pequenas, com o nome por baixo (Mais → Opções → Nomes das teclas), direto no fundo.
-        val names = vm.keyNames
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            SmallKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", names) { vm.showKeyboard = true }
-            SmallKey(Icons.Rounded.Apps, "Apps", "apps", names) { sheet = Sheet.APPS }
-            // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
-            if (vm.hasChannels) SmallKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", names) { sheet = Sheet.CHANNELS }
-            SmallKey(Icons.Rounded.FastRewind, Strings.rewind, "key:rewind", names, onHold = { vm.hold(Key.REWIND, it) }) { vm.press(Key.REWIND) }
-            SmallKey(Icons.Rounded.FastForward, Strings.forward, "key:fastForward", names, onHold = { vm.hold(Key.FAST_FORWARD, it) }) {
-                vm.press(Key.FAST_FORWARD)
-            }
-            SmallKey(Icons.Rounded.MoreHoriz, Strings.more, "more", names) { sheet = Sheet.MORE }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            PlayPauseKey { vm.press(Key.PLAY_PAUSE) }
-            GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 91.dp, filled = true, shape = RoundedCornerShape(12.dp),
-                onHold = { vm.hold(Key.BACK, it) }) {
-                vm.press(Key.BACK)
-            }
-            GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 70.dp, shape = KEY_SHAPE, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
-        }
-    }
+    val window = LocalConfiguration.current
+    val shape = RemoteShape.of(window.screenWidthDp, window.screenHeightDp)
+    if (shape == RemoteShape.PHONE) PhoneRemote(vm, volumeVisible) { sheet = it }
+    else TabletRemote(vm, shape, minOf(window.screenWidthDp, window.screenHeightDp), volumeVisible) { sheet = it }
 
     if (vm.showKeyboard) KeyboardSheet(vm) { vm.showKeyboard = false }
     when (sheet) {
@@ -213,33 +170,109 @@ fun RemoteScreen(vm: RemoteViewModel) {
 }
 
 @Composable
-private fun PlayPauseKey(onTap: () -> Unit) {
+private fun PhoneRemote(vm: RemoteViewModel, volumeVisible: Boolean, onSheet: (Sheet) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 12.dp)) {
+        Header(vm) { onSheet(Sheet.TVS) }
+        val now = vm.nowPlaying
+        if (now != null) {
+            Spacer(Modifier.height(14.dp))
+            NowCard(vm, now)
+        }
+        Spacer(Modifier.height(12.dp))
+        Pad(vm, volumeVisible, Modifier.weight(1f).fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        // As teclas pequenas, com o nome por baixo (Mais → Opções → Nomes das teclas), direto no fundo.
+        val names = vm.keyNames
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            SmallKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", names) { vm.showKeyboard = true }
+            SmallKey(Icons.Rounded.Apps, "Apps", "apps", names) { onSheet(Sheet.APPS) }
+            // Com o GoatTV a dar um canal, a lista abre-se no cartão dele.
+            if (vm.hasChannels) SmallKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", names) { onSheet(Sheet.CHANNELS) }
+            SmallKey(Icons.Rounded.FastRewind, Strings.rewind, "key:rewind", names, onHold = { vm.hold(Key.REWIND, it) }) { vm.press(Key.REWIND) }
+            SmallKey(Icons.Rounded.FastForward, Strings.forward, "key:fastForward", names, onHold = { vm.hold(Key.FAST_FORWARD, it) }) {
+                vm.press(Key.FAST_FORWARD)
+            }
+            SmallKey(Icons.Rounded.MoreHoriz, Strings.more, "more", names) { onSheet(Sheet.MORE) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            PlayPauseKey { vm.press(Key.PLAY_PAUSE) }
+            GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 91.dp, filled = true, shape = RoundedCornerShape(12.dp),
+                onHold = { vm.hold(Key.BACK, it) }) {
+                vm.press(Key.BACK)
+            }
+            GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 70.dp, shape = KEY_SHAPE, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
+        }
+    }
+}
+
+/**
+ * O meio do comando: a superfície, as setas ou os números, com o interruptor dos modos no canto e o volume por cima.
+ * On a tablet ([largest] is bigger) the arrows grow, and the numbers are left to the tab they have there.
+ */
+@Composable
+internal fun Pad(vm: RemoteViewModel, volumeVisible: Boolean, modifier: Modifier, largest: Dp = PHONE_WHEEL, scale: Float = 1f) {
+    val tablet = largest > PHONE_WHEEL
+    Box(modifier) {
+        val connected = vm.status == Status.Connected
+        // A ligar (a abrir a app, a voltar de segundo plano) fica o comando escolhido, esbatido até a TV responder.
+        val live = connected || vm.status == Status.Connecting
+        val layout = if (tablet && vm.shownLayout == RemoteLayout.NUMBERS) RemoteLayout.DPAD else vm.shownLayout
+        if (live && layout == RemoteLayout.DPAD) {
+            Dpad(vm, ready = connected, largest)
+        } else if (live && layout == RemoteLayout.NUMBERS) {
+            NumberPad(vm, ready = connected)
+        } else {
+            TouchSurface(vm)
+            SurfaceInfo(vm)
+        }
+        if (live) LayoutSwitch(vm, layout, numbers = vm.numbersAvailable && !tablet, scale, Modifier.align(Alignment.TopEnd).padding(12.dp * scale))
+        androidx.compose.animation.AnimatedVisibility(
+            visible = volumeVisible,
+            // On a tablet it goes in the free corner, level with the switch: over the bigger wheel it would hide an arrow.
+            modifier = if (tablet) Modifier.align(Alignment.TopStart).padding(12.dp * scale).padding(end = 90.dp * scale)
+            else Modifier.align(Alignment.TopCenter).padding(top = 60.dp),
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+        ) { Box(if (tablet) Modifier.heightIn(min = 36.dp * scale) else Modifier, contentAlignment = Alignment.CenterStart) { VolumeHud(vm) } }
+    }
+}
+
+/** The biggest wheel of arrows on a phone. */
+private val PHONE_WHEEL = 320.dp
+
+@Composable
+internal fun PlayPauseKey(size: Dp = 70.dp, shape: Shape = KEY_SHAPE, onTap: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
+    val scale = size / 70.dp
     Row(
-        Modifier.size(70.dp).glass(KEY_SHAPE, pressed).pressable(onTap) { pressed = it }
+        Modifier.size(size).glass(shape, pressed).pressable(onTap) { pressed = it }
             .semantics { contentDescription = Strings.playPause }
             .testTag("key:playPause"),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.PlayArrow, null, tint = Theme.text, modifier = Modifier.size(24.dp))
-        Icon(Icons.Rounded.Pause, null, tint = Theme.text, modifier = Modifier.size(22.dp).offset(x = (-4).dp))
+        Icon(Icons.Rounded.PlayArrow, null, tint = Theme.text, modifier = Modifier.size(24.dp * scale))
+        Icon(Icons.Rounded.Pause, null, tint = Theme.text, modifier = Modifier.size(22.dp * scale).offset(x = (-4).dp * scale))
     }
 }
 
 /** Uma tecla pequena por baixo da área das setas: o símbolo e, com [named], o nome por baixo. Sem fundo. */
 @Composable
-private fun SmallKey(
+internal fun SmallKey(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     tag: String,
     named: Boolean,
+    scale: Float = 1f,
+    width: Dp = 56.dp,
     onHold: ((Boolean) -> Unit)? = null,
     onTap: () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
     Column(
-        Modifier.size(56.dp, if (named) 52.dp else 48.dp).clip(KEY_SHAPE)
+        Modifier.size(width, (if (named) 52.dp else 48.dp) * scale).clip(KEY_SHAPE)
             .background(if (pressed) Theme.surfaceHigh else Color.Transparent)
             .pressable(onTap, onHold) { pressed = it }
             .semantics { contentDescription = label; role = Role.Button }
@@ -247,10 +280,10 @@ private fun SmallKey(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = Theme.text, modifier = Modifier.size(21.dp))
+        Icon(icon, null, tint = Theme.text, modifier = Modifier.size(21.dp * scale))
         if (named) {
-            Spacer(Modifier.height(4.dp))
-            Text(label, color = Theme.dim, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp * scale))
+            Text(label, color = Theme.dim, fontSize = 10.sp * scale, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -259,10 +292,10 @@ private fun SmallKey(
  * Ao centro, o nome da TV (tocar abre as TVs) com o estado por baixo; o som à esquerda e ligar à direita.
  */
 @Composable
-private fun Header(vm: RemoteViewModel, onTvs: () -> Unit) {
+internal fun Header(vm: RemoteViewModel, scale: Float = 1f, keyShape: Shape = KEY_SHAPE, onTvs: () -> Unit) {
     val muted = vm.state.muted == true
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GlassKey(Icons.Rounded.VolumeOff, Strings.mute, "key:mute", 42.dp, if (muted) Theme.accent else Theme.text, shape = KEY_SHAPE) {
+        GlassKey(Icons.Rounded.VolumeOff, Strings.mute, "key:mute", 42.dp * scale, if (muted) Theme.accent else Theme.text, shape = keyShape) {
             vm.press(Key.MUTE)
         }
         Column(
@@ -272,17 +305,17 @@ private fun Header(vm: RemoteViewModel, onTvs: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(vm.current?.name ?: "GoatRemote", color = Theme.text, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                Text(vm.current?.name ?: "GoatRemote", color = Theme.text, fontSize = 25.sp * scale, fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.6).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Theme.dim, modifier = Modifier.padding(start = 2.dp).size(22.dp))
+                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Theme.dim, modifier = Modifier.padding(start = 2.dp).size(22.dp * scale))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor(vm)))
                 Spacer(Modifier.width(7.dp))
-                Text(subtitle(vm), color = Theme.dim, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle(vm), color = Theme.dim, fontSize = 15.sp * scale, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        GlassKey(Icons.Rounded.PowerSettingsNew, Strings.power, "key:power", 42.dp, if (vm.state.isOn == false) Theme.dim else Theme.power, shape = KEY_SHAPE) {
+        GlassKey(Icons.Rounded.PowerSettingsNew, Strings.power, "key:power", 42.dp * scale, if (vm.state.isOn == false) Theme.dim else Theme.power, shape = keyShape) {
             vm.press(Key.POWER)
         }
     }
@@ -290,11 +323,12 @@ private fun Header(vm: RemoteViewModel, onTvs: () -> Unit) {
 
 /** Os botões do comando: quadrados de cantos redondos, como no GoatTV. */
 private val KEY_SHAPE = RoundedCornerShape(8.dp)
-/** A área das setas, da superfície e dos números, e o cartão do canal. */
-private val PANEL_SHAPE = RoundedCornerShape(12.dp)
+/** A área das setas, da superfície e dos números, e o cartão do canal: num tablet, com os cantos mais redondos. */
+internal val LocalPanelShape = staticCompositionLocalOf { RoundedCornerShape(12.dp) }
 
 /** O tabuleiro liso da área das setas (sem o brilho de antes). */
-private fun Modifier.tray(): Modifier = clip(PANEL_SHAPE).background(Theme.card)
+@Composable
+internal fun Modifier.tray(): Modifier = clip(LocalPanelShape.current).background(Theme.card)
 
 /**
  * The channel GoatTV is playing, on one line: logo, programme (or channel), number · channel · time left, and the
@@ -302,7 +336,7 @@ private fun Modifier.tray(): Modifier = clip(PANEL_SHAPE).background(Theme.card)
  * the Channels key below.
  */
 @Composable
-private fun NowCard(vm: RemoteViewModel, channel: TvChannel) {
+internal fun NowCard(vm: RemoteViewModel, channel: TvChannel) {
     // Com o /now do GoatTV: o programa, quanto falta e a barra; sem ele, só o canal.
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -351,21 +385,21 @@ private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
 
 /** Superfície de toque, setas ou números; a escolha fica guardada. */
 @Composable
-private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
+private fun LayoutSwitch(vm: RemoteViewModel, shown: RemoteLayout, numbers: Boolean, scale: Float, modifier: Modifier) {
     Row(modifier.clip(RoundedCornerShape(8.dp)).background(Theme.chip).padding(3.dp)) {
         for ((layout, icon, label) in listOfNotNull(
             Triple(RemoteLayout.TOUCH, Icons.Rounded.TouchApp, Strings.touchSurface),
             Triple(RemoteLayout.DPAD, Icons.Rounded.Gamepad, Strings.arrows),
-            Triple(RemoteLayout.NUMBERS, Icons.Rounded.Dialpad, Strings.numbers).takeIf { vm.numbersAvailable },
+            Triple(RemoteLayout.NUMBERS, Icons.Rounded.Dialpad, Strings.numbers).takeIf { numbers },
         )) {
-            val on = vm.shownLayout == layout
+            val on = shown == layout
             Box(
-                Modifier.size(38.dp, 30.dp).clip(RoundedCornerShape(6.dp)).background(if (on) Theme.primary else Color.Transparent)
+                Modifier.size(38.dp * scale, 30.dp * scale).clip(RoundedCornerShape(6.dp)).background(if (on) Theme.primary else Color.Transparent)
                     .clickable { vm.changeLayout(layout) }
                     .semantics { contentDescription = label; selected = on }
                     .testTag("layout:" + layout.name.lowercase()),
                 contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, tint = if (on) Theme.onPrimary else Theme.dim, modifier = Modifier.size(17.dp)) }
+            ) { Icon(icon, null, tint = if (on) Theme.onPrimary else Theme.dim, modifier = Modifier.size(17.dp * scale)) }
         }
     }
 }
@@ -375,13 +409,14 @@ private fun LayoutSwitch(vm: RemoteViewModel, modifier: Modifier) {
  * centro do espaço por baixo do interruptor dos modos (48 dp: 12 de margem + 36 dele), com a mesma folga em cima e em baixo.
  */
 @Composable
-private fun NumberPad(vm: RemoteViewModel, ready: Boolean) {
-    BoxWithConstraints(
-        Modifier.fillMaxSize().tray().padding(start = 20.dp, end = 20.dp, top = 60.dp, bottom = 12.dp).testTag("numbers"),
-        contentAlignment = Alignment.Center,
-    ) {
-        val gap = 26.dp
-        val side = minOf((maxWidth - gap * 2) / 3, (maxHeight - gap * 3) / 4, 72.dp)
+private fun NumberPad(vm: RemoteViewModel, ready: Boolean) =
+    NumberGrid(vm, ready, Modifier.fillMaxSize().tray().padding(start = 20.dp, end = 20.dp, top = 60.dp, bottom = 12.dp))
+
+/** The twelve number keys in the middle of the space they get, up to [largest] each. */
+@Composable
+internal fun NumberGrid(vm: RemoteViewModel, ready: Boolean, modifier: Modifier, gap: Dp = 26.dp, largest: Dp = 72.dp) {
+    BoxWithConstraints(modifier.testTag("numbers"), contentAlignment = Alignment.Center) {
+        val side = minOf((maxWidth - gap * 2) / 3, (maxHeight - gap * 3) / 4, largest)
         Column(Modifier.alpha(if (ready) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in 0 until 3) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -571,7 +606,6 @@ private class Ripple(val id: Int, val point: Offset, val strong: Boolean)
 /** A superfície de toque. Deslizar anda (um passo por cada bocado de dedo), tocar é OK, manter é OK longo. */
 @Composable
 private fun TouchSurface(vm: RemoteViewModel) {
-    val shape = PANEL_SHAPE
     val ripples = remember { mutableStateListOf<Ripple>() }
     var nextRipple by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -660,7 +694,7 @@ private fun TouchSurface(vm: RemoteViewModel) {
  * As setas e o OK, como num comando físico. Manter uma seta repete-a, cada vez mais depressa; manter o OK é o OK longo.
  */
 @Composable
-private fun Dpad(vm: RemoteViewModel, ready: Boolean) {
+private fun Dpad(vm: RemoteViewModel, ready: Boolean, largest: Dp) {
     // A tecla acesa e o brilho dela: acende ao tocar e apaga devagar ao largar, nunca antes de LIT_MIN_MS (num toque
     // rápido, só enquanto o dedo estava em cima, mal se via).
     var lit by remember { mutableStateOf<Key?>(null) }
@@ -668,8 +702,11 @@ private fun Dpad(vm: RemoteViewModel, ready: Boolean) {
     var fade by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     DisposableEffect(vm.keyHold) { onDispose { vm.keyHold.end() } }
-    BoxWithConstraints(Modifier.fillMaxSize().tray().padding(20.dp), contentAlignment = Alignment.Center) {
-        val side = minOf(maxWidth, maxHeight, 320.dp)
+    BoxWithConstraints(Modifier.fillMaxSize().tray(), contentAlignment = Alignment.Center) {
+        val room = minOf(maxWidth, maxHeight)
+        val side = minOf(room - (if (largest > PHONE_WHEEL) room * 0.12f else 40.dp), largest)
+        // On a tablet the arrows and the OK grow with the wheel; a phone's keep their size.
+        val scale = (side / PHONE_WHEEL).coerceAtLeast(1f)
         Box(
             Modifier.size(side)
                 .alpha(if (ready) 1f else 0.4f)
@@ -763,12 +800,12 @@ private fun Dpad(vm: RemoteViewModel, ready: Boolean) {
                 drawCircle(wheelLine, radius - line / 2, style = Stroke(line))
             }
             val edge = side * 0.07f
-            val arrow = Modifier.size(34.dp)
+            val arrow = Modifier.size(34.dp * scale)
             Icon(Icons.Rounded.KeyboardArrowUp, null, tint = Theme.text, modifier = Modifier.align(Alignment.TopCenter).padding(top = edge).then(arrow))
             Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Theme.text, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = edge).then(arrow))
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, null, tint = Theme.text, modifier = Modifier.align(Alignment.CenterStart).padding(start = edge).then(arrow))
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Theme.text, modifier = Modifier.align(Alignment.CenterEnd).padding(end = edge).then(arrow))
-            Text("OK", color = Theme.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.align(Alignment.Center))
+            Text("OK", color = Theme.text, fontSize = 22.sp * scale, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.align(Alignment.Center))
         }
     }
 }

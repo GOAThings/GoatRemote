@@ -65,6 +65,18 @@ enum Shapes {
     static let panel: CGFloat = 12
 }
 
+private struct PanelCornerKey: EnvironmentKey {
+    static let defaultValue = Shapes.panel
+}
+
+extension EnvironmentValues {
+    /// The corners of the pad, the channel card and the panel: rounder on an iPad.
+    var panelCorner: CGFloat {
+        get { self[PanelCornerKey.self] }
+        set { self[PanelCornerKey.self] = newValue }
+    }
+}
+
 /// O fundo do cartão do que está a dar: o gradiente do GoatTV e um brilho no canto.
 struct HeroBackground<S: Shape>: View {
     let shape: S
@@ -84,8 +96,10 @@ struct HeroBackground<S: Shape>: View {
 
 /// O tabuleiro liso da área das setas, da superfície e dos números.
 struct TrayBackground: View {
+    @Environment(\.panelCorner) private var corner
+
     var body: some View {
-        RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous).fill(Theme.card)
+        RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Theme.card)
     }
 }
 
@@ -135,16 +149,23 @@ enum GoatFont {
     static func font(_ size: CGFloat, _ weight: Font.Weight) -> Font {
         let key = "\(size)/\(value(weight))"
         if let font = cache[key] { return font }
-        let font: Font
-        if let descriptor {
-            let weighted = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: weightAxis) as CFNumber, value(weight))
-            let varied = CTFontDescriptorCreateCopyWithVariation(weighted, NSNumber(value: opticalSizeAxis) as CFNumber, min(max(size, 14), 32))
-            font = Font(CTFontCreateWithFontDescriptor(varied, size, nil))
-        } else {
-            font = .system(size: size, weight: weight)
-        }
+        let font = coreText(size, weight).map { Font($0) } ?? .system(size: size, weight: weight)
         cache[key] = font
         return font
+    }
+
+    private static func coreText(_ size: CGFloat, _ weight: Font.Weight) -> CTFont? {
+        guard let descriptor else { return nil }
+        let weighted = CTFontDescriptorCreateCopyWithVariation(descriptor, NSNumber(value: weightAxis) as CFNumber, value(weight))
+        let varied = CTFontDescriptorCreateCopyWithVariation(weighted, NSNumber(value: opticalSizeAxis) as CFNumber, min(max(size, 14), 32))
+        return CTFontCreateWithFontDescriptor(varied, size, nil)
+    }
+
+    /// How wide a text on one line is, to share a row between names.
+    static func width(_ text: String, _ size: CGFloat, _ weight: Font.Weight) -> CGFloat {
+        let font = coreText(size, weight) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.init(kCTFontAttributeName as String): font]))
+        return CTLineGetTypographicBounds(line, nil, nil, nil)
     }
 
     private static func value(_ weight: Font.Weight) -> CGFloat {

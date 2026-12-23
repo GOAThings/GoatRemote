@@ -1,10 +1,8 @@
 package cc.slokker.goatremote
 
-import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -18,14 +16,10 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.BeforeClass
-import org.junit.Rule
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -36,29 +30,11 @@ import org.junit.runner.RunWith
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
-class RemoteUiTest {
-    @get:Rule
-    val rule = createAndroidComposeRule<MainActivity>()
-
-    private var step = 0
-
+class RemoteUiTest : FakeTvTest() {
     @Test
     fun pairAndControl() {
-        // Juntar a TV pelo IP e emparelhar com o código que ela mostra.
-        rule.waitUntilExactlyOneExists(hasTestTag("manual-ip"), 10_000)
-        shot("start")
-        rule.onNodeWithTag("manual-ip").performTextInput(HOST)
-        rule.onNodeWithTag("pair-ip").performClick()
-        rule.waitUntilExactlyOneExists(hasTestTag("code-field"), 20_000)
-        shot("code")
-        val code = waitFor("code")
-        assertEquals("A TV falsa não mostrou código", 6, code.length)
-        rule.onNodeWithTag("code-field").performTextInput(code)
-
-        // O comando.
-        rule.waitUntilExactlyOneExists(hasTestTag("status"), 20_000)
-        pause(1.0)
-        shot("remote")
+        assumeFalse("A tablet has its own layout: TabletUiTest", Device.largeScreen(rule.activity))
+        pair()
 
         // A superfície: tocar, deslizar nos quatro sentidos, manter.
         val pad = rule.onNodeWithTag("touchpad")
@@ -148,13 +124,14 @@ class RemoteUiTest {
         rule.onNodeWithTag("channels-list").performScrollToNode(hasTestTag("channel:News 24"))
         rule.onAllNodesWithTag("channel:News 24")[0].performClick()
         // Espera pela segunda tentativa (a seguir a abrir o GoatTV); a folha fica aberta, com o canal novo como atual.
-        rule.waitUntil(15_000) { fetch("log")?.lines()?.contains("goattv /play/news 24/hd") == true }
+        rule.waitUntil(15_000) { "goattv /play/news 24/hd" in tvLog() }
         rule.onNodeWithTag("channels-list").assertExists()
         pause(0.5)
         shot("channel-played")
 
         // O que a TV falsa recebeu.
-        val log = fetch("log") ?: ""
+        val lines = tvLog()
+        val log = lines.joinToString("\n")
         File(shotsDir, "fake-tv-log.txt").writeText(log)
         val expected = listOf(
             "emparelhado", "tecla DPAD_CENTER", "tecla DPAD_UP", "tecla DPAD_DOWN", "tecla DPAD_LEFT", "tecla DPAD_RIGHT",
@@ -165,65 +142,11 @@ class RemoteUiTest {
         val missing = expected.filterNot { log.contains(it) }
         assertTrue("Falta no registo da TV: $missing", missing.isEmpty())
         // Linhas inteiras: o primeiro /play deu 409, o launcher abriu o GoatTV e o segundo mudou de canal.
-        val lines = log.lines()
         val channelsMissing = listOf("goattv /channels", "goattv /logo/rtp1", "goattv /play/news 24/hd 409",
             "launcher /open/cc.slokker.itv", "goattv /play/news 24/hd").filterNot { it in lines }
         assertTrue("Falta no registo da TV: $channelsMissing", channelsMissing.isEmpty())
         assertTrue("O GoatTV não se abriu antes de tentar outra vez",
             lines.indexOf("goattv /play/news 24/hd 409") < lines.indexOf("launcher /open/cc.slokker.itv") &&
                 lines.indexOf("launcher /open/cc.slokker.itv") < lines.lastIndexOf("goattv /play/news 24/hd"))
-    }
-
-    // ---- Ajudas ----
-
-    private fun pause(seconds: Double) {
-        rule.waitForIdle()
-        Thread.sleep((seconds * 1000).toLong())
-    }
-
-    /** O ecrã inteiro (com as folhas e o diálogo, que são janelas à parte). */
-    private fun shot(name: String) {
-        rule.waitForIdle()
-        step++
-        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        File(shotsDir, "%02d-%s.png".format(step, name)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    private fun fetch(path: String): String? = runCatching {
-        val c = URL("http://$HOST:7000/$path").openConnection() as HttpURLConnection
-        c.connectTimeout = 3000
-        c.readTimeout = 3000
-        try {
-            c.inputStream.bufferedReader().readText()
-        } finally {
-            c.disconnect()
-        }
-    }.getOrNull()
-
-    private fun waitFor(path: String, timeoutMs: Long = 15_000): String {
-        val until = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < until) {
-            fetch(path)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
-            Thread.sleep(500)
-        }
-        return ""
-    }
-
-    companion object {
-        /** O computador visto do emulador. */
-        const val HOST = "10.0.2.2"
-
-        val shotsDir: File by lazy {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            File(context.getExternalFilesDir(null), "shots").apply { mkdirs() }
-        }
-
-        /** Começa sem TVs (como uma instalação nova). */
-        @BeforeClass
-        @JvmStatic
-        fun reset() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            for (name in listOf("tvs", "options", "companion")) context.getSharedPreferences(name, 0).edit().clear().commit()
-        }
     }
 }

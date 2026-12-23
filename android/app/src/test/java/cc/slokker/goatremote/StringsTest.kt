@@ -13,6 +13,7 @@ class StringsTest {
         val json = Contracts.obj("strings.json")
         val strings = json.getJSONObject("strings")
         val phone = json.getJSONObject("phone").getJSONObject("android")
+        val tablet = json.getJSONObject("tablet").getJSONObject("android")
         val mine = Strings.table.toMap()
         val expected = strings.keys().asSequence().filter { key ->
             strings.getJSONObject(key).getJSONArray("platforms").let { a -> (0 until a.length()).any { a.getString(it) == "android" } }
@@ -27,9 +28,17 @@ class StringsTest {
                     val override = entry.optJSONObject("android") ?: JSONObject()
                     val want = override.optString(lang).ifEmpty { entry.getString(lang) }.replace("{phone}", phone.getString(lang))
                     assertEquals("$key ($lang)", want, text())
+                    // On a tablet the same text, with the tablet's word.
+                    Strings.tablet = true
+                    val word = tablet.getString(lang)
+                    val there = want.replace(phone.getString(lang), word)
+                        .replace(phone.getString(lang).replaceFirstChar { it.uppercase() }, word.replaceFirstChar { it.uppercase() })
+                    assertEquals("$key ($lang, tablet)", there, text())
+                    Strings.tablet = false
                 }
             }
         } finally {
+            Strings.tablet = false
             Locale.setDefault(saved)
         }
         assertTrue(mine.size > 100)

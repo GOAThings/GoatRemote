@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.text.style.TextAlign
@@ -41,8 +44,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -108,6 +113,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Shield
@@ -121,6 +127,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -260,59 +267,73 @@ fun KeyboardSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
  */
 @Composable
 fun AppsSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
-    LaunchedEffect(Unit) { vm.refreshApps() }
     GoatSheet(onDismiss) {
         SheetTitle("Apps")
-        LazyVerticalGrid(
-            modifier = Modifier.testTag("apps-grid"),
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val full = GridItemSpan(2)
-            if (vm.installedApps.isEmpty()) {
-                if (vm.recentApps.isNotEmpty()) {
-                    item(span = { full }) { Section(Strings.openedOnThisTv) }
-                    items(vm.recentApps) { pkg ->
-                        val known = AppCatalog.app(pkg)
-                        AppTile(vm, TvApp(pkg, AppCatalog.name(pkg), color = known?.let { "#%06X".format(it.color) }), remoteImage = false, onDismiss)
-                    }
+        AppsGrid(vm, 2, PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp), onLaunched = onDismiss)
+    }
+}
+
+/** The apps themselves: in their sheet on a phone, in a tab on a tablet (which stays open, so it asks again after a reconnection). */
+@Composable
+internal fun AppsGrid(
+    vm: RemoteViewModel,
+    columns: Int,
+    padding: PaddingValues,
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    onLaunched: () -> Unit = {},
+) {
+    LaunchedEffect(vm.current?.id, vm.status == RemoteViewModel.Status.Connected) { vm.refreshApps() }
+    LazyVerticalGrid(
+        modifier = modifier.testTag("apps-grid"),
+        state = state,
+        columns = GridCells.Fixed(columns),
+        contentPadding = padding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (vm.installedApps.isEmpty()) {
+            if (vm.recentApps.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Section(Strings.openedOnThisTv) }
+                items(vm.recentApps) { pkg ->
+                    val known = AppCatalog.app(pkg)
+                    AppTile(vm, TvApp(pkg, AppCatalog.name(pkg), color = known?.let { "#%06X".format(it.color) }), remoteImage = false, onLaunched)
                 }
-                item(span = { full }) {
-                    Column(Modifier.padding(top = 4.dp).fillMaxWidth().card(RoundedCornerShape(18.dp)).padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Apps, null, tint = Theme.text, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(Strings.allTheTvsAppsHere, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            if (vm.recentApps.isEmpty()) {
-                                Strings.androidTvsDontShareTheirApp
-                            } else {
-                                Strings.withGoatlauncherOnTheTvAll
-                            },
-                            color = Theme.dim, fontSize = 13.sp,
-                        )
-                    }
-                }
-            } else {
-                val byPackage = vm.installedApps.associateBy { it.pkg }
-                val recent = vm.recentApps.mapNotNull { byPackage[it] }.take(4)
-                if (recent.isNotEmpty()) {
-                    item(span = { full }) { Section(Strings.recentlyOpened) }
-                    items(recent, key = { "r:" + it.pkg }) { AppTile(vm, it, true, onDismiss) }
-                    item(span = { full }) { Section(Strings.allApps) }
-                }
-                items(vm.installedApps, key = { it.pkg }) { AppTile(vm, it, true, onDismiss) }
             }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 4.dp).fillMaxWidth().card(RoundedCornerShape(18.dp)).padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Apps, null, tint = Theme.text, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(Strings.allTheTvsAppsHere, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (vm.recentApps.isEmpty()) {
+                            Strings.androidTvsDontShareTheirApp
+                        } else {
+                            Strings.withGoatlauncherOnTheTvAll
+                        },
+                        color = Theme.dim, fontSize = 13.sp,
+                    )
+                }
+            }
+        } else {
+            val byPackage = vm.installedApps.associateBy { it.pkg }
+            // Two rows on a phone, one on a tablet.
+            val recent = vm.recentApps.mapNotNull { byPackage[it] }.take(if (columns == 2) 4 else columns)
+            if (recent.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Section(Strings.recentlyOpened) }
+                items(recent, key = { "r:" + it.pkg }) { AppTile(vm, it, true, onLaunched) }
+                item(span = { GridItemSpan(maxLineSpan) }) { Section(Strings.allApps) }
+            }
+            items(vm.installedApps, key = { it.pkg }) { AppTile(vm, it, true, onLaunched) }
         }
     }
 }
 
 @Composable
-private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onDismiss: () -> Unit) {
+private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onLaunched: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val tint = app.tint?.let(::hexColor) ?: Theme.surfaceHigh
     // Na cor da app, o texto é branco; sem cor, o do tema.
@@ -323,7 +344,7 @@ private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onDis
             .background(Brush.linearGradient(listOf(tint, tint.copy(alpha = 0.6f))))
             .clickable {
                 vm.launch(app)
-                onDismiss()
+                onLaunched()
             }
             .semantics { contentDescription = app.label }
             .testTag("app:" + app.label),
@@ -629,60 +650,91 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                     .testTag("more-keys"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for (row in MORE_KEYS.chunked(4)) {
+                for (row in moreKeys(vm).chunked(4)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((key, icon, title) in row) Box(Modifier.weight(1f)) { MoreKey(vm, key, icon, title()) }
+                        for (key in row) MoreKey(key, Modifier.weight(1f).heightIn(min = 68.dp))
                     }
                 }
             }
         } else {
-            val context = LocalContext.current
             Column(
                 Modifier.padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).testTag("more-grid"),
             ) {
-                Column(Modifier.fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(horizontal = 14.dp)) {
-                    if (vm.tvHasLauncher) {
-                        TvPanelRow({ OptionIcon(Icons.Rounded.Tv, Theme.accent) }) { tvPanel = true }
-                        HorizontalDivider(color = Theme.line)
-                    }
-                    Option(Icons.Rounded.Vibration, Theme.green, Strings.vibration, null, vm.haptics, vm::changeHaptics)
-                    HorizontalDivider(color = Theme.line)
-                    Option(Icons.Rounded.VolumeUp, Theme.accent2, Strings.phoneVolumeButtons, Strings.changeTheTvsVolumeWhileThe,
-                        vm.volumeButtons, vm::changeVolumeButtons)
-                    HorizontalDivider(color = Theme.line)
-                    // Number keys only for an Android TV: an Apple TV has no number keys.
-                    if (vm.numberKeysApply) {
-                        Option(Icons.Rounded.Dialpad, Theme.orange, Strings.numberKeys, Strings.showTheNumberPadOn, vm.numberKeys, vm::changeNumberKeys,
-                            tag = "opt:numberKeys")
-                        HorizontalDivider(color = Theme.line)
-                    }
-                    Option(Icons.Rounded.Subtitles, Theme.teal, Strings.keyNames, Strings.showTheNamesUnderTheKeys, vm.keyNames, vm::changeKeyNames,
-                        tag = "opt:keyNames")
-                    HorizontalDivider(color = Theme.line)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("opt:theme"), verticalAlignment = Alignment.CenterVertically) {
-                        OptionIcon(Icons.Rounded.Contrast, Theme.dim)
-                        Text(Strings.theme, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                        val choices = ThemeChoice.entries
-                        Segmented(
-                            listOf(Strings.themeSystem to "theme:system", Strings.themeDark to "theme:dark", Strings.themeLight to "theme:light"),
-                            choices.indexOf(vm.theme), { vm.changeTheme(choices[it]) }, Modifier.height(36.dp),
-                        )
-                    }
-                    HorizontalDivider(color = Theme.line)
-                    UpdateRow { OptionIcon(Icons.Rounded.Download, Theme.accent) }
-                    HorizontalDivider(color = Theme.line)
-                    LinkRow(Icons.AutoMirrored.Rounded.Notes, Strings.diagnostics, Strings.whatTheAppDidToSend, "opt:diagnostics") { diagnostics = true }
-                    HorizontalDivider(color = Theme.line)
-                    // A política de privacidade abre no browser do telemóvel (a app não tem conta).
-                    LinkRow(Icons.Rounded.Shield, Strings.privacyPolicy, Strings.whatTheAppKeepsAndSends, "opt:privacy") {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
-                            .onFailure { DebugLog.add("Privacy policy: no browser ($it)") }
-                    }
-                }
+                OptionsList(vm, Modifier.fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(horizontal = 14.dp),
+                    onTvPanel = { tvPanel = true }, onDiagnostics = { diagnostics = true })
                 Spacer(Modifier.height(24.dp))
             }
         }
     }
+}
+
+/**
+ * The options: in More on a phone, in the Settings tab on a tablet. There the numbers have their own tab, so the option
+ * that shows them on the pad is left out. [sides]: the pad and the panel are side by side, and can switch.
+ */
+@Composable
+internal fun OptionsList(vm: RemoteViewModel, modifier: Modifier, tablet: Boolean = false, sides: Boolean = false, onTvPanel: () -> Unit,
+    onDiagnostics: () -> Unit) {
+    val context = LocalContext.current
+    Column(modifier) {
+        if (vm.tvHasLauncher) {
+            TvPanelRow({ OptionIcon(Icons.Rounded.Tv, Theme.accent) }, onTvPanel)
+            HorizontalDivider(color = Theme.line)
+        }
+        if (vm.canVibrate) {
+            Option(Icons.Rounded.Vibration, Theme.green, Strings.vibration, null, vm.haptics, vm::changeHaptics)
+            HorizontalDivider(color = Theme.line)
+        }
+        Option(Icons.Rounded.VolumeUp, Theme.accent2, Strings.phoneVolumeButtons, Strings.changeTheTvsVolumeWhileThe,
+            vm.volumeButtons, vm::changeVolumeButtons)
+        HorizontalDivider(color = Theme.line)
+        // Number keys only for an Android TV: an Apple TV has no number keys.
+        if (vm.numberKeysApply && !tablet) {
+            Option(Icons.Rounded.Dialpad, Theme.orange, Strings.numberKeys, Strings.showTheNumberPadOn, vm.numberKeys, vm::changeNumberKeys,
+                tag = "opt:numberKeys")
+            HorizontalDivider(color = Theme.line)
+        }
+        Option(Icons.Rounded.Subtitles, Theme.teal, Strings.keyNames, Strings.showTheNamesUnderTheKeys, vm.keyNames, vm::changeKeyNames,
+            tag = "opt:keyNames")
+        HorizontalDivider(color = Theme.line)
+        if (sides) {
+            Option(Icons.Rounded.SwapHoriz, Theme.orange, Strings.switchSides, Strings.moveTheArrowsToTheOther, vm.switchSides, vm::changeSwitchSides,
+                tag = "opt:switchSides")
+            HorizontalDivider(color = Theme.line)
+        }
+        // Where there's no room for both, the choices go under the name.
+        FlowRow(Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("opt:theme"), verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OptionIcon(Icons.Rounded.Contrast, Theme.dim)
+                Text(Strings.theme, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            }
+            val choices = ThemeChoice.entries
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                Segmented(
+                    listOf(Strings.themeSystem to "theme:system", Strings.themeDark to "theme:dark", Strings.themeLight to "theme:light"),
+                    choices.indexOf(vm.theme), { vm.changeTheme(choices[it]) }, Modifier.height(36.dp),
+                )
+            }
+        }
+        HorizontalDivider(color = Theme.line)
+        UpdateRow { OptionIcon(Icons.Rounded.Download, Theme.accent) }
+        HorizontalDivider(color = Theme.line)
+        LinkRow(Icons.AutoMirrored.Rounded.Notes, Strings.diagnostics, Strings.whatTheAppDidToSend, "opt:diagnostics", onDiagnostics)
+        HorizontalDivider(color = Theme.line)
+        // A política de privacidade abre no browser do telemóvel (a app não tem conta).
+        LinkRow(Icons.Rounded.Shield, Strings.privacyPolicy, Strings.whatTheAppKeepsAndSends, "opt:privacy") {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
+                .onFailure { DebugLog.add("Privacy policy: no browser ($it)") }
+        }
+    }
+}
+
+/** A key of the Keys tab. On a tablet the keyboard and the channels can be among them. */
+internal class PanelKey(val icon: ImageVector, val title: String, val tag: String, val onHold: ((Boolean) -> Unit)? = null, val onTap: () -> Unit)
+
+internal fun moreKeys(vm: RemoteViewModel): List<PanelKey> = MORE_KEYS.map { (key, icon, title) ->
+    PanelKey(icon, title(), "key:" + key.id, { vm.hold(key, it) }) { vm.press(key) }
 }
 
 /** As teclas do separador Teclas, quatro por linha. */
@@ -861,21 +913,29 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
     }
 }
 
+/** [modifier] gives the key its size; [scale] and [shape] are for the bigger keys of a tablet. */
 @Composable
-private fun MoreKey(vm: RemoteViewModel, key: Key, icon: ImageVector, title: String) {
+internal fun MoreKey(
+    key: PanelKey,
+    modifier: Modifier,
+    scale: Float = 1f,
+    shape: Shape = RoundedCornerShape(8.dp),
+    padding: PaddingValues = PaddingValues(vertical = 11.dp),
+) {
     var pressed by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp).glass(RoundedCornerShape(8.dp), pressed)
-            .pressable({ vm.press(key) }, { vm.hold(key, it) }) { pressed = it }
-            .padding(vertical = 11.dp)
-            .semantics { contentDescription = title }
-            .testTag("key:" + key.id),
+        modifier.glass(shape, pressed)
+            .pressable(key.onTap, key.onHold) { pressed = it }
+            .padding(padding)
+            .semantics { contentDescription = key.title }
+            .testTag(key.tag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = Theme.text, modifier = Modifier.centreClock(icon, 22.dp).size(22.dp))
-        Spacer(Modifier.height(6.dp))
-        Text(title, color = Theme.dim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val icon = 22.dp * scale
+        Icon(key.icon, null, tint = Theme.text, modifier = Modifier.centreClock(key.icon, icon).size(icon))
+        Spacer(Modifier.height(6.dp * scale))
+        Text(key.title, color = Theme.dim, fontSize = 12.sp * scale, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1056,7 +1116,8 @@ fun AddTvSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
 fun AddTvScreen(vm: RemoteViewModel) {
     var diagnostics by remember { mutableStateOf(false) }
     if (diagnostics) DiagnosticsSheet { diagnostics = false }
-    Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+    // On a tablet the list keeps the width of its sheet, in the middle.
+    Column(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp).padding(top = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Strings.addATv, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             // Antes de haver uma TV não há o Mais: o diagnóstico fica aqui também.

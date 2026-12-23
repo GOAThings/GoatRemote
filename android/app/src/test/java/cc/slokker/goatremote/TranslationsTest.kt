@@ -38,6 +38,14 @@ class TranslationsTest {
         }
         val missing = english.filter { it !in first && it.replace("phone", "iPhone") !in first }
         assertTrue("not translated: $missing", missing.isEmpty())
+        // A text that names the device is there for a tablet and an iPad too (the Local Network hint only for the iPad).
+        val lower = first.map { it.lowercase() }.toSet()
+        val named = english.map { it.lowercase() }.filter { "phone" in it }
+        assertTrue(named.size >= 4)
+        for (text in named) for (word in listOf("tablet", "ipad")) {
+            if (word == "tablet" && "local network" in text) continue
+            assertTrue("not translated: $text for $word", text.replace("phone", word) in lower)
+        }
     }
 
     @Test

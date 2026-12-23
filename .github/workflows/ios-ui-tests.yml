@@ -1,6 +1,6 @@
 name: iOS UI tests
 
-# A app no simulador do iPhone contra a TV falsa (tools/AtvTool.java), com screenshots de cada passo.
+# A app no simulador do iPhone e no do iPad contra a TV falsa (tools/AtvTool.java), com screenshots de cada passo.
 # Corre a cada push para o main (a regressão de interface do iPhone) e quando se pede (demora uns minutos).
 on:
   push:
@@ -51,11 +51,25 @@ jobs:
             -resultBundlePath build/UITests.xcresult \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             test 2>&1 | tee build/xcodebuild.log | grep -E "error:|Test Case|XCTAssert|failed|TEST (SUCCEEDED|FAILED)|BUILD FAILED" || true
-          grep -qE "TEST (SUCCEEDED|FAILED)" build/xcodebuild.log
+          grep -q "TEST SUCCEEDED" build/xcodebuild.log
+      # The same tests on an iPad: the one of the iPhone is skipped there and the one of the iPad runs, both ways up.
+      - name: Tests on an iPad
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcrun simctl shutdown "$SIM"
+          IPAD=$(xcrun simctl list devices available | grep -E 'iPad Pro 11|iPad \(A16\)' | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "IPAD=$IPAD" >> "$GITHUB_ENV"
+          xcrun simctl boot "$IPAD" && xcrun simctl bootstatus "$IPAD" -b
+          xcodebuild -project GoatRemote.xcodeproj -scheme GoatRemote -configuration Debug \
+            -destination "platform=iOS Simulator,id=$IPAD" -derivedDataPath build/dd \
+            -resultBundlePath build/UITests-iPad.xcresult \
+            test-without-building 2>&1 | tee build/xcodebuild-ipad.log | grep -E "error:|Test Case|XCTAssert|failed|TEST EXECUTE" || true
+          grep -q "TEST EXECUTE SUCCEEDED" build/xcodebuild-ipad.log
       - name: Erros
         if: failure()
         working-directory: ios
-        run: grep -E "error:" -A3 build/xcodebuild.log | head -150 || tail -150 build/xcodebuild.log
+        run: grep -hE "error:" -A3 build/xcodebuild*.log | head -150 || tail -150 build/xcodebuild.log
       - name: Screenshots
         if: always()
         run: |
@@ -63,8 +77,13 @@ jobs:
           xcrun xcresulttool export attachments --path ios/build/UITests.xcresult --output-path build/shots || true
           cp build/fake-tv.log build/dns-sd.log build/shots/ 2>/dev/null || true
           tail -300 ios/build/xcodebuild.log > build/shots/xcodebuild-tail.log 2>/dev/null || true
-          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'process == "GoatRemote"' 2>/dev/null | tail -200 > build/shots/app.log || true
-          xcrun simctl spawn "$SIM" log show --last 15m --style compact --predicate 'subsystem == "cc.slokker.goatremote"' 2>/dev/null > build/shots/app-goatremote.log || true
+          if [ -d ios/build/UITests-iPad.xcresult ]; then
+            xcrun xcresulttool export attachments --path ios/build/UITests-iPad.xcresult --output-path build/shots/ipad || true
+            tail -300 ios/build/xcodebuild-ipad.log > build/shots/ipad/xcodebuild-tail.log || true
+          fi
+          # The one that is still on: the iPad, or the iPhone when its tests failed.
+          xcrun simctl spawn booted log show --last 15m --style compact --predicate 'process == "GoatRemote"' 2>/dev/null | tail -200 > build/shots/app.log || true
+          xcrun simctl spawn booted log show --last 15m --style compact --predicate 'subsystem == "cc.slokker.goatremote"' 2>/dev/null > build/shots/app-goatremote.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

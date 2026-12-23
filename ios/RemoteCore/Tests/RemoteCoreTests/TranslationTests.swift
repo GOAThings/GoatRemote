@@ -42,10 +42,17 @@ extension CoreTests {
         }
         let missing = english.filter { !first.contains($0) && !first.contains($0.replacingOccurrences(of: "phone", with: "iPhone")) }
         try expect(missing.sorted(), [])
+        // A text that names the device is there for an iPad too.
+        let named = first.filter { $0.contains("iPhone") }
+        if named.count < 5 { throw Failed(description: "iPhone: \(named)") }
+        try expect(named.filter { !first.contains($0.replacingOccurrences(of: "iPhone", with: "iPad")) }.sorted(), [])
         defer { Strings.language = nil }
         Strings.language = "de-DE"
         try expect(Strings.moveUp, Translations.table("de")["Up"] ?? "?")
         try expect(Strings.format("Forget {0}?", "Esquecer {0}?", "Sala"), (Translations.table("de")["Forget {0}?"] ?? "?").replacingOccurrences(of: "{0}", with: "Sala"))
+        Strings.tablet = true
+        defer { Strings.tablet = false }
+        try expect(Strings.phoneVolumeButtons, Translations.table("de")["iPad volume buttons"] ?? "?")
         Strings.language = "pt-BR"
         try expect(Strings.pick("No such text", "Não há"), "Não há")
         Strings.language = "pt-PT"

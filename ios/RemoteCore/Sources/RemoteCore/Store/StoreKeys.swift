@@ -11,6 +11,8 @@ public enum StoreKeys {
     public static let numberKeys = "numberKeys"
     /// The names under the keys at the bottom of the remote: on by default.
     public static let keyNames = "keyNames"
+    /// On an iPad on its side, the arrows on the right and the panel on the left: off by default.
+    public static let switchSides = "switchSides"
     /// system (follow the iPhone), dark or light.
     public static let theme = "theme"
     public static let layout = "layout"

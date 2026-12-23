@@ -17,33 +17,48 @@ func companionFailure(_ reason: String) -> String {
     }
 }
 
-/// A row in More that opens the TV page (only for TVs that have, or may have, GoatLauncher).
+/// A row in the options that opens the TV page (only for TVs that have, or may have, GoatLauncher).
 struct TVPanelRow: View {
-    @Environment(RemoteModel.self) private var model
+    /// nil: the page is pushed, inside More.
+    let open: (() -> Void)?
 
     var body: some View {
-        NavigationLink {
-            ScrollView {
-                TVPanel(ask: { name, args in await model.askTV(name, args) }, iconURL: { model.iconURL($0) })
-                    .padding(18)
+        Group {
+            if let open {
+                Button(action: open) { label }
+            } else {
+                NavigationLink { TVPanelPage() } label: { label }
             }
-            .navigationTitle(model.current?.name ?? Strings.onTheTv)
-            .navigationBarTitleDisplayMode(.inline)
-        } label: {
-            HStack(spacing: 8) {
-                OptionIcon(symbol: "tv", tint: Theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Strings.onTheTv).font(.goat(16, .medium)).foregroundStyle(Theme.text)
-                    Text(Strings.onTheTvWhy).font(.goat(12.5)).foregroundStyle(Theme.dim)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.dim)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("opt:tv")
+    }
+
+    private var label: some View {
+        HStack(spacing: 8) {
+            OptionIcon(symbol: "tv", tint: Theme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Strings.onTheTv).font(.goat(16, .medium)).foregroundStyle(Theme.text)
+                Text(Strings.onTheTvWhy).font(.goat(12.5)).foregroundStyle(Theme.dim)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.dim)
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+}
+
+struct TVPanelPage: View {
+    @Environment(RemoteModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            TVPanel(ask: { name, args in await model.askTV(name, args) }, iconURL: { model.iconURL($0) })
+                .padding(18)
+        }
+        .navigationTitle(model.current?.name ?? Strings.onTheTv)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

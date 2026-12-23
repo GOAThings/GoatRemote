@@ -10,9 +10,13 @@ struct AddTVView: View {
     @State private var round = 0
     @State private var slow = false
     @FocusState private var ipFocused: Bool
+    /// The whole width of an iPad would stretch the list: it stays in the middle, this wide at most.
+    private static let widest: CGFloat = 640
+    let room: CGFloat
     var onDone: (() -> Void)?
 
-    init(onDone: (() -> Void)? = nil) {
+    init(room: CGFloat = 0, onDone: (() -> Void)? = nil) {
+        self.room = room
         self.onDone = onDone
     }
 
@@ -83,7 +87,9 @@ struct AddTVView: View {
                 }
             }
             }
+            .contentMargins(.horizontal, room > Self.widest ? (room - Self.widest) / 2 : nil, for: .scrollContent)
             .navigationTitle(Strings.addATv)
+            .navigationBarTitleDisplayMode(room > Self.widest ? .inline : .automatic)
             .toolbar {
                 if let onDone, !model.tvs.isEmpty {
                     ToolbarItem(placement: .cancellationAction) { Button(Strings.close, action: onDone) }

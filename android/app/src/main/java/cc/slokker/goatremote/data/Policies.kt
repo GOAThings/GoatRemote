@@ -189,6 +189,16 @@ enum class VolumeRoute {
         fun learnUnknown(beforeVolume: Int?, beforeMuted: Boolean?, afterVolume: Int?, afterMuted: Boolean?) =
             beforeVolume == afterVolume && beforeMuted == afterMuted
 
+        /**
+         * A known volume already at its end (down at 0, up at the top): the press changes nothing, and that says nothing
+         * about HDMI-CEC.
+         */
+        fun atEnd(key: Key, volume: Int?, max: Int?): Boolean = when (key) {
+            Key.VOLUME_DOWN -> volume == 0
+            Key.VOLUME_UP -> volume != null && max != null && volume >= max
+            else -> false
+        }
+
         const val LEARN_AFTER_MS = 800L
         /** Ao ligar, a TV manda vários valores seguidos (na SHIELD, com HDMI-CEC, acaba em 0): isso não é mudar o volume. */
         const val SETTLE_MS = 5000L
@@ -229,6 +239,29 @@ enum class OnScreen {
             kind == TvKind.APPLE -> APPLE_TV
             else -> HOME
         }
+    }
+}
+
+/** The layout for a window of this size, in dp (the window, not the screen: split screen counts). The same on the iPad. */
+enum class RemoteShape {
+    /** A phone, or a window too small for two panels: one column, the rest in sheets. */
+    PHONE,
+    /** A tablet: the pad and the panel with the tabs side by side. */
+    BESIDE,
+    /** A tablet held upright: the panel under the pad. */
+    STACKED;
+
+    companion object {
+        fun of(width: Int, height: Int): RemoteShape = when {
+            width < MIN_WIDTH || height < MIN_HEIGHT -> PHONE
+            // Clearly taller than wide (5:4). A foldable is nearly square: there the two fit better side by side.
+            height >= MIN_STACKED_HEIGHT && height * 4 >= width * 5 -> STACKED
+            else -> BESIDE
+        }
+
+        const val MIN_WIDTH = 600
+        private const val MIN_HEIGHT = 480
+        private const val MIN_STACKED_HEIGHT = 800
     }
 }
 

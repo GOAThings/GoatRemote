@@ -48,6 +48,14 @@ object Translations {
  * Cada um escolhe a língua quando se lê, como o L() que estava em cada sítio.
  */
 object Strings {
+    /** On a tablet the texts say "tablet" instead of "phone" (see [Device.isTablet]). */
+    @Volatile
+    var tablet = false
+
+    /** Like [L], for a text that names the device it runs on; the translations have it for both. */
+    private fun device(en: String, pt: String): String =
+        if (!tablet) L(en, pt) else L(en.replace("Phone", "Tablet").replace("phone", "tablet"), pt.replace("telemóvel", "tablet"))
+
     // ---- Conta ----
     val asking: String get() = L("Asking the TV…", "A perguntar à TV…")
     val done: String get() = L("Done.", "Feito.")
@@ -83,7 +91,7 @@ object Strings {
     val allApps: String get() = L("All apps", "Todas as apps")
     val allTheTvsAppsHere: String get() = L("All the TV's apps here", "Todas as apps da TV aqui")
     val allowGoatremoteToInstallAppsThen: String get() = L("Allow GoatRemote to install apps, then tap again", "Autoriza o GoatRemote a instalar apps e toca outra vez")
-    val androidTvGoogleTvShieldSony: String get() = L("Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the phone must be on the same Wi-Fi.", "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) e Apple TV. A TV e o telemóvel têm de estar na mesma rede Wi-Fi.")
+    val androidTvGoogleTvShieldSony: String get() = device("Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) and Apple TV. The TV and the phone must be on the same Wi-Fi.", "Android TV, Google TV (SHIELD, Sony, Philips, TCL, Chromecast…) e Apple TV. A TV e o telemóvel têm de estar na mesma rede Wi-Fi.")
     val androidTvsDontShareTheirApp: String get() = L("Android TVs don't share their app list with the remote. Apps show up here as you open them on the TV, or all of them, with their banners, if the TV has GoatLauncher.", "As Android TV não dão a lista de apps ao comando. As apps vão aparecendo aqui à medida que as abres na TV, ou todas, com os banners, se a TV tiver o GoatLauncher.")
     val arrows: String get() = L("Arrows", "Setas")
     val audio: String get() = L("Audio", "Áudio")
@@ -127,7 +135,7 @@ object Strings {
     val lookingForTvsOnThisNetwork: String get() = L("Looking for TVs on this network…", "À procura de TVs nesta rede…")
     val more: String get() = L("More", "Mais")
     val mute: String get() = L("Mute", "Silenciar")
-    val neverIncludesPinsCodesOrKeys: String get() = L("Never includes PINs, codes or keys. Nothing is sent until you send or share it.", "Nunca tem PINs, códigos nem chaves. Nada sai do telemóvel até o enviares ou partilhares.")
+    val neverIncludesPinsCodesOrKeys: String get() = device("Never includes PINs, codes or keys. Nothing is sent until you send or share it.", "Nunca tem PINs, códigos nem chaves. Nada sai do telemóvel até o enviares ou partilhares.")
     val next: String get() = L("Next", "Seguinte")
     val nextChannel: String get() = L("Next channel", "Canal seguinte")
     val noChannelsFound: String get() = L("No channels found", "Nenhum canal encontrado")
@@ -139,12 +147,14 @@ object Strings {
     val keyNames: String get() = L("Key names", "Nomes das teclas")
     val noTvFoundYet: String get() = L("No TV found yet", "Ainda não encontrei nenhuma TV")
     val stillLookingOnThisWifi: String get() = L("Still looking on this Wi-Fi…", "Continuo à procura nesta rede Wi-Fi…")
-    val turnTheTvOnSameWifi: String get() = L("Turn the TV on and check it's on the same Wi-Fi as this phone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este telemóvel.")
+    val turnTheTvOnSameWifi: String get() = device("Turn the TV on and check it's on the same Wi-Fi as this phone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este telemóvel.")
     val guestWifiKeepsDevicesApart: String get() = L("Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.", "As redes de convidados e alguns routers mesh separam os aparelhos. Experimenta a rede Wi-Fi principal.")
     val orTypeTheTvsIpBelow: String get() = L("Or type the TV's IP address below. You'll find it in the TV's Settings → Network.", "Ou escreve o endereço IP da TV aqui em baixo. Está nas Definições da TV → Rede.")
     val searchAgain: String get() = L("Search again", "Procurar outra vez")
     val typeTheIp: String get() = L("Type the IP", "Escrever o IP")
     val showTheNamesUnderTheKeys: String get() = L("Show the names under the keys at the bottom", "Mostra os nomes por baixo das teclas de baixo")
+    val switchSides: String get() = L("Switch sides", "Trocar os lados")
+    val moveTheArrowsToTheOther: String get() = L("Move the arrows to the other side", "Passa as setas para o outro lado")
     val theme: String get() = L("Theme", "Tema")
     val themeSystem: String get() = L("System", "Sistema")
     val themeDark: String get() = L("Dark", "Escuro")
@@ -161,7 +171,7 @@ object Strings {
     val pairedF: String get() = L("Paired", "Emparelhada")
     val pairedM: String get() = L("Paired", "Emparelhado")
     val pairing: String get() = L("Pairing…", "A emparelhar…")
-    val phoneVolumeButtons: String get() = L("Phone volume buttons", "Botões de volume do telemóvel")
+    val phoneVolumeButtons: String get() = device("Phone volume buttons", "Botões de volume do telemóvel")
     val playPause: String get() = L("Play/Pause", "Reproduzir/pausa")
     val power: String get() = L("Power", "Ligar")
     val previous: String get() = L("Previous", "Anterior")
@@ -201,7 +211,7 @@ object Strings {
     val thereAreNoChannelsInGoattvs: String get() = L("There are no channels in GoatTV's list", "A lista do GoatTV não tem canais")
     val thisChannelIsntAvailableOnThe: String get() = L("This channel isn't available on the TV", "Este canal não está disponível na TV")
     val thisNetworkCantFindTheGoat: String get() = L("This network can't find the GOAT server (its DNS may be blocking it). Try again on mobile data, or use Share.", "Esta rede não encontra o servidor GOAT (o DNS dela pode estar a bloqueá-lo). Tenta com os dados móveis, ou usa Partilhar.")
-    val thisTvDoesntKnowThisPhone: String get() = L("This TV doesn't know this phone", "Esta TV não conhece este telemóvel")
+    val thisTvDoesntKnowThisPhone: String get() = device("This TV doesn't know this phone", "Esta TV não conhece este telemóvel")
     val toUseItAgainYoullHave: String get() = L("To use it again, you'll have to pair it again.", "Para a voltares a usar, tens de a emparelhar outra vez.")
     val tooManyReportsFromThisNetwork: String get() = L("Too many reports from this network. Try again later, or use Share.", "Demasiados relatórios desta rede. Tenta mais tarde, ou usa Partilhar.")
     val tooManyWrongPinsRestartThe: String get() = L("Too many wrong PINs. Restart the Apple TV and try again.", "Demasiados PINs errados. Reinicia a Apple TV e tenta outra vez.")
@@ -302,6 +312,8 @@ object Strings {
         "searchAgain" to { searchAgain },
         "typeTheIp" to { typeTheIp },
         "showTheNamesUnderTheKeys" to { showTheNamesUnderTheKeys },
+        "switchSides" to { switchSides },
+        "moveTheArrowsToTheOther" to { moveTheArrowsToTheOther },
         "theme" to { theme },
         "themeSystem" to { themeSystem },
         "themeDark" to { themeDark },

@@ -172,6 +172,17 @@ public enum VolumeRoute: Sendable {
         before.volume == after.volume && before.muted == after.muted
     }
 
+    /// A known volume already at its end (down at 0, up at the top): the press changes nothing, and that says nothing
+    /// about HDMI-CEC.
+    public static func atEnd(_ key: Key, volume: Int?, max: Int?) -> Bool {
+        guard let volume else { return false }
+        switch key {
+        case .volumeDown: return volume == 0
+        case .volumeUp: return max.map { volume >= $0 } ?? false
+        default: return false
+        }
+    }
+
     public static let learnAfterMs = 800
     /// Ao ligar, a TV manda vários valores seguidos (na SHIELD, com HDMI-CEC, acaba em 0): isso não é mudar o volume.
     public static let settleMs = 5000
@@ -201,6 +212,23 @@ public enum RecentApps {
     public static func sanitize(_ saved: [String]) -> [String] {
         var seen = Set<String>()
         return Array(saved.filter { RemoteProtocol.isPackageName($0) && seen.insert($0).inserted }.prefix(max))
+    }
+}
+
+/// The layout for a window of this size, in points (the window, not the screen: split screen counts). The same on
+/// Android tablets.
+public enum RemoteShape: Sendable {
+    /// A phone, or a window too small for two panels: one column, the rest in sheets.
+    case phone
+    /// A tablet: the pad and the panel with the tabs side by side.
+    case beside
+    /// A tablet held upright: the panel under the pad.
+    case stacked
+
+    public static func of(width: Double, height: Double) -> RemoteShape {
+        if width < 600 || height < 480 { return .phone }
+        // Clearly taller than wide (5:4). A nearly square window fits the two better side by side.
+        return height >= 800 && height * 4 >= width * 5 ? .stacked : .beside
     }
 }
 
