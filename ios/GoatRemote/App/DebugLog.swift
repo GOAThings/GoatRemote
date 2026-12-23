@@ -22,13 +22,15 @@ enum DebugLog {
         logger.info("\(message, privacy: .public)")
     }
 
-    /// O registo com uma linha de cabeçalho (versão da app e do sistema), pronto a partilhar: o que se vê, copia,
+    /// O registo com uma linha de cabeçalho (versão e build da app, versão do sistema), pronto a partilhar: o que se vê, copia,
     /// partilha e envia, já sem credenciais nem endereços (os IPs e os MACs com nomes, ver LogRedaction no RemoteCore).
     @MainActor
     static var text: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        // No TestFlight a versão é sempre a mesma: é o build que diz qual é a app.
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let device = UIDevice.current
-        let header = "GoatRemote \(version) · \(device.systemName) \(device.systemVersion) · \(device.model)"
+        let header = "GoatRemote \(version) (\(build)) · \(device.systemName) \(device.systemVersion) · \(device.model)"
         lock.lock()
         let all = ([header] + lines).joined(separator: "\n")
         lock.unlock()

@@ -37,6 +37,8 @@ final class TVFinder: ObservableObject {
     /// A procura não arranca (sem a autorização da rede local, ou sem rede): em vez de "à procura…" para sempre,
     /// mostra-se como resolver.
     @Published private(set) var blocked = false
+    /// The iPhone isn't on Wi-Fi: there is nowhere to look. The search goes on by itself once it is.
+    @Published private(set) var offline = false
     private var browsers: [NWBrowser] = []
     private var android: [FoundTV] = []
     private var apple: [FoundTV] = []
@@ -47,7 +49,12 @@ final class TVFinder: ObservableObject {
         guard browsers.isEmpty else { return }
         if scan == nil {
             scan = Task { [weak self] in
-                await BrandScan.scan { tv in
+                await BrandScan.scan { up in
+                    await MainActor.run {
+                        guard let self else { return }
+                        self.offline = !up
+                    }
+                } onFound: { tv in
                     await MainActor.run {
                         guard let self else { return }
                         self.brands.removeAll { $0.id == tv.id }

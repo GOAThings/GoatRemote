@@ -9,6 +9,7 @@ extension CoreTests {
         ("brandKeysContract", brandKeysContract),
         ("brandText", brandText),
         ("brandHosts", brandHosts),
+        ("brandHome", brandHome),
         ("brandKinds", brandKinds),
         ("tinyXML", tinyXML),
     ]
@@ -55,6 +56,24 @@ extension CoreTests {
         try expect(BrandScanHosts.hosts(ip: "10.0.0.1", prefix: 30), ["10.0.0.2"])
         try expect(BrandScanHosts.hosts(ip: "nope", prefix: 24), [])
         try expect(BrandScanHosts.prefix(netmask: "255.255.255.0"), 24)
+    }
+
+    /// Which of the iPhone's own addresses are on a home network, whatever its interface is called.
+    static func brandHome() throws {
+        let itself = OwnAddress(interface: "lo0", ip: "127.0.0.1", prefix: 8, shared: false)
+        let mobile = OwnAddress(interface: "pdp_ip0", ip: "10.31.7.4", prefix: 32, shared: false)
+        let vpn = OwnAddress(interface: "utun4", ip: "10.8.0.2", prefix: 24, shared: false)
+        let cable = OwnAddress(interface: "en2", ip: "169.254.17.8", prefix: 16, shared: true)
+        let wifi = OwnAddress(interface: "en2", ip: "192.168.1.20", prefix: 24, shared: true)
+        try expect(BrandScanHosts.home([itself, mobile, vpn, wifi]), [wifi])
+        try expect(BrandScanHosts.home([itself, mobile, vpn, cable]), [])
+        try expect(BrandScanHosts.home([]), [])
+        // Wi-Fi and a cable on the same network: each address is asked once, and never the iPhone's own two.
+        let wired = OwnAddress(interface: "en5", ip: "192.168.1.30", prefix: 24, shared: true)
+        let hosts = BrandScanHosts.hosts([wifi, wired])
+        try expect(hosts.count, 252)
+        try expect(Set(hosts).count, 252)
+        try expect(hosts.contains("192.168.1.20") || hosts.contains("192.168.1.30"), false)
     }
 
     static func brandKinds() throws {

@@ -13,28 +13,42 @@ enum BrandScan {
         (VizioLink.port, .vizio), (VizioLink.oldPort, .vizio), (PhilipsLink.securePort, .philips), (PhilipsLink.port, .philips),
         (PanasonicLink.port, .panasonic), (XiaomiLink.port, .xiaomi), (FireTVLink.dialPort, .fireTV),
     ]
-    private static let parallel = 32
+    /// Addresses asked at the same time, each on all of its ports.
+    private static let parallel = PortProbe.limit / ports.count
     private static let probeSeconds: TimeInterval = 0.4
 
-    /// The iPhone's Wi-Fi address and prefix (en0, IPv4).
-    static func ownAddress() -> (ip: String, prefix: Int)? {
+    /// The iPhone's own IPv4 addresses. A network with neighbours has a broadcast address; mobile data and VPNs lead to
+    /// one place only.
+    static func ownAddresses() -> [OwnAddress] {
         var list: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&list) == 0, let first = list else { return nil }
+        guard getifaddrs(&list) == 0, let first = list else { return [] }
         defer { freeifaddrs(list) }
-        var found: (String, Int)?
-        var seen: [String] = []
-        for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
+        return sequence(first: first, next: { $0.pointee.ifa_next }).compactMap { pointer in
             let entry = pointer.pointee
-            guard let addr = entry.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
-            let name = String(cString: entry.ifa_name)
-            seen.append(name)
-            guard name == "en0", let ip = numeric(addr) else { continue }
+            guard let addr = entry.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET), let ip = numeric(addr) else { return nil }
+            let flags = Int32(bitPattern: entry.ifa_flags)
             // The netmask often comes without its family and with a shortened length, which getnameinfo refuses:
             // its bytes are read as they are, and a /24 is assumed when there are none.
-            found = (ip, entry.ifa_netmask.flatMap(prefix(of:)) ?? 24)
+            return OwnAddress(interface: String(cString: entry.ifa_name), ip: ip, prefix: entry.ifa_netmask.flatMap(prefix(of:)) ?? 24,
+                              shared: flags & IFF_BROADCAST != 0 && flags & (IFF_LOOPBACK | IFF_POINTOPOINT) == 0)
         }
-        if found == nil { DebugLog.add("Brand scan: IPv4 on \(seen.isEmpty ? "no interface" : seen.joined(separator: ", "))") }
-        return found
+    }
+
+    /// The home networks to look on. Without one (the iPhone isn't on Wi-Fi) it says so once and waits for it.
+    private static func waitForHome(_ onNetwork: (Bool) async -> Void) async -> [OwnAddress] {
+        var own = ownAddresses()
+        if BrandScanHosts.home(own).isEmpty {
+            let names = own.map { $0.interface + ($0.selfAssigned ? " (self-assigned)" : "") }
+            DebugLog.add("Brand scan: not on Wi-Fi, IPv4 on \(names.isEmpty ? "no interface" : names.joined(separator: ", "))")
+            await onNetwork(false)
+        }
+        while BrandScanHosts.home(own).isEmpty {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if Task.isCancelled { return [] }
+            own = ownAddresses()
+        }
+        await onNetwork(true)
+        return BrandScanHosts.home(own)
     }
 
     /// The prefix of an IPv4 netmask, from the 4 address bytes of its sockaddr_in (bytes past its length are zeros).
@@ -54,47 +68,42 @@ enum BrandScan {
         return String(cString: host)
     }
 
-    /// Asks every address; each TV found goes to [onFound] as soon as it is known.
-    static func scan(onFound: @escaping @Sendable (FoundTV) async -> Void) async {
-        guard let own = ownAddress() else { return DebugLog.add("Brand scan: no Wi-Fi address") }
-        let hosts = BrandScanHosts.hosts(ip: own.ip, prefix: own.prefix)
-        DebugLog.add("Brand scan: \(hosts.count) addresses")
-        var found = 0
-        // In batches of [parallel] addresses: each batch takes about the probe time.
-        var start = 0
-        while start < hosts.count, !Task.isCancelled {
-            let batch = Array(hosts[start..<min(start + parallel, hosts.count)])
-            start += parallel
-            let results = await withTaskGroup(of: FoundTV?.self, returning: [FoundTV].self) { group in
-                for host in batch {
-                    group.addTask { await probeOne(host) }
+    /// Asks every address; each TV found goes to [onFound] as soon as it is known. [onNetwork] hears whether there is a
+    /// home network to look on.
+    static func scan(onNetwork: @escaping @Sendable (Bool) async -> Void, onFound: @escaping @Sendable (FoundTV) async -> Void) async {
+        let home = await waitForHome(onNetwork)
+        if home.isEmpty { return }
+        let hosts = BrandScanHosts.hosts(home)
+        DebugLog.add("Brand scan: \(hosts.count) addresses on \(home.map(\.interface).joined(separator: ", "))")
+        let found = await withTaskGroup(of: Bool.self, returning: Int.self) { group in
+            // In batches of [parallel] addresses: each batch takes the probe time. What answers is asked who it is
+            // meanwhile.
+            var start = 0
+            while start < hosts.count, !Task.isCancelled {
+                let batch = hosts[start..<min(start + parallel, hosts.count)]
+                start += parallel
+                let open = await PortProbe.answering(batch.flatMap { host in ports.map { .init(host: host, port: $0.0) } }, timeout: probeSeconds)
+                for (host, targets) in Dictionary(grouping: open, by: \.host) {
+                    group.addTask {
+                        guard let tv = await identify(host, open: targets.map(\.port)) else { return false }
+                        await onFound(tv)
+                        return true
+                    }
                 }
-                var tvs: [FoundTV] = []
-                for await tv in group { if let tv { tvs.append(tv) } }
-                return tvs
             }
-            for tv in results {
-                found += 1
-                DebugLog.add("Brand scan: \(tv.kind) at \(tv.host ?? "?")")
-                await onFound(tv)
-            }
+            return await group.reduce(into: 0) { count, isTV in count += isTV ? 1 : 0 }
         }
         DebugLog.add("Brand scan: done, \(found) found")
     }
 
-    /// All of an address's ports at once: an address with nothing on it costs one wait, not ten.
-    private static func probeOne(_ host: String) async -> FoundTV? {
-        let open = await withTaskGroup(of: (Int, Bool).self, returning: Set<Int>.self) { group in
-            for (i, entry) in ports.enumerated() {
-                group.addTask { (i, await isOpen(host, entry.0, probeSeconds)) }
-            }
-            var open = Set<Int>()
-            for await (i, ok) in group where ok { open.insert(i) }
-            return open
+    /// Which TV it is, by the ports that answered, in the order of [ports].
+    private static func identify(_ host: String, open: [Int]) async -> FoundTV? {
+        for (port, kind) in ports where open.contains(port) {
+            guard let tv = await identify(host, kind, port: port) else { continue }
+            DebugLog.add("Brand scan: \(tv.kind) at \(host)")
+            return tv
         }
-        for (i, entry) in ports.enumerated() where open.contains(i) {
-            if let tv = await identify(host, entry.1, port: entry.0) { return tv }
-        }
+        DebugLog.add("Brand scan: \(host) answers on \(open.sorted().map(String.init).joined(separator: ", ")), not one of these TVs")
         return nil
     }
 

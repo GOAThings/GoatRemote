@@ -215,5 +215,6 @@
   "The Roku refused. On the Roku, turn on Settings → System → Advanced system settings → Control by mobile apps.": "Roku に拒否されました。Roku で 設定 → システム → システムの詳細設定 → モバイルアプリによる操作 をオンにしてください。",
   "Also Roku, Samsung, LG, VIZIO, Philips, Panasonic, Xiaomi and Fire TV.": "Roku、Samsung、LG、VIZIO、Philips、Panasonic、Xiaomi、Fire TV にも対応。",
   "Switch sides": "左右を入れ替える",
-  "Move the arrows to the other side": "矢印を反対側に移動"
+  "Move the arrows to the other side": "矢印を反対側に移動",
+  "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.": "Wi-Fiに接続されていません。テレビと同じWi-Fiに接続してください。"
 }

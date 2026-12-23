@@ -37,6 +37,14 @@
         "ios"
       ]
     },
+    "notOnWifi": {
+      "en": "Not on Wi-Fi. Connect to the same Wi-Fi as the TV.",
+      "pt": "Sem Wi-Fi. Liga-te à mesma rede Wi-Fi da TV.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "turnTheTvOnSameWifi": {
       "en": "Turn the TV on and check it's on the same Wi-Fi as this {phone}.",
       "pt": "Liga a TV e confirma que está na mesma rede Wi-Fi que este {phone}.",

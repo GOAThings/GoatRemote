@@ -2,6 +2,7 @@ package cc.slokker.goatremote
 
 import cc.slokker.goatremote.brands.BrandKeys
 import cc.slokker.goatremote.brands.BrandScan
+import cc.slokker.goatremote.brands.PortProbe
 import cc.slokker.goatremote.brands.BrandText
 import cc.slokker.goatremote.brands.LgLink
 import cc.slokker.goatremote.brands.RokuLink
@@ -85,6 +86,28 @@ class BrandsTest {
         assertEquals(253, BrandScan.hosts("10.0.5.9", 16).size)
         assertEquals(listOf("10.0.0.2"), BrandScan.hosts("10.0.0.1", 30))
         assertEquals(emptyList<String>(), BrandScan.hosts("nope", 24))
+        // Wi-Fi and a cable on the same network: each address is asked once, and never the phone's own two.
+        val both = BrandScan.hosts(listOf("192.168.1.20" to 24, "192.168.1.30" to 24))
+        assertEquals(252, both.size)
+        assertEquals(252, both.toSet().size)
+        assertTrue("192.168.1.20" !in both && "192.168.1.30" !in both)
+        assertEquals(emptyList<String>(), BrandScan.hosts(emptyList()))
+    }
+
+    /** Of many ports asked together, the ones that answer; a whole batch takes the time limit at most. */
+    @Test
+    fun portProbe() {
+        java.net.ServerSocket(0).use { tv ->
+            val closed = java.net.ServerSocket(0).use { it.localPort }
+            val here = PortProbe.Target("127.0.0.1", tv.localPort)
+            assertEquals(listOf(here), PortProbe.answering(listOf(PortProbe.Target("127.0.0.1", closed), here), 2000))
+            assertEquals(emptyList<PortProbe.Target>(), PortProbe.answering(emptyList(), 2000))
+            // 192.0.2.x is nobody's (kept for examples): no answer, so the limit counts.
+            val start = System.nanoTime()
+            val many = (1..30).map { PortProbe.Target("192.0.2.$it", 8060) } + here
+            assertEquals(listOf(here), PortProbe.answering(many, 300))
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 1500)
+        }
     }
 
     @Test

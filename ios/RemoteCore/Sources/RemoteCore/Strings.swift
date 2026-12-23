@@ -107,6 +107,7 @@ public enum Strings {
     public static var keyNames: String { pick("Key names", "Nomes das teclas") }
     public static var noTvFoundYet: String { pick("No TV found yet", "Ainda não encontrei nenhuma TV") }
     public static var stillLookingOnThisWifi: String { pick("Still looking on this Wi-Fi…", "Continuo à procura nesta rede Wi-Fi…") }
+    public static var notOnWifi: String { pick("Not on Wi-Fi. Connect to the same Wi-Fi as the TV.", "Sem Wi-Fi. Liga-te à mesma rede Wi-Fi da TV.") }
     public static var turnTheTvOnSameWifi: String { device("Turn the TV on and check it's on the same Wi-Fi as this iPhone.", "Liga a TV e confirma que está na mesma rede Wi-Fi que este iPhone.") }
     public static var guestWifiKeepsDevicesApart: String { pick("Guest Wi-Fi and some mesh routers keep devices apart. Try your main Wi-Fi.", "As redes de convidados e alguns routers mesh separam os aparelhos. Experimenta a rede Wi-Fi principal.") }
     public static var orTypeTheTvsIpBelow: String { pick("Or type the TV's IP address below. You'll find it in the TV's Settings → Network.", "Ou escreve o endereço IP da TV aqui em baixo. Está nas Definições da TV → Rede.") }
@@ -293,6 +294,7 @@ public enum Strings {
         ("keyNames", { keyNames }),
         ("noTvFoundYet", { noTvFoundYet }),
         ("stillLookingOnThisWifi", { stillLookingOnThisWifi }),
+        ("notOnWifi", { notOnWifi }),
         ("turnTheTvOnSameWifi", { turnTheTvOnSameWifi }),
         ("guestWifiKeepsDevicesApart", { guestWifiKeepsDevicesApart }),
         ("orTypeTheTvsIpBelow", { orTypeTheTvsIpBelow }),

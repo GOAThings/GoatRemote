@@ -36,6 +36,13 @@ struct AddTVView: View {
                             .foregroundStyle(Theme.accent)
                             .accessibilityIdentifier("add:settings")
                         }
+                    } else if finder.found.isEmpty, finder.offline {
+                        HStack(spacing: 12) {
+                            Image(systemName: "wifi.slash").foregroundStyle(Theme.accent2)
+                            Text(Strings.notOnWifi).foregroundStyle(Theme.dim)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("add:no-wifi")
                     } else if finder.found.isEmpty, slow {
                         NoTVFound {
                             finder.stop()
@@ -103,6 +110,8 @@ struct AddTVView: View {
             }
         }
         .onAppear { finder.start() }
+        // On Wi-Fi again: a search from the start, with its spinner first.
+        .onChange(of: finder.offline) { _, offline in if !offline { round += 1 } }
         .task(id: round) {
             slow = false
             try? await Task.sleep(for: .seconds(10))

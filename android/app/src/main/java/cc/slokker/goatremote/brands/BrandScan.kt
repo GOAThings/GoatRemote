@@ -6,10 +6,10 @@ import cc.slokker.goatremote.data.LanHttp
 import cc.slokker.goatremote.data.TvKind
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -44,34 +44,45 @@ object BrandScan {
         }
     }
 
+    /** The addresses to ask on all of the phone's home networks (address and prefix), each once. */
+    fun hosts(home: List<Pair<String, Int>>): List<String> {
+        val own = home.map { it.first }.toSet()
+        return home.flatMap { (ip, prefix) -> hosts(ip, prefix) }.distinct().filter { it !in own }
+    }
+
     /** Asks every address; each TV found goes to [onFound] as soon as it is known. */
-    suspend fun scan(ip: String, prefix: Int, onFound: (FoundTv) -> Unit, log: (String) -> Unit = DebugLog::add) {
-        val hosts = hosts(ip, prefix)
+    suspend fun scan(home: List<Pair<String, Int>>, onFound: (FoundTv) -> Unit, log: (String) -> Unit = DebugLog::add) {
+        val hosts = hosts(home)
         if (hosts.isEmpty()) return
         log("Brand scan: ${hosts.size} addresses")
-        val limit = Semaphore(PARALLEL)
-        var found = 0
+        val found = AtomicInteger()
         coroutineScope {
-            hosts.map { host ->
-                async(Dispatchers.IO) {
-                    limit.withPermit {
-                        // All of an address's ports at once: an address with nothing on it costs one wait, not ten.
-                        val open = coroutineScope {
-                            PORTS.map { (port, _) -> async(Dispatchers.IO) { isOpen(host, port, PROBE_MS) } }.awaitAll()
-                        }
-                        for ((i, entry) in PORTS.withIndex()) {
-                            if (!open[i]) continue
-                            val tv = identify(host, entry.second, entry.first) ?: continue
-                            synchronized(this@BrandScan) { found++ }
-                            log("Brand scan: ${tv.kind} at $host")
-                            onFound(tv)
-                            break
-                        }
-                    }
+            // In groups of [GROUP] addresses, each on a thread of its own, a few at a time: a group takes the probe time
+            // (and opening its sockets, which isn't free on Android). What answers is asked who it is meanwhile.
+            val turns = Semaphore(PARALLEL)
+            for (group in hosts.chunked(GROUP)) launch(Dispatchers.IO) {
+                val targets = group.flatMap { host -> PORTS.map { (port, _) -> PortProbe.Target(host, port) } }
+                val open = turns.withPermit { PortProbe.answering(targets, PROBE_MS) }
+                for ((host, ports) in open.groupBy({ it.host }, { it.port })) launch {
+                    val tv = identify(host, ports, log) ?: return@launch
+                    found.incrementAndGet()
+                    onFound(tv)
                 }
-            }.awaitAll()
+            }
         }
         log("Brand scan: done, $found found")
+    }
+
+    /** Which TV it is, by the ports that answered, in the order of [PORTS]. */
+    private suspend fun identify(host: String, open: List<Int>, log: (String) -> Unit): FoundTv? {
+        for ((port, kind) in PORTS) {
+            if (port !in open) continue
+            val tv = identify(host, kind, port) ?: continue
+            log("Brand scan: ${tv.kind} at $host")
+            return tv
+        }
+        log("Brand scan: $host answers on ${open.sorted().joinToString()}, not one of these TVs")
+        return null
     }
 
     /** What is at [host], for an address typed by hand: null if none of the brands answers. */
@@ -152,6 +163,7 @@ object BrandScan {
         else -> null
     }
 
-    private const val PARALLEL = 32
+    private const val GROUP = 8
+    private const val PARALLEL = 6
     private const val PROBE_MS = 400
 }

@@ -266,9 +266,38 @@ public enum BrandText {
     }
 }
 
+/// One of the iPhone's own IPv4 addresses, as the system lists them.
+public struct OwnAddress: Equatable {
+    public let interface: String
+    public let ip: String
+    public let prefix: Int
+    /// It has neighbours: Wi-Fi, a cable, the iPhone's own hotspot. Mobile data and VPNs have none.
+    public let shared: Bool
+
+    public init(interface: String, ip: String, prefix: Int, shared: Bool) {
+        self.interface = interface
+        self.ip = ip
+        self.prefix = prefix
+        self.shared = shared
+    }
+
+    /// The iPhone gave it to itself (169.254…): the other end of that cable has no network to offer.
+    public var selfAssigned: Bool { ip.hasPrefix("169.254.") }
+}
+
 /// The addresses the brand scan asks: the phone's /24 (or smaller network), without the phone itself. The same as on
 /// Android (BrandScan.hosts).
 public enum BrandScanHosts {
+    /// The ones on a home network. Never by the interface's name: the Wi-Fi is en0 on most iPhones, but Apple doesn't
+    /// promise it, and there are iPhones where it is another.
+    public static func home(_ own: [OwnAddress]) -> [OwnAddress] { own.filter { $0.shared && !$0.selfAssigned } }
+
+    /// The addresses to ask on all of the home networks, each once.
+    public static func hosts(_ home: [OwnAddress]) -> [String] {
+        var seen = Set(home.map(\.ip))
+        return home.flatMap { hosts(ip: $0.ip, prefix: $0.prefix) }.filter { seen.insert($0).inserted }
+    }
+
     public static func hosts(ip: String, prefix: Int) -> [String] {
         let parts = ip.split(separator: ".").compactMap { Int($0) }
         guard parts.count == 4, parts.allSatisfy({ (0...255).contains($0) }) else { return [] }

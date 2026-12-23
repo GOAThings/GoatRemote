@@ -1,14 +1,21 @@
 package cc.slokker.goatremote.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import cc.slokker.goatremote.DebugLog
 import cc.slokker.goatremote.apple.AppleTvLink
+import cc.slokker.goatremote.brands.BrandScan
 import cc.slokker.goatremote.tv.RemoteProtocol
 import java.net.Inet4Address
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -175,23 +182,48 @@ class TvFinder(context: Context) {
     /** Antes do Android 14 só se resolve um serviço de cada vez. */
     private val resolver = Executors.newSingleThreadExecutor()
 
-    private val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
-    private var scan: kotlinx.coroutines.Job? = null
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private var scan: Job? = null
+    private val _offline = MutableStateFlow(false)
+    /** The phone isn't on Wi-Fi: there is nowhere to look. The search goes on by itself once it is. */
+    val offline: StateFlow<Boolean> = _offline
 
-    /** The other brands: the phone asks the addresses of its own network (see BrandScan). */
+    /**
+     * The other brands: the phone asks the addresses of its home network (see BrandScan). Without one it says so once
+     * and waits for it.
+     */
     private fun scanBrands() {
-        val network = connectivity?.activeNetwork ?: return
-        val address = connectivity.getLinkProperties(network)?.linkAddresses
-            ?.firstOrNull { it.address is Inet4Address && !it.address.isLoopbackAddress } ?: return
-        val ip = address.address.hostAddress ?: return
-        scan = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            cc.slokker.goatremote.brands.BrandScan.scan(ip, address.prefixLength, onFound = { tv ->
+        scan = CoroutineScope(Dispatchers.IO).launch {
+            var home = homeAddresses()
+            if (home.isEmpty()) DebugLog.add("Brand scan: not on Wi-Fi")
+            while (home.isEmpty()) {
+                _offline.value = true
+                delay(NETWORK_CHECK_MS)
+                home = homeAddresses()
+            }
+            _offline.value = false
+            BrandScan.scan(home, onFound = { tv ->
                 synchronized(tvs) {
                     tvs[tv.id] = tv
                     _found.value = tvs.values.sortedBy { it.name.lowercase() }
                 }
             })
         }
+    }
+
+    /**
+     * The phone's addresses on Wi-Fi or a cable, with their prefixes. Not simply the network in use: that can be mobile
+     * data or a VPN, and there are no TVs there. A 169.254 address means a cable or Wi-Fi with no network behind it.
+     */
+    @Suppress("DEPRECATION")
+    private fun homeAddresses(): List<Pair<String, Int>> = connectivity?.allNetworks.orEmpty().filter { network ->
+        val has = connectivity.getNetworkCapabilities(network) ?: return@filter false
+        !has.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+            (has.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || has.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+    }.flatMap { connectivity.getLinkProperties(it)?.linkAddresses.orEmpty() }.mapNotNull { own ->
+        val address = own.address as? Inet4Address ?: return@mapNotNull null
+        if (address.isLoopbackAddress || address.isLinkLocalAddress) return@mapNotNull null
+        address.hostAddress?.let { it to own.prefixLength }
     }
 
     @Synchronized
@@ -272,6 +304,11 @@ class TvFinder(context: Context) {
         val addresses = if (Build.VERSION.SDK_INT >= 34) info.hostAddresses else listOfNotNull(@Suppress("DEPRECATION") info.host)
         val best = addresses.firstOrNull { it is Inet4Address } ?: addresses.firstOrNull()
         return best?.hostAddress?.substringBefore('%')
+    }
+
+    private companion object {
+        /** How often a search without Wi-Fi looks whether there is one now. */
+        const val NETWORK_CHECK_MS = 2_000L
     }
 }
 

@@ -78,6 +78,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.TvOff
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -1134,6 +1135,7 @@ fun AddTvScreen(vm: RemoteViewModel) {
 @Composable
 private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
     val found by vm.finder.found.collectAsState()
+    val offline by vm.finder.offline.collectAsState()
     var manualIp by remember { mutableStateOf("") }
     // Each "Search again" starts a new round; after 10 s with nothing found, the spinner turns into the tips card.
     var round by remember { mutableIntStateOf(0) }
@@ -1145,14 +1147,23 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
         vm.finder.start()
         onDispose { vm.finder.stop() }
     }
-    LaunchedEffect(round) {
+    // On Wi-Fi again (offline changes): a search from the start, with its spinner first.
+    LaunchedEffect(round, offline) {
         slow = false
         kotlinx.coroutines.delay(NO_TV_HINT_MS)
         slow = true
     }
     LazyColumn(modifier, state = list, contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
         item { Section(Strings.onThisNetwork) }
-        if (found.isEmpty() && slow) {
+        if (found.isEmpty() && offline) {
+            item {
+                Row(Modifier.padding(vertical = 12.dp).testTag("add:no-wifi"), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.WifiOff, null, tint = Theme.accent2, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(Strings.notOnWifi, color = Theme.dim)
+                }
+            }
+        } else if (found.isEmpty() && slow) {
             item {
                 NoTvFound(
                     onSearchAgain = {
