@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -211,11 +213,11 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
     val s = status ?: return
 
     // What's on now, and back to the app before it.
-    Row(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().card(Corners.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         val icon = s.app?.let { pkg -> iconUrl?.invoke(pkg) }
         val bitmap = rememberImage(icon)
         if (bitmap != null) {
-            Image(bitmap, null, Modifier.width(64.dp).height(36.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop)
+            Image(bitmap, null, Modifier.width(64.dp).height(36.dp).clip(Corners.Plate), contentScale = ContentScale.Crop)
             Spacer(Modifier.size(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -246,14 +248,17 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
                     if (r is TvReply.Image) images[item.id] = BitmapFactory.decodeByteArray(r.jpeg, 0, r.jpeg.size)?.asImageBitmap()
                 }
             }
-            Column(Modifier.width(168.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = !busy) {
+            Column(Modifier.width(168.dp).clip(CARD_TOUCH).clickable(enabled = !busy) {
                 act("open_continue", mapOf("id" to item.id)) { onDone?.invoke() }
             }.testTag("tv:card:${item.title}")) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Theme.surfaceHigh)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Corners.Section).background(Theme.surfaceHigh)) {
                     images[item.id]?.let { Image(it, null, Modifier.fillMaxWidth().fillMaxHeight(), contentScale = if (item.channel) ContentScale.Fit else ContentScale.Crop) }
                     item.progress?.let { p ->
-                        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Theme.line))
-                        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p).height(3.dp).background(Theme.accent))
+                        // In from the edge: the round corner would hide the start of it.
+                        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth().height(3.dp)
+                            .clip(Corners.Half).background(Color.White.copy(alpha = 0.35f))) {
+                            Box(Modifier.fillMaxWidth(p).fillMaxHeight().clip(Corners.Half).background(Theme.accent))
+                        }
                     }
                 }
                 Text(item.title, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
@@ -287,7 +292,7 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
     // Family.
     family?.let { f ->
         Section(Strings.family)
-        Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(14.dp)) {
+        Column(Modifier.fillMaxWidth().card(Corners.Card).padding(14.dp)) {
             Text(Strings.screenTimeToday, color = Theme.dim, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(minutesText(f.usedMin), fontSize = 22.sp, modifier = Modifier.testTag("tv:screenTime"))
@@ -299,7 +304,7 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
             }
             if (f.limitMin != null && f.limitMin > 0) {
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Theme.line)) {
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(Corners.Half).background(Theme.line)) {
                     Box(Modifier.fillMaxWidth((f.usedMin.toFloat() / f.limitMin).coerceIn(0f, 1f)).height(4.dp)
                         .background(if (f.timeUp) Theme.power else Theme.accent))
                 }
@@ -321,7 +326,7 @@ fun TvPanel(ask: TvAsk, iconUrl: ((String) -> String?)? = null, onDone: (() -> U
 /** A row in Mais that opens the TV page (only for TVs that have, or may have, GoatLauncher). */
 @Composable
 fun TvPanelRow(leading: @Composable () -> Unit = {}, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp).testTag("opt:tv"),
+    Row(Modifier.fillMaxWidth().clip(Corners.Row).clickable(onClick = onClick).padding(vertical = 12.dp).testTag("opt:tv"),
         verticalAlignment = Alignment.CenterVertically) {
         leading()
         Column(Modifier.weight(1f)) {
@@ -331,5 +336,8 @@ fun TvPanelRow(leading: @Composable () -> Unit = {}, onClick: () -> Unit) {
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Theme.dim)
     }
 }
+
+/** What lights up of a card: round like its picture on top, straight below so that no text is cut. */
+private val CARD_TOUCH = RoundedCornerShape(Corners.Section.topStart, Corners.Section.topEnd, CornerSize(0.dp), CornerSize(0.dp))
 
 private fun clockText(ms: Long): String = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(ms))

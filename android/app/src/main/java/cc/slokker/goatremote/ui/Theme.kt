@@ -14,6 +14,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -142,6 +144,28 @@ object Theme {
     )
 }
 
+/**
+ * The corners of every Goat app, the same on phones and tablets (contracts/theme.json "corners"). What floats over the
+ * remote is rounder than what lies in the page; bars, buttons, chips and switches take half their height. Something
+ * inside another takes its corner minus the distance between the two. The remote's own buttons are round, the keys under More square.
+ */
+object Corners {
+    /** A question, and at the top of a sheet that comes from below. */
+    val Floating = RoundedCornerShape(28.dp)
+    val Sheet = RoundedCornerShape(topStart = Floating.topStart, topEnd = Floating.topEnd, bottomEnd = CornerSize(0.dp), bottomStart = CornerSize(0.dp))
+    /** The big ones: the pad, the panel of a tablet and the channel that is on. */
+    val Area = RoundedCornerShape(20.dp)
+    val Card = RoundedCornerShape(18.dp)
+    /** Rows that belong together, and a tile. */
+    val Section = RoundedCornerShape(16.dp)
+    val Field = RoundedCornerShape(14.dp)
+    /** A row that lights up. */
+    val Row = RoundedCornerShape(12.dp)
+    /** The small plate behind a logo or a symbol. */
+    val Plate = RoundedCornerShape(10.dp)
+    val Half = RoundedCornerShape(50)
+}
+
 private val KEY_SHADOW = Color(0x66141E3C)
 
 fun hexColor(value: Long) = Color(0xFF000000 or value)
@@ -251,7 +275,6 @@ fun GlassKey(
     size: Dp = 60.dp,
     tint: Color = Theme.text,
     filled: Boolean = false,
-    shape: Shape = CircleShape,
     onHold: ((Boolean) -> Unit)? = null,
     onTap: () -> Unit,
 ) {
@@ -261,7 +284,7 @@ fun GlassKey(
         modifier = Modifier
             .size(size)
             .scale(scale)
-            .then(if (filled) Modifier.clip(shape).background(if (pressed) Theme.primaryPressed else Theme.primary) else Modifier.glass(shape, pressed))
+            .then(if (filled) Modifier.clip(CircleShape).background(if (pressed) Theme.primaryPressed else Theme.primary) else Modifier.glass(CircleShape, pressed))
             .pressable(onTap, onHold) { pressed = it }
             .semantics { contentDescription = label; role = Role.Button }
             .testTag(tag),

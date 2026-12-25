@@ -99,7 +99,7 @@ struct TVPanel: View {
                     (image ?? Image(systemName: "tv")).resizable().scaledToFill()
                 }
                 .frame(width: 64, height: 36)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: Corners.plate, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.label ?? Strings.homeScreen).font(.goat(.headline)).foregroundStyle(Theme.text).lineLimit(1).accessibilityIdentifier("tv:app")
@@ -109,13 +109,13 @@ struct TVPanel: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Corners.card, style: .continuous))
         if let prev = s.previousApp {
             Button { act("previous_app") { _ in Task { await refresh() } } } label: {
                 Label(Lf("Back to {0}", "Voltar a {0}", s.previousLabel ?? prev), systemImage: "arrow.uturn.backward")
                     .lineLimit(1).frame(maxWidth: .infinity, minHeight: 40)
             }
-            .buttonStyle(.bordered).tint(Theme.text).disabled(busy).accessibilityIdentifier("tv:previous")
+            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Theme.text).disabled(busy).accessibilityIdentifier("tv:previous")
         }
 
         section(Strings.continueWatching)
@@ -144,7 +144,7 @@ struct TVPanel: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .foregroundStyle(minutes == 0 && s.sleepAt == nil ? Theme.accent : Theme.text)
                 }
-                .buttonStyle(.bordered).tint(Theme.text).disabled(busy).accessibilityIdentifier("tv:sleep:\(minutes)")
+                .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Theme.text).disabled(busy).accessibilityIdentifier("tv:sleep:\(minutes)")
             }
         }
         if let at = s.sleepAt {
@@ -169,7 +169,7 @@ struct TVPanel: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Corners.card, style: .continuous))
             if !f.pin {
                 Text(Strings.setAParentalCodeFirst).font(.goat(.footnote)).foregroundStyle(Theme.dim)
             } else if f.lockedNow {
@@ -184,7 +184,7 @@ struct TVPanel: View {
                 } label: {
                     Label(Strings.lockTheTvNow, systemImage: "lock.fill").frame(maxWidth: .infinity, minHeight: 40)
                 }
-                .buttonStyle(.bordered).tint(Theme.power).disabled(busy).accessibilityIdentifier("tv:lock")
+                .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Theme.power).disabled(busy).accessibilityIdentifier("tv:lock")
             }
         }
     }
@@ -202,15 +202,17 @@ struct TVPanel: View {
                             VStack {
                                 Spacer()
                                 ZStack(alignment: .leading) {
-                                    Rectangle().fill(Theme.line).frame(height: 3)
-                                    Rectangle().fill(Theme.accent).frame(width: g.size.width * p, height: 3)
+                                    Capsule().fill(Color.white.opacity(0.35)).frame(height: 3)
+                                    Capsule().fill(Theme.accent).frame(width: g.size.width * p, height: 3)
                                 }
                             }
                         }
+                        // In from the edge: the round corner would hide the start of it.
+                        .padding(.horizontal, 10).padding(.bottom, 8)
                     }
                 }
                 .frame(width: 168, height: 94.5)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: Corners.section, style: .continuous))
                 Text(item.title).font(.goat(.subheadline)).foregroundStyle(Theme.text).lineLimit(1)
                 if let line = item.subtitle ?? item.remainingMin.map({ Lf("{0} min left", "faltam {0} min", $0) }) ?? item.app {
                     Text(line).font(.goat(.caption)).foregroundStyle(Theme.dim).lineLimit(1)

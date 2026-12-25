@@ -30,8 +30,11 @@ import cc.slokker.goatremote.tv.LauncherVolume
 import cc.slokker.goatremote.tv.Pairing
 import cc.slokker.goatremote.tv.RemoteProtocol
 import cc.slokker.goatremote.tv.RsaKey
+import cc.slokker.goatremote.ui.Corners
 import cc.slokker.goatremote.ui.Theme
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Density
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.math.BigInteger
@@ -437,6 +440,17 @@ class ContractsTest {
             assertEquals(alpha.getDouble("line").toFloat(), Theme.line.alpha, 0.01f)
         } finally {
             Theme.dark = true
+        }
+    }
+
+    @Test
+    fun corners() {
+        val mine = mapOf("floating" to Corners.Floating, "area" to Corners.Area, "card" to Corners.Card, "section" to Corners.Section,
+            "field" to Corners.Field, "plate" to Corners.Plate)
+        val corners = Contracts.obj("theme.json").getJSONObject("corners")
+        assertEquals(corners.keyNames(), mine.keys)
+        for ((name, shape) in mine) {
+            assertEquals(name, corners.getDouble(name).toFloat(), shape.topStart.toPx(Size(200f, 200f), Density(1f)), 0f)
         }
     }
 }

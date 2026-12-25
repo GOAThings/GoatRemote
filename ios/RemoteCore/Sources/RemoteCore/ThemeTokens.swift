@@ -39,4 +39,20 @@ public enum ThemeTokens {
         public static let faintAlpha = 0.6
         public static let lineAlpha = 0.1
     }
+
+    /// The corners of every Goat app, the same on iPhone and iPad (contracts/theme.json "corners"). What floats over the
+    /// remote is rounder than what lies in the page; bars, buttons, chips and switches take half their height. Something
+    /// inside another takes its corner minus the distance between the two. The remote's own buttons are round, the keys under More square.
+    public enum Corners {
+        /// A sheet that comes from below.
+        public static let floating = 28.0
+        /// The big ones: the pad, the panel of an iPad and the channel that is on.
+        public static let area = 20.0
+        public static let card = 18.0
+        /// Rows that belong together, and a tile.
+        public static let section = 16.0
+        public static let field = 14.0
+        /// The small plate behind a logo or a symbol.
+        public static let plate = 10.0
+    }
 }

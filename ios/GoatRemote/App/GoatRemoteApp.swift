@@ -40,7 +40,7 @@ struct ContentView: View {
         // Inter in all text that does not pick another font.
         .font(.goat(.body))
         .sheet(item: $model.pairing) { pairing in
-            PairingSheet(pairing: pairing)
+            PairingSheet(pairing: pairing).sheetCorners()
         }
     }
 }

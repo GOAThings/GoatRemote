@@ -58,24 +58,7 @@ extension UIColor {
     }
 }
 
-/// Os botões do comando: quadrados de cantos redondos, como no GoatTV.
-enum Shapes {
-    static let key: CGFloat = 8
-    /// A área das setas, da superfície e dos números, e o cartão do canal.
-    static let panel: CGFloat = 12
-}
-
-private struct PanelCornerKey: EnvironmentKey {
-    static let defaultValue = Shapes.panel
-}
-
-extension EnvironmentValues {
-    /// The corners of the pad, the channel card and the panel: rounder on an iPad.
-    var panelCorner: CGFloat {
-        get { self[PanelCornerKey.self] }
-        set { self[PanelCornerKey.self] = newValue }
-    }
-}
+typealias Corners = ThemeTokens.Corners
 
 /// O fundo do cartão do que está a dar: o gradiente do GoatTV e um brilho no canto.
 struct HeroBackground<S: Shape>: View {
@@ -94,12 +77,10 @@ struct HeroBackground<S: Shape>: View {
     }
 }
 
-/// O tabuleiro liso da área das setas, da superfície e dos números.
+/// O tabuleiro liso da área das setas, da superfície e dos números, e do cartão do canal.
 struct TrayBackground: View {
-    @Environment(\.panelCorner) private var corner
-
     var body: some View {
-        RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Theme.card)
+        RoundedRectangle(cornerRadius: Corners.area, style: .continuous).fill(Theme.card)
     }
 }
 
@@ -129,6 +110,12 @@ extension View {
     /// O fundo das peças, como no GoatTV: botões ([interactive]) ou cartões.
     func liquidGlass<S: InsettableShape>(_ shape: S, interactive: Bool = true, pressed: Bool = false) -> some View {
         background(GlassBackground(shape: shape, pressed: pressed, card: !interactive))
+    }
+
+    /// The corners of a sheet. Since iOS 26 the system's own are round already, and follow the screen.
+    @ViewBuilder
+    func sheetCorners() -> some View {
+        if #available(iOS 26, *) { self } else { presentationCornerRadius(CGFloat(Corners.floating)) }
     }
 }
 
@@ -270,21 +257,17 @@ struct PressArea<Label: View>: View {
     }
 }
 
-/// Botão com um símbolo, redondo ou de cantos redondos. [filled]: o botão principal (voltar), branco no escuro e azul-noite no branco.
+/// Botão redondo com um símbolo. [filled]: o botão principal (voltar), branco no escuro e azul-noite no branco.
 struct GlassKey: View {
     let symbol: String
     var size: CGFloat = 60
     var tint: Color = Theme.text
     var filled = false
-    /// nil: redondo; senão, os cantos deste raio.
-    var cornerRadius: CGFloat? = nil
     /// O que o VoiceOver diz (o [id] é para os testes de interface).
     let label: String
     let id: String
     let onTap: () -> Void
     var onHold: ((Bool) -> Void)?
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: cornerRadius ?? size / 2, style: .continuous) }
 
     var body: some View {
         PressArea(onTap: onTap, onHold: onHold) { pressed in
@@ -293,7 +276,7 @@ struct GlassKey: View {
                 .foregroundStyle(filled ? Theme.onPrimary : tint)
                 .frame(width: size, height: size)
                 .background {
-                    if filled { shape.fill(pressed ? Theme.primaryPressed : Theme.primary) } else { GlassBackground(shape: shape, pressed: pressed) }
+                    if filled { Circle().fill(pressed ? Theme.primaryPressed : Theme.primary) } else { GlassBackground(shape: Circle(), pressed: pressed) }
                 }
                 .scaleEffect(pressed ? 0.92 : 1)
         }

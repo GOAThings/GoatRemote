@@ -28,7 +28,7 @@ struct KeyboardSheet: View {
                 .autocorrectionDisabled()
                 .focused($focused)
                 .padding(14)
-                .liquidGlass(RoundedRectangle(cornerRadius: 14, style: .continuous), interactive: false)
+                .liquidGlass(RoundedRectangle(cornerRadius: Corners.field, style: .continuous), interactive: false)
                 .submitLabel(.send)
                 .onSubmit(send)
                 .onChange(of: text) { _, new in
@@ -42,6 +42,7 @@ struct KeyboardSheet: View {
                 Spacer()
                 Button(Strings.send, action: send)
                     .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                     .tint(Theme.accent)
                     .accessibilityIdentifier("send-text")
             }
@@ -148,7 +149,7 @@ struct AppsGrid: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .liquidGlass(RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: false)
+        .liquidGlass(RoundedRectangle(cornerRadius: Corners.card, style: .continuous), interactive: false)
         .padding(.top, 4)
     }
 
@@ -162,7 +163,7 @@ struct AppsGrid: View {
             onLaunched()
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Corners.section, style: .continuous)
                     .fill(LinearGradient(colors: [app.tint, app.tint.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 if remoteImage, let url = model.iconURL(app.package) {
                     RemoteImage(url: url) { image in
@@ -184,7 +185,7 @@ struct AppsGrid: View {
                 }
             }
             .aspectRatio(16 / 9, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corners.section, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("app:\(app.label)")
@@ -282,7 +283,7 @@ struct ChannelsSheet: View {
         }
         .padding(.horizontal, 13)
         .frame(height: 44)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+        .background(RoundedRectangle(cornerRadius: Corners.field, style: .continuous).fill(Theme.card))
     }
 
     @ViewBuilder
@@ -359,6 +360,7 @@ struct ChannelsSheet: View {
                     Text(Strings.goattvIsntOpenOnTheTv).font(.goat(.subheadline)).foregroundStyle(Theme.dim)
                     Button(Strings.openGoattv) { model.openGoatTV() }
                         .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
                         .tint(Theme.accent)
                         .accessibilityIdentifier("open-goattv")
                 } else {
@@ -372,7 +374,7 @@ struct ChannelsSheet: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity)
-        .liquidGlass(RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: false)
+        .liquidGlass(RoundedRectangle(cornerRadius: Corners.card, style: .continuous), interactive: false)
     }
 
     private func section(_ title: String) -> some View {
@@ -401,7 +403,7 @@ struct ChannelsSheet: View {
                 Image(systemName: "play.fill").font(.system(size: 17)).foregroundStyle(Theme.accent)
             }
             .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
+            .background(RoundedRectangle(cornerRadius: Corners.section, style: .continuous).fill(Theme.card))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -423,8 +425,9 @@ struct ChannelsSheet: View {
 
     /// One channel in a flat panel: rows [index] of [count] share it, with a line between them after the logo.
     private func row(_ channel: TVChannel, current: Bool, group: String?, programme: Programme?, index: Int, count: Int) -> some View {
-        let top: CGFloat = index == 0 ? 16 : 0
-        let bottom: CGFloat = index == count - 1 ? 16 : 0
+        let round = CGFloat(Corners.section)
+        let top = index == 0 ? round : 0
+        let bottom = index == count - 1 ? round : 0
         return Button {
             model.play(channel)
         } label: {
@@ -487,11 +490,11 @@ struct MoreSheet: View {
                             ForEach(moreKeys(model)) { MoreKey(key: $0) }
                         }
                         .padding(8)
-                        .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
+                        .liquidGlass(RoundedRectangle(cornerRadius: Corners.section, style: .continuous), interactive: false)
                     } else {
                         OptionsList()
                             .padding(.horizontal, 14)
-                            .liquidGlass(RoundedRectangle(cornerRadius: Shapes.panel, style: .continuous), interactive: false)
+                            .liquidGlass(RoundedRectangle(cornerRadius: Corners.section, style: .continuous), interactive: false)
                     }
                 }
                 .padding(.horizontal, 18)
@@ -685,7 +688,7 @@ struct MoreKey: View {
             }
             .padding(.horizontal, scale == nil ? 0 : 4)
             .frame(maxWidth: .infinity, minHeight: scale == nil ? 68 : 0, maxHeight: scale == nil ? nil : .infinity)
-            .liquidGlass(RoundedRectangle(cornerRadius: scale == nil ? Shapes.key : 12, style: .continuous), pressed: pressed)
+            .liquidGlass(RoundedRectangle(cornerRadius: scale == nil ? 8 : 12, style: .continuous), pressed: pressed)
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
@@ -702,7 +705,7 @@ struct OptionIcon: View {
     var body: some View {
         Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint)
             .frame(width: 34, height: 34)
-            .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(tint.opacity(0.16)))
+            .background(RoundedRectangle(cornerRadius: Corners.plate, style: .continuous).fill(tint.opacity(0.16)))
             .padding(.trailing, 4)
     }
 }
@@ -722,7 +725,7 @@ struct SegmentedTabs: View {
                         .lineLimit(1)
                         .padding(.horizontal, fill ? 0 : 11)
                         .frame(maxWidth: fill ? .infinity : nil, maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(i == selected ? Theme.primary : Color.clear))
+                        .background(Capsule().fill(i == selected ? Theme.primary : Color.clear))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -731,7 +734,7 @@ struct SegmentedTabs: View {
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(fill ? Theme.card : Theme.chip))
+        .background(Capsule().fill(fill ? Theme.card : Theme.chip))
     }
 }
 
@@ -766,6 +769,7 @@ struct DiagnosticsView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                     .tint(Theme.accent)
                     .disabled(sending)
                     .accessibilityIdentifier("diagnostics:send")
@@ -774,7 +778,7 @@ struct DiagnosticsView: View {
                     }
                 }
                 .padding(16)
-                .liquidGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: false)
+                .liquidGlass(RoundedRectangle(cornerRadius: Corners.card, style: .continuous), interactive: false)
                 Text(Strings.neverIncludesPinsCodesOrKeys)
                     .font(.goat(.footnote)).foregroundStyle(Theme.dim)
                 Text(text)
@@ -899,7 +903,7 @@ struct TVsSheet: View {
             .scrollContentBackground(.hidden)
             .navigationTitle(Strings.tvs)
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $adding) { AddTVView(onDone: { adding = false }) }
+            .sheet(isPresented: $adding) { AddTVView(onDone: { adding = false }).sheetCorners() }
             .alert(forgetting.map { Lf("Forget {0}?", "Esquecer {0}?", $0.name) } ?? "",
                    isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
                    presenting: forgetting) { tv in
@@ -965,7 +969,7 @@ struct IconTile: View {
     var body: some View {
         Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(tint)
             .frame(width: 38, height: 38)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.16)))
+            .background(RoundedRectangle(cornerRadius: Corners.plate, style: .continuous).fill(tint.opacity(0.16)))
     }
 }
 

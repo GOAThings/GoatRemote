@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,7 @@ fun UpdateRow(leading: @Composable () -> Unit = {}) {
     }
     val version = newer
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().clickable(enabled = !busy) {
+        Modifier.fillMaxWidth().clip(Corners.Row).clickable(enabled = !busy) {
             if (version == null) {
                 busy = true
                 note = Strings.checking

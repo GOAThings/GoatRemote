@@ -145,7 +145,7 @@ struct NoTVFound: View {
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(i + 1)").font(.goat(12, .bold)).foregroundStyle(Theme.dim)
                         .frame(width: 20, height: 20)
-                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.chip))
+                        .background(Circle().fill(Theme.chip))
                         .padding(.top, 1)
                     Text(tip).font(.goat(14)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
                 }
@@ -166,7 +166,7 @@ struct NoTVFound: View {
             Text(title).font(.goat(15, .semibold))
                 .foregroundStyle(primary ? Theme.onPrimary : Theme.accent)
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(primary ? Theme.primary : Theme.chip))
+                .background(Capsule().fill(primary ? Theme.primary : Theme.chip))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
@@ -196,9 +196,10 @@ private struct NoPinHelp: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
+            .background(RoundedRectangle(cornerRadius: Corners.card, style: .continuous).fill(Theme.surface))
             Button(Strings.showThePin) { pairing.showPin() }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .tint(Theme.accent)
                 .accessibilityIdentifier("pairing:show-pin")
             if pairing.noPinCount > 1 {
@@ -269,6 +270,7 @@ struct PairingSheet: View {
                 Text(why).foregroundStyle(Theme.power).multilineTextAlignment(.center)
                 Button(Strings.tryAgain) { pairing.retry() }
                     .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                     .tint(Theme.accent)
                 Button(Strings.sendAReport) { diagnostics = true }
                     .font(.goat(.subheadline))
@@ -288,6 +290,7 @@ struct PairingSheet: View {
         .sheet(isPresented: $diagnostics) {
             NavigationStack { DiagnosticsView() }
                 .preferredColorScheme(model.theme.scheme)
+                .sheetCorners()
         }
         .interactiveDismissDisabled(pairing.phase == .checking)
         .onDisappear {
@@ -312,7 +315,7 @@ struct PairingSheet: View {
             .keyboardType(pairing.kind.usesPin ? .numberPad : .asciiCapable)
             .focused($focused)
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+            .background(RoundedRectangle(cornerRadius: Corners.field, style: .continuous).fill(Theme.surface))
             .onAppear { focused = true }
             .onChange(of: code) { _, new in
                 let allowed: (Character) -> Bool = pairing.kind.usesPin ? { $0.isNumber } : { $0.isHexDigit }

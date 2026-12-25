@@ -1,5 +1,5 @@
 {
-  "_about": "Colour tokens (RRGGBB), dark (tokens) and white (light; accent, power, green and favorite are the same in both) of android/.../ui/Theme.kt and ios/GoatRemote/UI/Theme.swift (values in RemoteCore ThemeTokens). The glass styles are platform-specific and not listed. iOS 'orange' is the system colour, whose dark variant is FF9F0A.",
+  "_about": "Colour tokens (RRGGBB), dark (tokens) and white (light; accent, power, green and favorite are the same in both) of android/.../ui/Theme.kt and ios/GoatRemote/UI/Theme.swift (values in RemoteCore ThemeTokens). The glass styles are platform-specific and not listed. iOS 'orange' is the system colour, whose dark variant is FF9F0A. corners: the corner radii (dp, points) of every Goat app, the same on phones and tablets: Corners on Android, ThemeTokens.Corners on the iPhone. Bars, buttons, chips and switches take half their height, and the keys of the remote have corners of their own.",
   "tokens": {
     "background": "05070D",
     "surface": "0B0D14",
@@ -40,6 +40,14 @@
     "dim": 1.0,
     "faint": 0.6,
     "line": 0.1
+  },
+  "corners": {
+    "floating": 28,
+    "area": 20,
+    "card": 18,
+    "section": 16,
+    "field": 14,
+    "plate": 10
   },
   "androidOnly": {
     "orange": "FF9F0A"

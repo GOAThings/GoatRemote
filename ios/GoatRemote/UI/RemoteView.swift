@@ -46,13 +46,13 @@ struct RemoteView: View {
                 model.showKeyboard = true
             }
         }
-        .sheet(isPresented: $model.showKeyboard) { KeyboardSheet().presentationDetents([.height(250)]).presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.apps)) { AppsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.channels)) { ChannelsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.more)) { MoreSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.tvs)) { TVsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.tvPanel)) { PageSheet { TVPanelPage() }.presentationBackground(Theme.surface) }
-        .sheet(isPresented: shown(.diagnostics)) { PageSheet { DiagnosticsView() }.presentationBackground(Theme.surface) }
+        .sheet(isPresented: $model.showKeyboard) { KeyboardSheet().presentationDetents([.height(250)]).presentationBackground(Theme.surface).sheetCorners() }
+        .sheet(isPresented: shown(.apps)) { AppsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface).sheetCorners() }
+        .sheet(isPresented: shown(.channels)) { ChannelsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface).sheetCorners() }
+        .sheet(isPresented: shown(.more)) { MoreSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface).sheetCorners() }
+        .sheet(isPresented: shown(.tvs)) { TVsSheet().presentationDetents([.medium, .large]).presentationBackground(Theme.surface).sheetCorners() }
+        .sheet(isPresented: shown(.tvPanel)) { PageSheet { TVPanelPage() }.presentationBackground(Theme.surface).sheetCorners() }
+        .sheet(isPresented: shown(.diagnostics)) { PageSheet { DiagnosticsView() }.presentationBackground(Theme.surface).sheetCorners() }
     }
 
     /// Aberta enquanto for esta a folha; fechá-la (deslizar para baixo) deixa o comando sem folha.
@@ -111,11 +111,11 @@ private struct PhoneRemote: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 10)
             HStack(alignment: .center) {
-                GlassKey(symbol: "playpause", size: 70, cornerRadius: Shapes.key, label: Strings.playPause, id: "key:playPause") { model.press(.playPause) }
+                GlassKey(symbol: "playpause", size: 70, label: Strings.playPause, id: "key:playPause") { model.press(.playPause) }
                 Spacer()
-                GlassKey(symbol: "chevron.left", size: 91, filled: true, cornerRadius: Shapes.panel, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
+                GlassKey(symbol: "chevron.left", size: 91, filled: true, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
                 Spacer()
-                GlassKey(symbol: "house", size: 70, cornerRadius: Shapes.key, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
+                GlassKey(symbol: "house", size: 70, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
             }
             .padding(.horizontal, 10)
         }
@@ -129,13 +129,12 @@ private struct PhoneRemote: View {
 struct RemoteHeader: View {
     @Environment(RemoteModel.self) private var model
     var scale: CGFloat = 1
-    var corner = Shapes.key
     let onTVs: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             GlassKey(symbol: model.state.muted == true ? "speaker.slash.fill" : "speaker.slash", size: 42 * scale,
-                     tint: model.state.muted == true ? Theme.accent : Theme.text, cornerRadius: corner, label: Strings.mute, id: "key:mute") {
+                     tint: model.state.muted == true ? Theme.accent : Theme.text, label: Strings.mute, id: "key:mute") {
                 model.press(.mute)
             }
             Button(action: onTVs) {
@@ -159,7 +158,7 @@ struct RemoteHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("tv-menu")
-            GlassKey(symbol: "power", size: 42 * scale, tint: model.state.isOn == false ? Theme.dim : Theme.power, cornerRadius: corner,
+            GlassKey(symbol: "power", size: 42 * scale, tint: model.state.isOn == false ? Theme.dim : Theme.power,
                      label: Strings.power, id: "key:power") { model.press(.power) }
         }
         .clearOfWindowButtons()
@@ -297,6 +296,7 @@ struct SurfaceInfo: View {
             Text(detail).font(.goat(.footnote)).foregroundStyle(Theme.dim).multilineTextAlignment(.center).lineLimit(4)
             Button(button, action: action)
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .tint(Theme.accent)
                 .padding(.top, 4)
         }
@@ -371,7 +371,6 @@ struct VolumeHUD: View {
 /// A superfície de toque. Deslizar anda (um passo por cada bocado de dedo), tocar é OK, manter é OK longo.
 struct TouchSurface: View {
     @Environment(RemoteModel.self) private var model
-    @Environment(\.panelCorner) private var corner
     @State private var ripples: [Ripple] = []
     @State private var last: CGPoint?
     @State private var moved = false
@@ -394,8 +393,8 @@ struct TouchSurface: View {
                     RippleView(strong: ripple.strong).position(ripple.point)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Corners.area, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Corners.area, style: .continuous))
             .gesture(drag(in: geo.size))
         }
         .accessibilityElement(children: .ignore)
@@ -504,7 +503,7 @@ struct ChannelLogoView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(background)
+            RoundedRectangle(cornerRadius: Corners.plate, style: .continuous).fill(background)
             if let url = model.channelLogoURL(channel) {
                 RemoteImage(url: url, limit: GoatTVChannels.maxLogoBytes, maxPixelSize: GoatTVChannels.logoSide) { image in
                     if let image {
@@ -518,7 +517,7 @@ struct ChannelLogoView: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Corners.plate, style: .continuous))
     }
 }
 
@@ -527,7 +526,6 @@ struct ChannelLogoView: View {
 /// the Channels key below.
 struct NowCard: View {
     @Environment(RemoteModel.self) private var model
-    @Environment(\.panelCorner) private var corner
     let channel: TVChannel
 
     var body: some View {
@@ -569,14 +567,14 @@ struct NowCard: View {
                 .frame(height: 3)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Corners.area, style: .continuous))
     }
 
     private func zapKey(_ symbol: String, _ label: String, _ id: String, action: @escaping () -> Void) -> some View {
         PressArea(onTap: action) { pressed in
             Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
                 .frame(width: 46, height: 46)
-                .liquidGlass(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous), pressed: pressed)
+                .liquidGlass(Circle(), pressed: pressed)
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
@@ -601,7 +599,7 @@ private struct LayoutSwitch: View {
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(Theme.chip))
+        .background(Capsule().fill(Theme.chip))
     }
 
     private func option(_ layout: RemoteLayout, _ symbol: String, _ label: String) -> some View {
@@ -609,7 +607,7 @@ private struct LayoutSwitch: View {
         return Button { model.layout = layout } label: {
             Image(systemName: symbol).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(on ? Theme.onPrimary : Theme.dim)
                 .frame(width: 38 * scale, height: 30 * scale)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Theme.primary : Color.clear))
+                .background(Capsule().fill(on ? Theme.primary : Color.clear))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -931,7 +929,7 @@ struct SmallKey: View {
                 }
             }
             .frame(width: width, height: (model.keyNames ? 52 : 48) * scale)
-            .background(RoundedRectangle(cornerRadius: Shapes.key, style: .continuous).fill(pressed ? Theme.surfaceHigh : Color.clear))
+            .background(RoundedRectangle(cornerRadius: Corners.section, style: .continuous).fill(pressed ? Theme.surfaceHigh : Color.clear))
         }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)

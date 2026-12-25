@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -71,7 +70,7 @@ fun PairingDialog(vm: RemoteViewModel, pairing: PairingModel) {
         onDismissRequest = { if (phase != Phase.Checking) cancel() },
         properties = DialogProperties(dismissOnClickOutside = false),
     ) {
-        Surface(shape = RoundedCornerShape(28.dp), color = Theme.surface, contentColor = Theme.text) {
+        Surface(shape = Corners.Floating, color = Theme.surface, contentColor = Theme.text) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(28.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (phase !is Phase.NoPin) {
                     Icon(Icons.Rounded.Tv, null, tint = Theme.accent, modifier = Modifier.size(44.dp))
@@ -194,7 +193,7 @@ private fun CodeField(pairing: PairingModel, phase: Any) {
             autoCorrectEnabled = false,
             keyboardType = if (apple) KeyboardType.NumberPassword else KeyboardType.Ascii,
         ),
-        shape = RoundedCornerShape(14.dp),
+        shape = Corners.Field,
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Theme.accent, unfocusedBorderColor = Theme.faint),
         modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("code-field"),
     )

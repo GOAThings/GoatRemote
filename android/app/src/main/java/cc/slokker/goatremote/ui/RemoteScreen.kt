@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Tv
@@ -84,7 +83,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -94,7 +92,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
@@ -198,11 +195,11 @@ private fun PhoneRemote(vm: RemoteViewModel, volumeVisible: Boolean, onSheet: (S
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             PlayPauseKey { vm.press(Key.PLAY_PAUSE) }
-            GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 91.dp, filled = true, shape = RoundedCornerShape(12.dp),
+            GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 91.dp, filled = true,
                 onHold = { vm.hold(Key.BACK, it) }) {
                 vm.press(Key.BACK)
             }
-            GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 70.dp, shape = KEY_SHAPE, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
+            GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 70.dp, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
         }
     }
 }
@@ -243,11 +240,11 @@ internal fun Pad(vm: RemoteViewModel, volumeVisible: Boolean, modifier: Modifier
 private val PHONE_WHEEL = 320.dp
 
 @Composable
-internal fun PlayPauseKey(size: Dp = 70.dp, shape: Shape = KEY_SHAPE, onTap: () -> Unit) {
+internal fun PlayPauseKey(size: Dp = 70.dp, onTap: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     val scale = size / 70.dp
     Row(
-        Modifier.size(size).glass(shape, pressed).pressable(onTap) { pressed = it }
+        Modifier.size(size).glass(CircleShape, pressed).pressable(onTap) { pressed = it }
             .semantics { contentDescription = Strings.playPause }
             .testTag("key:playPause"),
         horizontalArrangement = Arrangement.Center,
@@ -272,7 +269,7 @@ internal fun SmallKey(
 ) {
     var pressed by remember { mutableStateOf(false) }
     Column(
-        Modifier.size(width, (if (named) 52.dp else 48.dp) * scale).clip(KEY_SHAPE)
+        Modifier.size(width, (if (named) 52.dp else 48.dp) * scale).clip(Corners.Section)
             .background(if (pressed) Theme.surfaceHigh else Color.Transparent)
             .pressable(onTap, onHold) { pressed = it }
             .semantics { contentDescription = label; role = Role.Button }
@@ -292,14 +289,14 @@ internal fun SmallKey(
  * Ao centro, o nome da TV (tocar abre as TVs) com o estado por baixo; o som à esquerda e ligar à direita.
  */
 @Composable
-internal fun Header(vm: RemoteViewModel, scale: Float = 1f, keyShape: Shape = KEY_SHAPE, onTvs: () -> Unit) {
+internal fun Header(vm: RemoteViewModel, scale: Float = 1f, onTvs: () -> Unit) {
     val muted = vm.state.muted == true
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GlassKey(Icons.Rounded.VolumeOff, Strings.mute, "key:mute", 42.dp * scale, if (muted) Theme.accent else Theme.text, shape = keyShape) {
+        GlassKey(Icons.Rounded.VolumeOff, Strings.mute, "key:mute", 42.dp * scale, if (muted) Theme.accent else Theme.text) {
             vm.press(Key.MUTE)
         }
         Column(
-            Modifier.weight(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onTvs)
+            Modifier.weight(1f).padding(horizontal = 8.dp).clip(Corners.Row).clickable(onClick = onTvs)
                 .semantics { contentDescription = Strings.tvs }
                 .testTag("tv-menu"),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -315,20 +312,14 @@ internal fun Header(vm: RemoteViewModel, scale: Float = 1f, keyShape: Shape = KE
                 Text(subtitle(vm), color = Theme.dim, fontSize = 15.sp * scale, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        GlassKey(Icons.Rounded.PowerSettingsNew, Strings.power, "key:power", 42.dp * scale, if (vm.state.isOn == false) Theme.dim else Theme.power, shape = keyShape) {
+        GlassKey(Icons.Rounded.PowerSettingsNew, Strings.power, "key:power", 42.dp * scale, if (vm.state.isOn == false) Theme.dim else Theme.power) {
             vm.press(Key.POWER)
         }
     }
 }
 
-/** Os botões do comando: quadrados de cantos redondos, como no GoatTV. */
-private val KEY_SHAPE = RoundedCornerShape(8.dp)
-/** A área das setas, da superfície e dos números, e o cartão do canal: num tablet, com os cantos mais redondos. */
-internal val LocalPanelShape = staticCompositionLocalOf { RoundedCornerShape(12.dp) }
-
-/** O tabuleiro liso da área das setas (sem o brilho de antes). */
-@Composable
-internal fun Modifier.tray(): Modifier = clip(LocalPanelShape.current).background(Theme.card)
+/** O tabuleiro liso da área das setas, da superfície e dos números, e do cartão do canal (sem o brilho de antes). */
+internal fun Modifier.tray(): Modifier = clip(Corners.Area).background(Theme.card)
 
 /**
  * The channel GoatTV is playing, on one line: logo, programme (or channel), number · channel · time left, and the
@@ -375,7 +366,7 @@ internal fun NowCard(vm: RemoteViewModel, channel: TvChannel) {
 private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tag: String, onTap: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     Box(
-        Modifier.size(46.dp).glass(KEY_SHAPE, pressed)
+        Modifier.size(46.dp).glass(CircleShape, pressed)
             .pressable(onTap) { pressed = it }
             .semantics { contentDescription = label }
             .testTag(tag),
@@ -386,7 +377,7 @@ private fun ZapKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
 /** Superfície de toque, setas ou números; a escolha fica guardada. */
 @Composable
 private fun LayoutSwitch(vm: RemoteViewModel, shown: RemoteLayout, numbers: Boolean, scale: Float, modifier: Modifier) {
-    Row(modifier.clip(RoundedCornerShape(8.dp)).background(Theme.chip).padding(3.dp)) {
+    Row(modifier.clip(Corners.Half).background(Theme.chip).padding(3.dp)) {
         for ((layout, icon, label) in listOfNotNull(
             Triple(RemoteLayout.TOUCH, Icons.Rounded.TouchApp, Strings.touchSurface),
             Triple(RemoteLayout.DPAD, Icons.Rounded.Gamepad, Strings.arrows),
@@ -394,7 +385,7 @@ private fun LayoutSwitch(vm: RemoteViewModel, shown: RemoteLayout, numbers: Bool
         )) {
             val on = shown == layout
             Box(
-                Modifier.size(38.dp * scale, 30.dp * scale).clip(RoundedCornerShape(6.dp)).background(if (on) Theme.primary else Color.Transparent)
+                Modifier.size(38.dp * scale, 30.dp * scale).clip(Corners.Half).background(if (on) Theme.primary else Color.Transparent)
                     .clickable { vm.changeLayout(layout) }
                     .semantics { contentDescription = label; selected = on }
                     .testTag("layout:" + layout.name.lowercase()),
@@ -553,7 +544,7 @@ private fun Notice(icon: androidx.compose.ui.graphics.vector.ImageVector, title:
 /** O volume da TV por um bocado, quando muda (ou porque não dá, na Apple TV sem HDMI-CEC). */
 @Composable
 private fun VolumeHud(vm: RemoteViewModel) {
-    val shape = RoundedCornerShape(50)
+    val shape = Corners.Half
     val problem = vm.volumeProblem
     if (problem != null) {
         Row(Modifier.padding(horizontal = 16.dp).glass(shape).padding(horizontal = 14.dp, vertical = 7.dp),

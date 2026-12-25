@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -163,6 +164,7 @@ internal fun GoatSheet(onDismiss: () -> Unit, skipPartial: Boolean = false, cont
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartial),
+        shape = Corners.Sheet,
         containerColor = Theme.surface,
         contentColor = Theme.text,
         content = content,
@@ -184,7 +186,7 @@ internal fun Section(title: String) {
 @Composable
 internal fun ChannelLogo(vm: RemoteViewModel, channel: TvChannel, width: Dp, height: Dp, background: Color = Theme.surfaceHigh) {
     val logo = rememberImage(vm.channelLogoUrl(channel), GoatTvChannels.MAX_LOGO_BYTES, GoatTvChannels.LOGO_SIDE)
-    Box(Modifier.size(width, height).clip(RoundedCornerShape(9.dp)).background(background), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(width, height).clip(Corners.Plate).background(background), contentAlignment = Alignment.Center) {
         if (logo != null) {
             Image(logo, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(4.dp).testTag("logo"))
         } else {
@@ -196,7 +198,7 @@ internal fun ChannelLogo(vm: RemoteViewModel, channel: TvChannel, width: Dp, hei
 /** Um símbolo num quadrado com a cor dele, como nas Definições do GoatTV. */
 @Composable
 private fun IconTile(icon: ImageVector, tint: Color) {
-    Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(38.dp).clip(Corners.Plate).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
@@ -242,7 +244,7 @@ fun KeyboardSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }),
-                shape = RoundedCornerShape(14.dp),
+                shape = Corners.Field,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Theme.accent, unfocusedBorderColor = Theme.faint),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("keyboard-field"),
             )
@@ -302,7 +304,7 @@ internal fun AppsGrid(
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(top = 4.dp).fillMaxWidth().card(RoundedCornerShape(18.dp)).padding(16.dp)) {
+                Column(Modifier.padding(top = 4.dp).fillMaxWidth().card(Corners.Card).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Apps, null, tint = Theme.text, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
@@ -335,7 +337,7 @@ internal fun AppsGrid(
 
 @Composable
 private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onLaunched: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = Corners.Section
     val tint = app.tint?.let(::hexColor) ?: Theme.surfaceHigh
     // Na cor da app, o texto é branco; sem cor, o do tema.
     val ink = if (app.tint != null) Color.White else Theme.text
@@ -354,7 +356,7 @@ private fun AppTile(vm: RemoteViewModel, app: TvApp, remoteImage: Boolean, onLau
         when {
             image != null && app.banner -> Image(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().testTag("image"))
             image != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(image, null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).testTag("image"))
+                Image(image, null, modifier = Modifier.size(46.dp).clip(Corners.Plate).testTag("image"))
                 Spacer(Modifier.height(6.dp))
                 Text(app.label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 8.dp))
@@ -495,7 +497,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
         modifier = modifier,
         decorationBox = { field ->
             Row(
-                Modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).background(Theme.card).padding(horizontal = 13.dp),
+                Modifier.height(44.dp).clip(Corners.Field).background(Theme.card).padding(horizontal = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Search, null, tint = Theme.dim, modifier = Modifier.size(20.dp))
@@ -512,7 +514,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
 /** Sem lista: a carregar, o GoatTV fechado (com "Abrir o GoatTV" se der para o abrir daqui) ou uma falha. */
 @Composable
 private fun ChannelsState(vm: RemoteViewModel) {
-    Column(Modifier.fillMaxWidth().card(RoundedCornerShape(18.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().card(Corners.Card).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         when {
             vm.openingGoatTv || vm.channelsStatus == RemoteViewModel.ChannelsStatus.UNKNOWN ->
                 CircularProgressIndicator(color = Theme.dim, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
@@ -540,7 +542,7 @@ private fun ChannelsState(vm: RemoteViewModel) {
 @Composable
 private fun GroupChip(title: String, selected: Boolean, tag: String, onClick: () -> Unit) {
     Box(
-        Modifier.height(32.dp).clip(RoundedCornerShape(50))
+        Modifier.height(32.dp).clip(Corners.Half)
             .background(if (selected) Theme.primary else Theme.card)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp)
@@ -557,7 +559,7 @@ private fun GroupChip(title: String, selected: Boolean, tag: String, onClick: ()
 @Composable
 private fun NowPlayingRow(vm: RemoteViewModel, channel: TvChannel, programme: cc.slokker.goatremote.data.Programme?, now: Long) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Theme.card)
+        Modifier.fillMaxWidth().clip(Corners.Section).background(Theme.card)
             .clickable { vm.play(channel) }
             .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
             .semantics { contentDescription = channel.name }
@@ -592,8 +594,8 @@ private fun ChannelRow(
     index: Int,
     count: Int,
 ) {
-    val top = if (index == 0) 16.dp else 0.dp
-    val bottom = if (index == count - 1) 16.dp else 0.dp
+    val top = if (index == 0) Corners.Section.topStart else CornerSize(0.dp)
+    val bottom = if (index == count - 1) Corners.Section.bottomStart else CornerSize(0.dp)
     val line = Theme.line
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Theme.card)
@@ -619,7 +621,7 @@ private fun ChannelRow(
             if (programme != null) {
                 Text(programme.title, color = Theme.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("programme:" + channel.name))
-                Box(Modifier.padding(top = 5.dp).width(110.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Theme.line)) {
+                Box(Modifier.padding(top = 5.dp).width(110.dp).height(3.dp).clip(Corners.Half).background(Theme.line)) {
                     Box(Modifier.fillMaxWidth(programme.progress(now)).height(3.dp).background(Theme.accent))
                 }
             } else if (group != null) {
@@ -647,7 +649,7 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         if (tab == 0) {
             Column(
-                Modifier.padding(start = 18.dp, end = 18.dp, bottom = 24.dp).fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(8.dp)
+                Modifier.padding(start = 18.dp, end = 18.dp, bottom = 24.dp).fillMaxWidth().card(Corners.Section).padding(8.dp)
                     .testTag("more-keys"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -661,7 +663,7 @@ fun MoreSheet(vm: RemoteViewModel, onDismiss: () -> Unit) {
             Column(
                 Modifier.padding(horizontal = 18.dp).verticalScroll(rememberScrollState()).testTag("more-grid"),
             ) {
-                OptionsList(vm, Modifier.fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(horizontal = 14.dp),
+                OptionsList(vm, Modifier.fillMaxWidth().card(Corners.Section).padding(horizontal = 14.dp),
                     onTvPanel = { tvPanel = true }, onDiagnostics = { diagnostics = true })
                 Spacer(Modifier.height(24.dp))
             }
@@ -762,7 +764,7 @@ private val MORE_KEYS: List<Triple<Key, ImageVector, () -> String>> = listOf(
 @Composable
 internal fun OptionIcon(icon: ImageVector, tint: Color) {
     Box(
-        Modifier.padding(end = 12.dp).size(34.dp).clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = if (Theme.dark) 0.16f else 0.14f)),
+        Modifier.padding(end = 12.dp).size(34.dp).clip(Corners.Plate).background(tint.copy(alpha = if (Theme.dark) 0.16f else 0.14f)),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp)) }
 }
@@ -770,11 +772,11 @@ internal fun OptionIcon(icon: ImageVector, tint: Color) {
 /** Escolher um de poucos: os separadores do Mais ([fill]: ocupam a largura toda) e o tema. */
 @Composable
 internal fun Segmented(labels: List<Pair<String, String>>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier, fill: Boolean = false) {
-    Row(modifier.clip(RoundedCornerShape(8.dp)).background(if (fill) Theme.card else Theme.chip).padding(3.dp)) {
+    Row(modifier.clip(Corners.Half).background(if (fill) Theme.card else Theme.chip).padding(3.dp)) {
         labels.forEachIndexed { i, (label, tag) ->
             val on = i == selected
             Box(
-                (if (fill) Modifier.weight(1f) else Modifier).fillMaxHeight().clip(RoundedCornerShape(6.dp))
+                (if (fill) Modifier.weight(1f) else Modifier).fillMaxHeight().clip(Corners.Half)
                     .background(if (on) Theme.primary else Color.Transparent)
                     .clickable { onSelect(i) }
                     .padding(horizontal = if (fill) 0.dp else 11.dp)
@@ -792,7 +794,7 @@ internal fun Segmented(labels: List<Pair<String, String>>, selected: Int, onSele
 /** Uma opção que abre outra coisa (o diagnóstico, a política de privacidade). */
 @Composable
 private fun LinkRow(icon: ImageVector, title: String, detail: String, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(Corners.Row).clickable(onClick = onClick).padding(vertical = 12.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         OptionIcon(icon, Theme.dim)
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -873,14 +875,14 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
             OutlinedTextField(
                 message, { message = it.take(2000) },
                 placeholder = { Text(Strings.whatHappened, color = Theme.dim) },
-                minLines = 2, maxLines = 5, colors = fieldColors,
+                minLines = 2, maxLines = 5, shape = Corners.Field, colors = fieldColors,
                 modifier = Modifier.fillMaxWidth().testTag("diagnostics:message"),
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 contact, { contact = it.take(200) },
                 placeholder = { Text(Strings.howCanWeReachYouOptional, color = Theme.dim) },
-                singleLine = true, colors = fieldColors,
+                singleLine = true, shape = Corners.Field, colors = fieldColors,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -942,7 +944,7 @@ internal fun MoreKey(
 
 @Composable
 private fun Option(icon: ImageVector, tint: Color, title: String, detail: String?, value: Boolean, onChange: (Boolean) -> Unit, tag: String = title) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!value) }.padding(vertical = 12.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(Corners.Row).clickable { onChange(!value) }.padding(vertical = 12.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         OptionIcon(icon, tint)
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -1005,7 +1007,7 @@ fun TvsSheet(vm: RemoteViewModel, onAdd: () -> Unit, onDismiss: () -> Unit) {
 
 @Composable
 private fun CardColumn(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)), content = content)
+    Column(Modifier.fillMaxWidth().card(Corners.Section), content = content)
 
 @Composable
 private fun RowDivider() = HorizontalDivider(color = Theme.line, modifier = Modifier.padding(start = 64.dp))
@@ -1021,6 +1023,7 @@ fun ConfirmDialog(title: String, text: String?, action: String, onConfirm: () ->
             TextButton({ onDismiss(); onConfirm() }, Modifier.testTag("confirm")) { Text(action, color = actionColor) }
         },
         dismissButton = { TextButton(onDismiss) { Text(Strings.cancel, color = Theme.text) } },
+        shape = Corners.Floating,
         containerColor = Theme.surface,
         titleContentColor = Theme.text,
         textContentColor = Theme.dim,
@@ -1099,7 +1102,7 @@ private fun FoundTvRow(vm: RemoteViewModel, found: FoundTv) {
             Text(found.kind.label, color = Theme.faint, fontSize = 13.sp)
         }
         Text(Strings.pair, color = Theme.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(Theme.primary).padding(horizontal = 14.dp, vertical = 7.dp))
+            modifier = Modifier.clip(Corners.Half).background(Theme.primary).padding(horizontal = 14.dp, vertical = 7.dp))
     }
 }
 
@@ -1222,7 +1225,7 @@ private fun AddTvList(vm: RemoteViewModel, modifier: Modifier) {
                     placeholder = { Text("192.168.1.50") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = Corners.Field,
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Theme.accent, unfocusedBorderColor = Theme.faint),
                     modifier = Modifier.weight(1f).focusRequester(ipFocus).testTag("manual-ip"),
                 )
@@ -1243,7 +1246,7 @@ internal const val NO_TV_HINT_MS = 10_000L
 /** No TV has answered for a while: the likely reasons, a new search, and the way to type the IP. The search keeps going. */
 @Composable
 private fun NoTvFound(onSearchAgain: () -> Unit, onTypeIp: () -> Unit) {
-    Column(Modifier.fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(14.dp).testTag("add:no-tv")) {
+    Column(Modifier.fillMaxWidth().card(Corners.Card).padding(14.dp).testTag("add:no-tv")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OptionIcon(Icons.Rounded.TvOff, Theme.accent2)
             Column {
@@ -1257,7 +1260,7 @@ private fun NoTvFound(onSearchAgain: () -> Unit, onTypeIp: () -> Unit) {
         listOf(Strings.turnTheTvOnSameWifi, Strings.guestWifiKeepsDevicesApart, Strings.orTypeTheTvsIpBelow).forEachIndexed { i, tip ->
             Row(Modifier.padding(vertical = 4.dp)) {
                 Box(
-                    Modifier.padding(top = 1.dp).size(20.dp).clip(RoundedCornerShape(6.dp)).background(Theme.chip),
+                    Modifier.padding(top = 1.dp).size(20.dp).clip(Corners.Half).background(Theme.chip),
                     contentAlignment = Alignment.Center,
                 ) { Text("${i + 1}", color = Theme.dim, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.width(10.dp))
@@ -1275,7 +1278,7 @@ private fun NoTvFound(onSearchAgain: () -> Unit, onTypeIp: () -> Unit) {
 @Composable
 private fun HintButton(label: String, primary: Boolean, tag: String, onClick: () -> Unit, modifier: Modifier) {
     Box(
-        modifier.height(42.dp).clip(RoundedCornerShape(10.dp)).background(if (primary) Theme.primary else Theme.chip)
+        modifier.height(42.dp).clip(Corners.Half).background(if (primary) Theme.primary else Theme.chip)
             .clickable(role = Role.Button, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {

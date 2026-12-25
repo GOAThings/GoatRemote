@@ -41,7 +41,7 @@ struct TabletRemoteView: View {
 
     var body: some View {
         VStack(spacing: gap) {
-            RemoteHeader(scale: max(1.15 * scale, 1), corner: 10) { onSheet(.tvs) }
+            RemoteHeader(scale: max(1.15 * scale, 1)) { onSheet(.tvs) }
             Shares(vertical: !beside, switched: beside && model.switchSides, gap: gap) {
                 padColumn
                 panel
@@ -75,7 +75,6 @@ struct TabletRemoteView: View {
                 }
             }
         }
-        .environment(\.panelCorner, 20 * scale)
         .padding(.horizontal, 24 * scale)
         .padding(.top, 10)
         .padding(.bottom, gap)
@@ -113,7 +112,7 @@ struct TabletRemoteView: View {
         .padding(.horizontal, 14 * scale)
         .padding(.top, 14 * scale)
         .background(TrayBackground())
-        .clipShape(RoundedRectangle(cornerRadius: 20 * scale, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Corners.area, style: .continuous))
         .onChange(of: tab, initial: true) { _, tab in
             if tab == .apps || tab == .settings { opened.insert(tab) }
             if tab == .apps { model.refreshApps() }
@@ -184,11 +183,11 @@ struct TabletRemoteView: View {
     /// Play/pause, the big Back and Home, as at the bottom of the iPhone.
     @ViewBuilder
     private var mainKeys: some View {
-        GlassKey(symbol: "playpause", size: 84 * scale, cornerRadius: 14, label: Strings.playPause, id: "key:playPause") { model.press(.playPause) }
+        GlassKey(symbol: "playpause", size: 84 * scale, label: Strings.playPause, id: "key:playPause") { model.press(.playPause) }
         Spacer(minLength: 0)
-        GlassKey(symbol: "chevron.left", size: 100 * scale, filled: true, cornerRadius: 16, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
+        GlassKey(symbol: "chevron.left", size: 100 * scale, filled: true, label: Strings.back, id: "key:back") { model.press(.back) } onHold: { model.hold(.back, down: $0) }
         Spacer(minLength: 0)
-        GlassKey(symbol: "house", size: 84 * scale, cornerRadius: 14, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
+        GlassKey(symbol: "house", size: 84 * scale, label: Strings.home, id: "key:home") { model.press(.home) } onHold: { model.hold(.home, down: $0) }
     }
 
     private func windKey(_ key: Key) -> some View {
@@ -290,7 +289,7 @@ private struct TabBar: View {
                         Text(tab.label).font(.goat(15 * fit, .semibold)).foregroundStyle(on ? Theme.onPrimary : Theme.dim)
                             .lineLimit(1).minimumScaleFactor(0.5)
                             .frame(width: max(0, even ? share : name * fit + spare), height: geo.size.height)
-                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.primary : Color.clear))
+                            .background(Capsule().fill(on ? Theme.primary : Color.clear))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -300,6 +299,6 @@ private struct TabBar: View {
             }
         }
         .padding(4)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.chip))
+        .background(Capsule().fill(Theme.chip))
     }
 }

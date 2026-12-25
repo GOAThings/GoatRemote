@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -37,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -153,42 +151,40 @@ internal fun TabletRemote(vm: RemoteViewModel, shape: RemoteShape, shortSide: In
         }
     }
 
-    CompositionLocalProvider(LocalPanelShape provides RoundedCornerShape(20.dp * scale)) {
-        Column(
-            Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 1400.dp).fillMaxWidth()
-                .padding(horizontal = 24.dp * scale).padding(top = 10.dp, bottom = gap),
-        ) {
-            Header(vm, (1.15f * scale).coerceAtLeast(1f), RoundedCornerShape(10.dp)) { onSheet(Sheet.TVS) }
+    Column(
+        Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 1400.dp).fillMaxWidth()
+            .padding(horizontal = 24.dp * scale).padding(top = 10.dp, bottom = gap),
+    ) {
+        Header(vm, (1.15f * scale).coerceAtLeast(1f)) { onSheet(Sheet.TVS) }
+        Spacer(Modifier.height(gap))
+        if (beside) {
+            Sides(vm.switchSides, gap, Modifier.weight(1f)) {
+                PadColumn(Modifier.fillMaxHeight())
+                Panel(Modifier.fillMaxHeight())
+            }
             Spacer(Modifier.height(gap))
-            if (beside) {
-                Sides(vm.switchSides, gap, Modifier.weight(1f)) {
-                    PadColumn(Modifier.fillMaxHeight())
-                    Panel(Modifier.fillMaxHeight())
-                }
-                Spacer(Modifier.height(gap))
-                Sides(vm.switchSides, gap) {
-                    Row(horizontalArrangement = Arrangement.SpaceEvenly) {
-                        SideKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", vm.keyNames, scale) { vm.showKeyboard = true }
-                        if (vm.hasChannels) {
-                            SideKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", vm.keyNames, scale) { onSheet(Sheet.CHANNELS) }
-                        }
-                        WindKey(vm, Key.REWIND, scale)
-                        WindKey(vm, Key.FAST_FORWARD, scale)
+            Sides(vm.switchSides, gap) {
+                Row(horizontalArrangement = Arrangement.SpaceEvenly) {
+                    SideKey(Icons.Rounded.Keyboard, Strings.keyboard, "keyboard", vm.keyNames, scale) { vm.showKeyboard = true }
+                    if (vm.hasChannels) {
+                        SideKey(Icons.AutoMirrored.Rounded.PlaylistPlay, Strings.channels, "channels", vm.keyNames, scale) { onSheet(Sheet.CHANNELS) }
                     }
-                    Row(Modifier.padding(horizontal = gap), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) { MainKeys(vm, scale) }
-                }
-            } else {
-                PadColumn(Modifier.weight(PAD_SHARE).fillMaxWidth())
-                Spacer(Modifier.height(gap))
-                Panel(Modifier.weight(1 - PAD_SHARE).fillMaxWidth())
-                Spacer(Modifier.height(gap))
-                // The keyboard and the channels are among the keys of the panel, so Back stays in the middle.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     WindKey(vm, Key.REWIND, scale)
-                    MainKeys(vm, scale)
                     WindKey(vm, Key.FAST_FORWARD, scale)
                 }
+                Row(Modifier.padding(horizontal = gap), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) { MainKeys(vm, scale) }
+            }
+        } else {
+            PadColumn(Modifier.weight(PAD_SHARE).fillMaxWidth())
+            Spacer(Modifier.height(gap))
+            Panel(Modifier.weight(1 - PAD_SHARE).fillMaxWidth())
+            Spacer(Modifier.height(gap))
+            // The keyboard and the channels are among the keys of the panel, so Back stays in the middle.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                WindKey(vm, Key.REWIND, scale)
+                MainKeys(vm, scale)
+                WindKey(vm, Key.FAST_FORWARD, scale)
             }
         }
     }
@@ -215,11 +211,10 @@ private fun Sides(switched: Boolean, gap: Dp, modifier: Modifier = Modifier, con
 /** Play/pause, the big Back and Home, as at the bottom of the phone. */
 @Composable
 private fun MainKeys(vm: RemoteViewModel, scale: Float) {
-    val key = RoundedCornerShape(14.dp)
-    PlayPauseKey(84.dp * scale, key) { vm.press(Key.PLAY_PAUSE) }
-    GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 100.dp * scale, filled = true, shape = RoundedCornerShape(16.dp),
+    PlayPauseKey(84.dp * scale) { vm.press(Key.PLAY_PAUSE) }
+    GlassKey(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Strings.back, "key:back", 100.dp * scale, filled = true,
         onHold = { vm.hold(Key.BACK, it) }) { vm.press(Key.BACK) }
-    GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 84.dp * scale, shape = key, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
+    GlassKey(Icons.Rounded.Home, Strings.home, "key:home", 84.dp * scale, onHold = { vm.hold(Key.HOME, it) }) { vm.press(Key.HOME) }
 }
 
 @Composable
@@ -254,7 +249,7 @@ private fun KeysTab(vm: RemoteViewModel, beside: Boolean, gap: Dp, modifier: Mod
             for (row in rows) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (key in row) {
-                        MoreKey(key, Modifier.weight(1f).fillMaxHeight(), scale, RoundedCornerShape(12.dp), PaddingValues(horizontal = 4.dp))
+                        MoreKey(key, Modifier.weight(1f).fillMaxHeight(), scale, Corners.Row, PaddingValues(horizontal = 4.dp))
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -270,7 +265,7 @@ private fun VolumeBar(vm: RemoteViewModel, modifier: Modifier) {
     val volume = vm.state.volume
     val max = (vm.state.maxVolume ?: 100).coerceAtLeast(1)
     val level by animateFloatAsState(((volume ?: 0) / max.toFloat()).coerceIn(0f, 1f), label = "volume")
-    val round = RoundedCornerShape(50)
+    val round = Corners.Half
     Row(modifier.fillMaxWidth().testTag("volume-bar"), verticalAlignment = Alignment.CenterVertically) {
         Icon(if (muted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, null, tint = Theme.text, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
@@ -288,7 +283,7 @@ private fun VolumeBar(vm: RemoteViewModel, modifier: Modifier) {
  */
 @Composable
 private fun TabBar(tabs: List<PanelTab>, selected: PanelTab, height: Dp, onSelect: (PanelTab) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(10.dp)).background(Theme.chip).padding(4.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(height).clip(Corners.Half).background(Theme.chip).padding(4.dp)) {
         val measurer = rememberTextMeasurer()
         val style = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         val names = tabs.map { measurer.measure(it.label(), style, maxLines = 1).size.width.toFloat() }
@@ -301,7 +296,7 @@ private fun TabBar(tabs: List<PanelTab>, selected: PanelTab, height: Dp, onSelec
             tabs.forEachIndexed { i, tab ->
                 val on = tab == selected
                 Box(
-                    Modifier.weight(if (even) 1f else names[i] * fit + spare).fillMaxHeight().clip(RoundedCornerShape(7.dp))
+                    Modifier.weight(if (even) 1f else names[i] * fit + spare).fillMaxHeight().clip(Corners.Half)
                         .background(if (on) Theme.primary else Color.Transparent)
                         .clickable { onSelect(tab) }
                         .semantics { this.selected = on; role = Role.Tab }

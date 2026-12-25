@@ -22,6 +22,7 @@ extension CoreTests {
         ("layoutMigration", layoutMigration),
         ("themeTokens", themeTokens),
         ("lightThemeTokens", lightThemeTokens),
+        ("corners", corners),
     ]
 
     /// As mensagens de um bloco de tramas, sem o tamanho à frente.
@@ -339,5 +340,11 @@ extension CoreTests {
         try expect(alpha["dim"], L.dimAlpha)
         try expect(alpha["faint"], L.faintAlpha)
         try expect(alpha["line"], L.lineAlpha)
+    }
+
+    static func corners() throws {
+        typealias C = ThemeTokens.Corners
+        let mine = ["floating": C.floating, "area": C.area, "card": C.card, "section": C.section, "field": C.field, "plate": C.plate]
+        try expect(try Contracts.object("theme.json")["corners"] as? [String: Double], mine)
     }
 }
