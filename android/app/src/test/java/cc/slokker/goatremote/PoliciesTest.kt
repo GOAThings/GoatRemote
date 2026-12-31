@@ -139,6 +139,20 @@ class PoliciesTest {
     }
 
     @Test
+    fun reportGate() {
+        val table = Contracts.obj("policies/report.json")
+        assertEquals(table.getLong("waitSeconds"), cc.slokker.goatremote.data.ReportGate.WAIT_SECONDS)
+        assertEquals(table.getInt("minLetters"), cc.slokker.goatremote.data.ReportGate.MIN_LETTERS)
+        val rows = rows("report.json")
+        assertEquals(16, rows.size)
+        for (row in rows) {
+            val since = if (row.isNull("sinceSent")) null else row.getLong("sinceSent")
+            val got = cc.slokker.goatremote.data.ReportGate.of(row.getBoolean("online"), since, row.getString("message"))
+            assertTrue("$row → $got", same(got, row.getString("gate")))
+        }
+    }
+
+    @Test
     fun onScreen() {
         for (row in rows("on-screen.json")) {
             val got = cc.slokker.goatremote.data.OnScreen.of(row.boolOrNull("isOn"), row.stringOrNull("currentApp"), kind(row.getString("kind")))

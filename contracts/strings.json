@@ -45,6 +45,22 @@
         "ios"
       ]
     },
+    "writeWhatHappened": {
+      "en": "Write what happened before you send it.",
+      "pt": "Escreve o que aconteceu antes de enviar.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "youJustSentAReport": {
+      "en": "You just sent a report. Wait a few minutes before sending another one.",
+      "pt": "Acabaste de enviar um relatório. Espera uns minutos antes de enviar outro.",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
     "turnTheTvOnSameWifi": {
       "en": "Turn the TV on and check it's on the same Wi-Fi as this {phone}.",
       "pt": "Liga a TV e confirma que está na mesma rede Wi-Fi que este {phone}.",

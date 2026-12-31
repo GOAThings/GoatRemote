@@ -1,8 +1,10 @@
 package cc.slokker.goatremote
 
+import android.content.Context
 import android.os.Build
 import android.util.Log
 import cc.slokker.goatremote.data.LogRedaction
+import cc.slokker.goatremote.data.PrefKeys
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -42,11 +44,17 @@ object DebugLog {
 
     fun clear() = synchronized(this) { lines.clear() }
 
+    private fun prefs(context: Context) = context.getSharedPreferences(PrefKeys.OPTIONS_PREFS, Context.MODE_PRIVATE)
+
+    /** Seconds since the last report, null if none was sent (see ReportGate). Saved, so restarting the app doesn't reset it. */
+    fun sinceSent(context: Context): Long? =
+        prefs(context).getLong(PrefKeys.REPORT_SENT_AT, 0).takeIf { it > 0 }?.let { (System.currentTimeMillis() - it) / 1000 }
+
     class TooManyReports : Exception("429")
     class ReportFailed(val status: Int) : Exception("HTTP $status")
 
     /** Envia o registo para a zona admin do site (`POST /api/reports`, sem conta) e devolve o id do relatório. */
-    suspend fun send(message: String, contact: String): String = withContext(Dispatchers.IO) {
+    suspend fun send(context: Context, message: String, contact: String): String = withContext(Dispatchers.IO) {
         // O servidor aceita até 64 KB de registo: ficam as linhas mais recentes.
         var log = text
         while (log.toByteArray().size > 60_000 && log.contains('\n')) log = log.substringAfter('\n')
@@ -80,6 +88,7 @@ object DebugLog {
             }
             val id = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optString("id")
             if (id.isEmpty()) throw ReportFailed(status)
+            prefs(context).edit().putLong(PrefKeys.REPORT_SENT_AT, System.currentTimeMillis()).apply()
             add("Report $id sent")
             id
         } finally {

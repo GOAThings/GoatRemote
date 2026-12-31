@@ -1,6 +1,7 @@
 package cc.slokker.goatremote.ui
 
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -10,9 +11,14 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import cc.slokker.goatremote.data.ReportGate
 import cc.slokker.goatremote.data.YouTubeSearch
+import cc.slokker.goatremote.data.homeAddresses
 import cc.slokker.goatremote.DebugLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -820,6 +826,18 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmSend by remember { mutableStateOf(false) }
+    // No report without Wi-Fi, without a word about what happened, or right after another one (ReportGate).
+    val connectivity = remember { context.getSystemService(ConnectivityManager::class.java) }
+    var online by remember { mutableStateOf(homeAddresses(connectivity).isNotEmpty()) }
+    var sinceSent by remember { mutableStateOf(DebugLog.sinceSent(context)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2000)
+            online = withContext(Dispatchers.IO) { homeAddresses(connectivity).isNotEmpty() }
+            sinceSent = DebugLog.sinceSent(context)
+        }
+    }
+    val gate = ReportGate.of(online, sinceSent, message)
     // Havia quem enviasse relatórios sem querer: pergunta sempre antes.
     if (confirmSend) {
         ConfirmDialog(
@@ -830,7 +848,7 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
                 sending = true
                 scope.launch {
                     result = try {
-                        val id = DebugLog.send(message, contact)
+                        val id = DebugLog.send(context, message, contact)
                         message = ""
                         Lf("Sent. Report {0}.", "Enviado. Relatório {0}.", id)
                     } catch (e: DebugLog.TooManyReports) {
@@ -846,6 +864,7 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
                         Lf("Couldn't send: {0}", "Não deu para enviar: {0}", e.message)
                     }
                     text = DebugLog.text
+                    sinceSent = DebugLog.sinceSent(context)
                     sending = false
                 }
             },
@@ -889,14 +908,24 @@ fun DiagnosticsSheet(onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = { confirmSend = true },
-                enabled = !sending,
-                colors = ButtonDefaults.buttonColors(containerColor = Theme.accent, contentColor = Color.White),
+                enabled = !sending && gate == ReportGate.READY,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Theme.accent, contentColor = Color.White,
+                    disabledContainerColor = if (sending) Theme.accent else Theme.chip, disabledContentColor = Theme.dim,
+                ),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("diagnostics:send"),
             ) {
                 if (sending) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 else Text(Strings.sendReport, fontWeight = FontWeight.SemiBold)
             }
             result?.let { Text(it, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).testTag("diagnostics:result")) }
+            val why = when (gate) {
+                ReportGate.NO_WIFI -> Strings.notOnWifi
+                ReportGate.JUST_SENT -> Strings.youJustSentAReport
+                ReportGate.NO_MESSAGE -> Strings.writeWhatHappened
+                ReportGate.READY -> null
+            }
+            if (why != null && !sending) Text(why, color = Theme.dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).testTag("diagnostics:why"))
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton({
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain")

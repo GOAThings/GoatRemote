@@ -1,0 +1,23 @@
+{
+  "_about": "ReportGate.of: whether a diagnostics report can be sent now. noWifi: the phone isn't on Wi-Fi (or a cable), so of course it finds no TV; the app says so instead. justSent: one was sent less than waitSeconds ago (sinceSent is null when none was sent, and below zero when the clock was moved back: no wait then). noMessage: the text says nothing, fewer than minLetters letters or digits. Android data/Policies.kt and RemoteCore Policies.swift must both pass every row.",
+  "waitSeconds": 600,
+  "minLetters": 4,
+  "rows": [
+    { "online": true, "sinceSent": null, "message": "The TV shows no PIN", "gate": "ready", "what": "a real report" },
+    { "online": true, "sinceSent": null, "message": "没有找到电视", "gate": "ready", "what": "a language without spaces" },
+    { "online": true, "sinceSent": null, "message": "टीवी नहीं मिला", "gate": "ready", "what": "a language with marks on its letters" },
+    { "online": true, "sinceSent": null, "message": "", "gate": "noMessage", "what": "nothing written" },
+    { "online": true, "sinceSent": null, "message": "  \n  ", "gate": "noMessage", "what": "only spaces" },
+    { "online": true, "sinceSent": null, "message": "...!?", "gate": "noMessage", "what": "only signs" },
+    { "online": true, "sinceSent": null, "message": "abc", "gate": "noMessage", "what": "too short" },
+    { "online": true, "sinceSent": null, "message": "a b c d", "gate": "ready", "what": "spaces don't count" },
+    { "online": false, "sinceSent": null, "message": "The TV shows no PIN", "gate": "noWifi", "what": "not on Wi-Fi" },
+    { "online": false, "sinceSent": null, "message": "", "gate": "noWifi", "what": "Wi-Fi comes before the text" },
+    { "online": false, "sinceSent": 10, "message": "", "gate": "noWifi", "what": "and before the wait" },
+    { "online": true, "sinceSent": 10, "message": "", "gate": "justSent", "what": "just sent, the text is empty again" },
+    { "online": true, "sinceSent": 599, "message": "Still no TV", "gate": "justSent", "what": "almost" },
+    { "online": true, "sinceSent": -5, "message": "Still no TV", "gate": "ready", "what": "the clock was moved back" },
+    { "online": true, "sinceSent": 600, "message": "Still no TV", "gate": "ready", "what": "the wait is over" },
+    { "online": true, "sinceSent": 600, "message": "", "gate": "noMessage", "what": "the wait is over, nothing written" }
+  ]
+}

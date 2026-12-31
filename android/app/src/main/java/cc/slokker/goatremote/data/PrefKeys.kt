@@ -25,6 +25,8 @@ object PrefKeys {
     const val LAYOUT = "layout"
     /** As "setas nas bordas" de antes: só se lê sem [LAYOUT], e sai na próxima mudança. */
     const val DPAD_TAPS = "dpadTaps"
+    /** When the last diagnostics report was sent, ms since 1970 (see ReportGate). */
+    const val REPORT_SENT_AT = "reportSentAt"
     /** O _i estável que a Apple TV vê. */
     const val COMPANION_ID = "companion.id"
 

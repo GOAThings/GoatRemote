@@ -281,3 +281,27 @@ enum class VolumeProblem {
         }
     }
 }
+
+/** Whether a diagnostics report can be sent now, so that none comes that says nothing. The same on the iPhone. */
+enum class ReportGate {
+    READY,
+    /** Not on Wi-Fi or a cable: no TV can be found, and the app says so. */
+    NO_WIFI,
+    /** One was sent a moment ago. */
+    JUST_SENT,
+    /** Nothing written about what happened. */
+    NO_MESSAGE;
+
+    companion object {
+        const val WAIT_SECONDS = 600L
+        const val MIN_LETTERS = 4
+
+        /** [sinceSent]: seconds since the last report, null if none was sent. Below zero the phone's clock was moved: no wait. */
+        fun of(online: Boolean, sinceSent: Long?, message: String): ReportGate = when {
+            !online -> NO_WIFI
+            sinceSent != null && sinceSent in 0 until WAIT_SECONDS -> JUST_SENT
+            message.count { it.isLetterOrDigit() } < MIN_LETTERS -> NO_MESSAGE
+            else -> READY
+        }
+    }
+}

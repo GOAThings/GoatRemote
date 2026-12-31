@@ -37,6 +37,12 @@ enum DebugLog {
         return LogRedaction.redact(all)
     }
 
+    /// Seconds since the last report, nil if none was sent (see ReportGate). Saved, so restarting the app doesn't reset it.
+    static var sinceSent: Int? {
+        let at = UserDefaults.standard.double(forKey: StoreKeys.reportSentAt)
+        return at > 0 ? Int(Date().timeIntervalSince1970 - at) : nil
+    }
+
     enum SendFailure: Error {
         case tooMany
         case http(Int)
@@ -78,6 +84,7 @@ enum DebugLog {
             add("Report failed: HTTP \(status) \(String(decoding: data.prefix(300), as: UTF8.self))")
             throw status == 429 ? SendFailure.tooMany : SendFailure.http(status)
         }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: StoreKeys.reportSentAt)
         add("Report \(id) sent")
         return id
     }

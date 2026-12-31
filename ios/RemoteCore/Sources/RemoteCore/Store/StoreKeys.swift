@@ -18,6 +18,8 @@ public enum StoreKeys {
     public static let layout = "layout"
     /// As "setas nas bordas" de antes: só se lê sem `layout`, e sai na próxima mudança.
     public static let dpadTaps = "dpadTaps"
+    /// When the last diagnostics report was sent, seconds since 1970 (see ReportGate).
+    public static let reportSentAt = "reportSentAt"
     /// O _i estável que a Apple TV vê.
     public static let companionID = "companion.id"
 

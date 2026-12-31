@@ -13,6 +13,7 @@ extension CoreTests {
         ("recentApps", recentApps),
         ("onScreen", onScreen),
         ("remoteShape", remoteShape),
+        ("reportGate", reportGate),
     ]
 
     static func rows(_ file: String, _ key: String = "rows") throws -> [[String: Any]] {
@@ -146,6 +147,18 @@ extension CoreTests {
         for row in rows {
             let got = RemoteShape.of(width: Double(Contracts.int(row["width"]) ?? 0), height: Double(Contracts.int(row["height"]) ?? 0))
             try expect("\(row): \(got)", "\(row): \(row["shape"] as? String ?? "")")
+        }
+    }
+
+    static func reportGate() throws {
+        let table = try Contracts.object("policies/report.json")
+        try expect(ReportGate.waitSeconds, Contracts.int(table["waitSeconds"]))
+        try expect(ReportGate.minLetters, Contracts.int(table["minLetters"]))
+        let rows = Contracts.list(table["rows"])
+        try expect(rows.count, 16)
+        for row in rows {
+            let got = ReportGate.of(online: row["online"] as? Bool ?? true, sinceSent: Contracts.int(row["sinceSent"]), message: row["message"] as? String ?? "")
+            try expect("\(row): \(got)", "\(row): \(row["gate"] as? String ?? "")")
         }
     }
 

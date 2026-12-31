@@ -173,6 +173,21 @@ data class FoundTv(
 }
 
 /**
+ * The phone's addresses on Wi-Fi or a cable, with their prefixes. Not simply the network in use: that can be mobile
+ * data or a VPN, and there are no TVs there. A 169.254 address means a cable or Wi-Fi with no network behind it.
+ */
+@Suppress("DEPRECATION")
+fun homeAddresses(connectivity: ConnectivityManager?): List<Pair<String, Int>> = connectivity?.allNetworks.orEmpty().filter { network ->
+    val has = connectivity?.getNetworkCapabilities(network) ?: return@filter false
+    !has.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+        (has.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || has.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+}.flatMap { connectivity?.getLinkProperties(it)?.linkAddresses.orEmpty() }.mapNotNull { own ->
+    val address = own.address as? Inet4Address ?: return@mapNotNull null
+    if (address.isLoopbackAddress || address.isLinkLocalAddress) return@mapNotNull null
+    address.hostAddress?.let { it to own.prefixLength }
+}
+
+/**
  * Procura TVs na rede de casa enquanto está ligado. O _companion-link também é anunciado por iPhones, iPads, Macs e
  * HomePods: só contam as Apple TV (o "rpMd" do anúncio começa por "AppleTV"), por isso cada um é resolvido.
  */
@@ -197,12 +212,12 @@ class TvFinder(context: Context) {
      */
     private fun scanBrands() {
         scan = CoroutineScope(Dispatchers.IO).launch {
-            var home = homeAddresses()
+            var home = homeAddresses(connectivity)
             if (home.isEmpty()) DebugLog.add("Brand scan: not on Wi-Fi")
             while (home.isEmpty()) {
                 _offline.value = true
                 delay(NETWORK_CHECK_MS)
-                home = homeAddresses()
+                home = homeAddresses(connectivity)
             }
             _offline.value = false
             BrandScan.scan(home, onFound = { tv ->
@@ -212,21 +227,6 @@ class TvFinder(context: Context) {
                 }
             })
         }
-    }
-
-    /**
-     * The phone's addresses on Wi-Fi or a cable, with their prefixes. Not simply the network in use: that can be mobile
-     * data or a VPN, and there are no TVs there. A 169.254 address means a cable or Wi-Fi with no network behind it.
-     */
-    @Suppress("DEPRECATION")
-    private fun homeAddresses(): List<Pair<String, Int>> = connectivity?.allNetworks.orEmpty().filter { network ->
-        val has = connectivity.getNetworkCapabilities(network) ?: return@filter false
-        !has.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
-            (has.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || has.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
-    }.flatMap { connectivity.getLinkProperties(it)?.linkAddresses.orEmpty() }.mapNotNull { own ->
-        val address = own.address as? Inet4Address ?: return@mapNotNull null
-        if (address.isLoopbackAddress || address.isLinkLocalAddress) return@mapNotNull null
-        address.hostAddress?.let { it to own.prefixLength }
     }
 
     @Synchronized

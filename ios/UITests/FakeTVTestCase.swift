@@ -19,8 +19,8 @@ class FakeTVTestCase: XCTestCase {
 
     private func wholeLog() -> [String] { (fetch("log") ?? "").components(separatedBy: "\n").filter { !$0.isEmpty } }
 
-    /// Abre a app, encontra a TV falsa e emparelha com o código que ela mostra.
-    func pair() {
+    /// Opens the app; the question about the local network, if it comes, is answered with a yes.
+    func launch() {
         addUIInterruptionMonitor(withDescription: "Rede local") { alert in
             for title in ["Allow", "OK"] where alert.buttons[title].exists {
                 alert.buttons[title].tap()
@@ -29,6 +29,11 @@ class FakeTVTestCase: XCTestCase {
             return false
         }
         app.launch()
+    }
+
+    /// Abre a app, encontra a TV falsa e emparelha com o código que ela mostra.
+    func pair() {
+        launch()
         let tv = app.buttons["found:Living Room TV"]
         XCTAssertTrue(tv.waitForExistence(timeout: 30), "A TV falsa não apareceu na lista")
         shot("discover")

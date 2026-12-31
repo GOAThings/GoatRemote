@@ -747,6 +747,16 @@ struct DiagnosticsView: View {
     @State private var result: String?
     @State private var confirmClear = false
     @State private var confirmSend = false
+    @State private var online = true
+    @State private var sinceSent: Int?
+
+    /// No report without Wi-Fi, without a word about what happened, or right after another one.
+    private var gate: ReportGate { ReportGate.of(online: online, sinceSent: sinceSent, message: message) }
+
+    private func look() {
+        online = !BrandScanHosts.home(BrandScan.ownAddresses()).isEmpty
+        sinceSent = DebugLog.sinceSent
+    }
 
     var body: some View {
         ScrollView {
@@ -771,10 +781,14 @@ struct DiagnosticsView: View {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
                     .tint(Theme.accent)
-                    .disabled(sending)
+                    .disabled(sending || gate != .ready)
                     .accessibilityIdentifier("diagnostics:send")
                     if let result {
                         Text(result).font(.goat(.footnote)).foregroundStyle(Theme.text)
+                    }
+                    if !sending, let why = gate.text {
+                        Text(why).font(.goat(.footnote)).foregroundStyle(Theme.dim)
+                            .accessibilityIdentifier("diagnostics:why")
                     }
                 }
                 .padding(16)
@@ -822,12 +836,24 @@ struct DiagnosticsView: View {
         } message: {
             Text(Strings.whatTheAppDidSoFar)
         }
-        .onAppear { text = DebugLog.text }
+        .onAppear {
+            text = DebugLog.text
+            look()
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                look()
+            }
+        }
     }
 
     private func send() async {
         sending = true
-        defer { sending = false }
+        defer {
+            look()
+            sending = false
+        }
         do {
             let id = try await DebugLog.send(message: message, contact: contact)
             result = Lf("Sent. Report {0}.", "Enviado. Relatório {0}.", id)

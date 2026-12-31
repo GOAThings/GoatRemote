@@ -270,3 +270,34 @@ public enum VolumeProblem: Sendable {
         }
     }
 }
+
+/// Whether a diagnostics report can be sent now, so that none comes that says nothing. The same on Android.
+public enum ReportGate: Sendable {
+    case ready
+    /// Not on Wi-Fi or a cable: no TV can be found, and the app says so.
+    case noWifi
+    /// One was sent a moment ago.
+    case justSent
+    /// Nothing written about what happened.
+    case noMessage
+
+    public static let waitSeconds = 600
+    public static let minLetters = 4
+
+    /// `sinceSent`: seconds since the last report, nil if none was sent. Below zero the clock was moved: no wait.
+    public static func of(online: Bool, sinceSent: Int?, message: String) -> ReportGate {
+        if !online { return .noWifi }
+        if let sinceSent, (0..<waitSeconds).contains(sinceSent) { return .justSent }
+        return message.filter { $0.isLetter || $0.isNumber }.count < minLetters ? .noMessage : .ready
+    }
+
+    /// What the app says under the Send button.
+    public var text: String? {
+        switch self {
+        case .ready: return nil
+        case .noWifi: return Strings.notOnWifi
+        case .justSent: return Strings.youJustSentAReport
+        case .noMessage: return Strings.writeWhatHappened
+        }
+    }
+}

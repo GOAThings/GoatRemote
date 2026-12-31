@@ -19,6 +19,7 @@
         "theme": "SYSTEM | DARK | LIGHT, default SYSTEM (follows the phone)",
         "layout": "TOUCH | DPAD | NUMBERS",
         "dpadTaps": "bool, legacy: read only when 'layout' is missing, removed on the next layout change",
+        "reportSentAt": "long, ms since 1970: when the last diagnostics report was sent",
         "companion.id": "string, 12 hex digits, the stable _i for Apple TV"
       },
       "perTv": {
@@ -60,6 +61,7 @@
       "theme": "system | dark | light, default system",
       "layout": "touch | dpad | numbers",
       "dpadTaps": "bool, legacy",
+      "reportSentAt": "double, seconds since 1970: when the last diagnostics report was sent",
       "companion.id": "string"
     },
     "perTv": {

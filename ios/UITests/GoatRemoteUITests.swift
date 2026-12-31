@@ -4,6 +4,25 @@ import XCTest
 /// passo. No fim confere no registo da TV falsa (http://127.0.0.1:7000/log) que as teclas, o texto e a app chegaram, e
 /// que o canal mudou.
 final class GoatRemoteUITests: FakeTVTestCase {
+    /// A report needs a word about what happened. Nothing is sent here.
+    func testReportNeedsAMessage() {
+        launch()
+        let open = app.buttons["add:diagnostics"]
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        open.tap()
+        let send = app.buttons["diagnostics:send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 10))
+        XCTAssertFalse(send.isEnabled, "An empty report can be sent")
+        XCTAssertTrue(app.staticTexts["diagnostics:why"].exists)
+        shot("report-empty")
+        let message = app.descendants(matching: .any)["diagnostics:message"].firstMatch
+        message.tap()
+        message.typeText("The TV shows no PIN")
+        XCTAssertTrue(send.isEnabled, "A written report can't be sent")
+        XCTAssertFalse(app.staticTexts["diagnostics:why"].exists)
+        shot("report-written")
+    }
+
     func testPairAndControl() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "An iPad has its own layout: TabletUITests")
         pair()
